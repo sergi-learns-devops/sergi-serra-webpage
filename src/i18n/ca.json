@@ -375,7 +375,7 @@
       },
       {
         "name": "cloud-rossetta-stone",
-        "description": "Table showing the equivalents between Google Cloud Platform (GCP) and Amazon Web Services (AWS).",
+        "description": "Taula per comparar serveis entre Google Cloud Platform (GCP) i Amazon Web Services (AWS).",
         "url": "https://github.com/sergi-learns-devops/cloud-rosetta-stone"
       },
       {
