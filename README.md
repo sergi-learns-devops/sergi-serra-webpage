@@ -48,7 +48,7 @@ desarrollo full-stack  →  diseño UI/UX  →  QA
 | Lenguaje        | TypeScript                        |
 | i18n            | i18n nativo de Astro (CA/EN/ES)   |
 | Estilos         | CSS con variables de tema         |
-| Herramienta IA  | Agentes de IA en la terminal (orquestación)|
+| Herramienta IA  | Agentes de IA en la terminal (orquestación) |
 | QA              | Playwright (verificación puntual) |
 
 ---

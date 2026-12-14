@@ -62,14 +62,14 @@
         "name": "Plataformes Cloud",
         "items": [
           "Google Cloud Platform",
-          "AWS (Starting)"
+          "AWS (Getting started)"
         ]
       },
       {
-        "name": "Eines & DevOps",
+        "name": "Eines i DevOps",
         "items": [
           "Terraform",
-          "Git&GitHub",
+          "Git & GitHub",
           "Docker",
           "Kubernetes",
           "GitHub Actions",
@@ -260,7 +260,7 @@
     "items": [
       {
         "name": "Migració de workloads a Google Cloud Platform",
-        "description": "Migracions de VM a Google Cloud Platform. Implementar mesures de seguretat i bones pràctiques. Migracions realitzades amb 100% d'èxit.",
+        "description": "Migracions de VM a Google Cloud Platform. Implementació de mesures de seguretat i bones pràctiques. Migracions realitzades amb el 100 % d'èxit.",
         "tags": [
           "GCP",
           "Migrate to Virtual Machines"
@@ -268,7 +268,7 @@
       },
       {
         "name": "Enginyeria inversa amb Terraform",
-        "description": "Enginyeria inversa de recursos existents a GCP amb Terraform. Extracció de la configuració i generació d'arxius Terraform per a la gestió d'infraestructura com a codi. Posteriorment, desenvolupar una eina amb IA per simplificar el procés tant per a GCP com per a AWS.",
+        "description": "Enginyeria inversa de recursos existents a GCP amb Terraform. Extracció de la configuració i generació d'arxius Terraform per a la gestió d'infraestructura com a codi. Posteriorment, desenvolupament d'una eina amb IA per simplificar el procés tant per a GCP com per a AWS.",
         "tags": [
           "GCP",
           "AWS",
@@ -290,7 +290,7 @@
       },
       {
         "name": "Assessment de seguretat i bones pràctiques en plataforma cloud",
-        "description": "Assessment de seguretat i bones pràctiques a GCP. Revisió de configuracions i aplicar les mesures correctives corresponents.",
+        "description": "Assessment de seguretat i bones pràctiques a GCP. Revisió de configuracions i aplicació de les mesures correctives corresponents.",
         "tags": [
           "GCP",
           "Security",
@@ -315,7 +315,7 @@
   },
   "vibe": {
     "title": "Vibe Coding",
-    "intro": "Aquesta web —i altres projectes del meu GitHub— està desenvolupada amb assistència d'intel·ligència artificial, i ho dic obertament. El valor no és «generar codi», sinó dirigir les eines amb criteri tècnic, definir bons requisits i verificar el resultat.",
+    "intro": "Aquesta web —i altres projectes del meu GitHub— estan desenvolupades amb assistència d'intel·ligència artificial, i ho dic obertament. El valor no és «generar codi», sinó dirigir les eines amb criteri tècnic, definir bons requisits i verificar el resultat.",
     "workflowTitle": "Workflow i stack real",
     "workflowIntro": "Flux de treball que vaig fer servir per desplegar aquesta mateixa web:",
     "diagramStart": "Prompt",
@@ -359,7 +359,7 @@
     "projectsIntro": "Altres projectes del meu GitHub desenvolupats amb aquest mateix enfocament:",
     "projects": [
       {
-        "name": "TerraMorph (En construcció)",
+        "name": "TerraMorph (en construcció)",
         "description": "Aplicació d'enginyeria inversa de recursos cloud amb Terraform i IA. Permet extreure la configuració de recursos existents a GCP i AWS i generar arxius Terraform per a la gestió d'infraestructura com a codi.",
         "url": "https://github.com/sergi-learns-devops/terramorph"
       },
@@ -370,7 +370,7 @@
       },
       {
         "name": "kumo",
-        "description": "Eina CLI per a la decisió de recursos cloud (computació). També disponible via Homebrew",
+        "description": "Eina CLI per a la decisió de recursos cloud (computació). Disponible via Homebrew.",
         "url": "https://github.com/sergi-learns-devops/kumo"
       },
       {

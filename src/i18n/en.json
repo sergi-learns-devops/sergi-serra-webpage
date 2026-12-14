@@ -26,7 +26,7 @@
   },
   "language": {
     "label": "Select language",
-    "hint": "Use the arrow keys to choose and press Enter to change language.",
+    "hint": "Use the arrow keys to choose and press Enter to change the language.",
     "ca": "Català",
     "en": "English",
     "es": "Español"
@@ -62,14 +62,14 @@
         "name": "Cloud Platforms",
         "items": [
           "Google Cloud Platform",
-          "AWS (Starting)"
+          "AWS (Getting started)"
         ]
       },
       {
         "name": "Tools & DevOps",
         "items": [
           "Terraform",
-          "Git&GitHub",
+          "Git & GitHub",
           "Docker",
           "Kubernetes",
           "GitHub Actions",
@@ -260,15 +260,15 @@
     "items": [
       {
         "name": "Migration of workloads to Google Cloud Platform",
-        "description": "VM migrations to Google Cloud Platform. Implement security measures and best practices. Migrations completed with 100% success.",
+        "description": "VM migrations to Google Cloud Platform. Implementation of security measures and best practices. Migrations completed with 100% success.",
         "tags": [
           "GCP",
           "Migrate to Virtual Machines"
         ]
       },
       {
-        "name": "Reverse Engineering with Terraform",
-        "description": "Reverse engineering of existing resources on GCP with Terraform. Extraction of configuration and generation of Terraform files for infrastructure as code. Subsequently, developing a tool with AI to simplify the process for both GCP and AWS.",
+        "name": "Reverse engineering with Terraform",
+        "description": "Reverse engineering of existing resources on GCP with Terraform. Extraction of configuration and generation of Terraform files for infrastructure as code. Subsequently, development of a tool with AI to simplify the process for both GCP and AWS.",
         "tags": [
           "GCP",
           "AWS",
@@ -289,8 +289,8 @@
         ]
       },
       {
-        "name": "Security assessment and best practices on cloud platform",
-        "description": "Security assessment and best practices on GCP. Review configurations and apply the corresponding corrective measures.",
+        "name": "Security assessment and best practices on a cloud platform",
+        "description": "Security assessment and best practices on GCP. Review of configurations and application of the corresponding corrective measures.",
         "tags": [
           "GCP",
           "Security",
@@ -315,7 +315,7 @@
   },
   "vibe": {
     "title": "Vibe Coding",
-    "intro": "This website —and other projects on my GitHub— is developed with the help of artificial intelligence, and I say so openly. The value isn't in \"generating code\", but in directing the tools with technical judgment, defining good requirements and verifying the result.",
+    "intro": "This website —and other projects on my GitHub— are developed with the help of artificial intelligence, and I say so openly. The value isn't in “generating code”, but in directing the tools with technical judgment, defining good requirements and verifying the result.",
     "workflowTitle": "Real workflow & stack",
     "workflowIntro": "The workflow I used to ship this very website:",
     "diagramStart": "Prompt",
@@ -353,24 +353,24 @@
     ],
     "promptTitle": "The real prompt",
     "promptIntro": "This is, in essence, the request that gave birth to the website:",
-    "promptText": "\"I want to create my personal website with Astro to gain more visibility and have a space where I can explain my current career path. On design, make it attractive, professional and IT-focused, pleasant to look at and easy to read. It should be available in Catalan, English and Spanish, with buttons to my LinkedIn and GitHub, and a toggle between light and dark mode.\"",
+    "promptText": "“I want to create my personal website with Astro to gain more visibility and have a space where I can explain my current career path. On design, make it attractive, professional and IT-focused, pleasant to look at and easy to read. It should be available in Catalan, English and Spanish, with buttons to my LinkedIn and GitHub, and a toggle between light and dark mode.”",
     "howTo": "How was this made?",
     "projectsTitle": "Other vibe-coded projects",
     "projectsIntro": "Other projects on my GitHub built with this same approach:",
     "projects": [
       {
-        "name": "TerraMorph (In progress)",
+        "name": "TerraMorph (in progress)",
         "description": "Reverse engineering application for cloud resources with Terraform and AI. Allows extracting the configuration of existing resources in GCP and AWS and generating Terraform files for infrastructure as code management.",
         "url": "https://github.com/sergi-learns-devops/terramorph"
       },
       {
         "name": "ProgramacioDocent",
-        "description": "A portable application for teachers. Allows organizing and managing teaching programming in a simple and efficient way.",
+        "description": "A portable application for teachers. Allows organizing and managing the teaching syllabus in a simple and efficient way.",
         "url": "https://github.com/sergi-learns-devops/ProgramacioDocent"
       },
       {
         "name": "kumo",
-        "description": "CLI tool for making decisions about cloud resources (computing). Available via Homebrew",
+        "description": "CLI tool for making decisions about cloud resources (computing). Available via Homebrew.",
         "url": "https://github.com/sergi-learns-devops/kumo"
       },
       {
@@ -380,7 +380,7 @@
       },
       {
         "name": "GitHubActionsCheatSheet",
-        "description": "A quick, visual guide to GitHub Actions. Derived from notes I took while taking a course on this tool.",
+        "description": "A quick, visual guide to GitHub Actions. Based on notes I took during a course on this tool.",
         "url": "https://github.com/sergi-learns-devops/GitHubActionsCheatSheet"
       }
     ]

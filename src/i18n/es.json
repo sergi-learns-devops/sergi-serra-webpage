@@ -62,14 +62,14 @@
         "name": "Plataformas Cloud",
         "items": [
           "Google Cloud Platform",
-          "AWS (Starting)"
+          "AWS (Getting started)"
         ]
       },
       {
         "name": "Herramientas y DevOps",
         "items": [
           "Terraform",
-          "Git&GitHub",
+          "Git & GitHub",
           "Docker",
           "Kubernetes",
           "GitHub Actions",
@@ -260,7 +260,7 @@
     "items": [
       {
         "name": "Migración de workloads a Google Cloud Platform",
-        "description": "Migraciones de VM a Google Cloud Platform. Implementar medidas de seguridad y buenas prácticas. Migraciones realizadas con 100% de éxito.",
+        "description": "Migraciones de VM a Google Cloud Platform. Implementación de medidas de seguridad y buenas prácticas. Migraciones realizadas con el 100 % de éxito.",
         "tags": [
           "GCP",
           "Migrate to Virtual Machines"
@@ -268,7 +268,7 @@
       },
       {
         "name": "Ingeniería inversa con Terraform",
-        "description": "Ingeniería inversa de recursos existentes en GCP con Terraform. Extracción de la configuración y generación de archivos Terraform para la gestión de infraestructura como código. Posteriormente, desarrollar una herramienta con IA para simplificar el proceso tanto para GCP como para AWS.",
+        "description": "Ingeniería inversa de recursos existentes en GCP con Terraform. Extracción de la configuración y generación de archivos Terraform para la gestión de infraestructura como código. Posteriormente, desarrollo de una herramienta con IA para simplificar el proceso tanto para GCP como para AWS.",
         "tags": [
           "GCP",
           "AWS",
@@ -290,7 +290,7 @@
       },
       {
         "name": "Assessment de seguridad y buenas prácticas en plataforma cloud",
-        "description": "Assessment de seguridad y buenas prácticas en GCP. Revisión de configuraciones y aplicar las medidas correctivas correspondientes.",
+        "description": "Assessment de seguridad y buenas prácticas en GCP. Revisión de configuraciones y aplicación de las medidas correctivas correspondientes.",
         "tags": [
           "GCP",
           "Security",
@@ -315,7 +315,7 @@
   },
   "vibe": {
     "title": "Vibe Coding",
-    "intro": "Esta web —y otros proyectos de mi GitHub— está desarrollada con asistencia de inteligencia artificial, y lo digo abiertamente. El valor no está en «generar código», sino en dirigir las herramientas con criterio técnico, definir buenos requisitos y verificar el resultado.",
+    "intro": "Esta web —y otros proyectos de mi GitHub— están desarrolladas con asistencia de inteligencia artificial, y lo digo abiertamente. El valor no está en «generar código», sino en dirigir las herramientas con criterio técnico, definir buenos requisitos y verificar el resultado.",
     "workflowTitle": "Workflow y stack real",
     "workflowIntro": "Flujo de trabajo que utilicé para desplegar esta misma web:",
     "diagramStart": "Prompt",
@@ -359,7 +359,7 @@
     "projectsIntro": "Otros proyectos de mi GitHub desarrollados con este mismo enfoque:",
     "projects": [
       {
-        "name": "TerraMorph (En construcción)",
+        "name": "TerraMorph (en construcción)",
         "description": "Aplicación de ingeniería inversa de recursos cloud con Terraform e IA. Permite extraer la configuración de recursos existentes en GCP y AWS y generar archivos Terraform para la gestión de infraestructura como código.",
         "url": "https://github.com/sergi-learns-devops/terramorph"
       },
@@ -370,7 +370,7 @@
       },
       {
         "name": "kumo",
-        "description": "Herramienta CLI para la toma de decisiones sobre recursos en la nube (computación). Disponible vía Homebrew",
+        "description": "Herramienta CLI para la toma de decisiones sobre recursos en la nube (computación). Disponible vía Homebrew.",
         "url": "https://github.com/sergi-learns-devops/kumo"
       },
       {
