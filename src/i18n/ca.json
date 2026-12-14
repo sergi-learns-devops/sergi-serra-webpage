@@ -374,13 +374,13 @@
         "url": "https://github.com/sergi-learns-devops/kumo"
       },
       {
-        "name": "cloud-rossetta-stone",
+        "name": "cloud-rosetta-stone",
         "description": "Taula per comparar serveis entre Google Cloud Platform (GCP) i Amazon Web Services (AWS).",
         "url": "https://github.com/sergi-learns-devops/cloud-rosetta-stone"
       },
       {
         "name": "GitHubActionsCheatSheet",
-        "description": "Guia ràpida i visul sobre GitHub Actions. Extreta dels apunts que vaig prendre mentre feia el curs sobre aquesta eina.",
+        "description": "Guia ràpida i visual sobre GitHub Actions. Extreta dels apunts que vaig prendre mentre feia el curs sobre aquesta eina.",
         "url": "https://github.com/sergi-learns-devops/GitHubActionsCheatSheet"
       }
     ]
