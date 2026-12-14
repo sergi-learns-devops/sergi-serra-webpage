@@ -370,8 +370,18 @@
       },
       {
         "name": "kumo",
-        "description": "Eina CLI per a la decisió de recursos cloud (computació).",
+        "description": "Eina CLI per a la decisió de recursos cloud (computació). També disponible via Homebrew",
         "url": "https://github.com/sergi-learns-devops/kumo"
+      },
+      {
+        "name": "cloud-rossetta-stone",
+        "description": "Table showing the equivalents between Google Cloud Platform (GCP) and Amazon Web Services (AWS).",
+        "url": "https://github.com/sergi-learns-devops/cloud-rosetta-stone"
+      },
+      {
+        "name": "GitHubActionsCheatSheet",
+        "description": "Guia ràpida i visul sobre GitHub Actions. Extreta dels apunts que vaig prendre mentre feia el curs sobre aquesta eina.",
+        "url": "https://github.com/sergi-learns-devops/GitHubActionsCheatSheet"
       }
     ]
   },
