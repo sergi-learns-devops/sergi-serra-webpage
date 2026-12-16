@@ -6,6 +6,7 @@ import {
   useTranslations,
   localizedPath,
   languages,
+  defaultLang,
   type Lang,
 } from "../i18n/ui";
 
@@ -14,9 +15,29 @@ interface Props {
   noindex?: boolean;
   /** Enlaza la navegación a las secciones de la home; útil fuera de la home. */
   linksToHome?: boolean;
+  /** Título propio de la página (overrides de `t.meta.title`). */
+  title?: string;
+  /** Descripción propia de la página (overrides de `t.meta.description`). */
+  description?: string;
+  /**
+   * Ruta localizada de la página actual, con barra final (p. ej. `/blog/foo/`)
+   * o de la home (`/`, `/ca/`). Al darla, canonical y hreflang se calculan a
+   * partir de ella, de modo que cualquier página puede declarar su URL final
+   * aunque `Astro.url` no la represente tal cual.
+   */
+  path?: string;
+  /** Alternates hreflang propios; por defecto se derivan de `path` o de la home. */
+  alternates?: { hreflang: string; href: string }[];
 }
 
-const { noindex = false, linksToHome = false } = Astro.props;
+const {
+  noindex = false,
+  linksToHome = false,
+  title: titleOverride,
+  description: descriptionOverride,
+  path: pathOverride,
+  alternates: alternatesOverride,
+} = Astro.props as Props;
 
 const lang: Lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -34,19 +55,40 @@ const langOptions = (Object.keys(languages) as Lang[]).map((code) => ({
 
 /* ---- SEO ---- */
 const siteUrl = Astro.site ?? new URL("https://sserra.dev");
-/** URL canónica absoluta de la página actual. */
-const canonicalURL = new URL(localizedPath(lang), siteUrl).href;
+/** URL canónica absoluta de la página actual (o de la ruta dada). */
+const canonicalURL = pathOverride
+  ? new URL(pathOverride, siteUrl).href
+  : new URL(localizedPath(lang), siteUrl).href;
 /** Mapa de códigos BCP-47 por idioma para hreflang. */
 const hreflangMap: Record<Lang, string> = {
   es: "es-ES",
   ca: "ca-ES",
   en: "en-US",
 };
-/** Enlaces alternates (uno por idioma + x-default). */
-const alternateLinks = (Object.keys(languages) as Lang[]).map((code) => ({
-  hreflang: hreflangMap[code],
-  href: new URL(localizedPath(code), siteUrl).href,
-}));
+/**
+ * Enlaces alternates: uno por idioma + x-default. Con `alternates`, la página
+ * manda (p. ej. una entrada solo publicada en algunos idiomas); si no, se
+ * derivan de la ruta de la home o de la ruta dada por la página.
+ */
+const alternateLinks = alternatesOverride
+  ? alternatesOverride
+  : (Object.keys(languages) as Lang[]).map((code) => {
+      let href: string;
+      if (pathOverride) {
+        // Quita el prefijo de idioma actual y aplica el de cada idioma.
+        const bare = pathOverride.replace(/^\/(ca|en)(?=\/|$)/, "");
+        href = new URL(
+          code === defaultLang ? bare : `/${code}${bare}`.replace(/\/$/, "/"),
+          siteUrl,
+        ).href;
+      } else {
+        href = new URL(localizedPath(code), siteUrl).href;
+      }
+      return { hreflang: hreflangMap[code], href };
+    });
+/** Título y descripción de la página, con override por página. */
+const pageTitle = titleOverride ?? t.meta.title;
+const pageDescription = descriptionOverride ?? t.meta.description;
 const ogImageURL = new URL("/og-image.png", siteUrl).href;
 
 /** Datos estructurados JSON-LD (Person). */
@@ -96,8 +138,8 @@ const personSchema = {
       crossorigin
     />
 
-    <title>{t.meta.title}</title>
-    <meta name="description" content={t.meta.description} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
     <meta name="author" content="Sergi Serra" />
 
     <!-- Canonical + hreflang -->
@@ -108,7 +150,18 @@ const personSchema = {
           {alternateLinks.map((alt) => (
             <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
           ))}
-          <link rel="alternate" hreflang="x-default" href={siteUrl.href} />
+          <link
+            rel="alternate"
+            hreflang="x-default"
+            href={
+              // La versión del idioma por defecto cuando la página declara
+              // alternates propios; si no, la home.
+              pathOverride
+                ? (alternateLinks.find((alt) => alt.hreflang === "es-ES")?.href ??
+                   siteUrl.href)
+                : siteUrl.href
+            }
+          />
         </>
       )
     }
@@ -117,8 +170,8 @@ const personSchema = {
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sergi Serra" />
-    <meta property="og:title" content={t.meta.title} />
-    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:locale" content={hreflangMap[lang]} />
     <meta property="og:image" content={ogImageURL} />
@@ -128,8 +181,8 @@ const personSchema = {
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={t.meta.title} />
-    <meta name="twitter:description" content={t.meta.description} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
     <meta name="twitter:image" content={ogImageURL} />
 
     <!-- Datos estructurados (Person) -->
@@ -137,6 +190,9 @@ const personSchema = {
       type="application/ld+json"
       set:html={JSON.stringify(personSchema)}
     />
+
+    <!-- Datos estructurados adicionales de la página (p. ej. BlogPosting). -->
+    <slot name="head" />
 
     {/* Script anti-flash: aplica el tema antes del primer render. */}
     <script is:inline>
@@ -189,6 +245,9 @@ const personSchema = {
             </li>
             <li>
               <a class="site-nav__link" href={sectionHref("vibe")}>{t.nav.vibe}</a>
+            </li>
+            <li>
+              <a class="site-nav__link" href={`${localizedPath(lang, "blog")}/`}>{t.nav.blog}</a>
             </li>
             <li>
               <a class="site-nav__link" href={sectionHref("contact")}>{t.nav.contact}</a>

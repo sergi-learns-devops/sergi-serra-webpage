@@ -33,6 +33,7 @@ const ui = Object.fromEntries(
             tr.nav.certs,
             tr.nav.projects,
             tr.nav.vibe,
+            tr.nav.blog,
             tr.nav.contact,
           ],
         },
@@ -50,6 +51,14 @@ const paths = Object.fromEntries(
   (Object.keys(translations) as UiLang[]).map((code) => [
     code,
     localizedPath(code as Lang),
+  ])
+);
+
+/** Ruta del blog de cada idioma (en la 404 la nav se reescribe en cliente). */
+const blogPaths = Object.fromEntries(
+  (Object.keys(translations) as UiLang[]).map((code) => [
+    code,
+    `${localizedPath(code as Lang, "blog")}/`,
   ])
 );
 ---
@@ -76,7 +85,7 @@ const paths = Object.fromEntries(
     </div>
   </section>
 
-  <script is:inline define:vars={{ ui, paths }}>
+  <script is:inline define:vars={{ ui, paths, blogPaths }}>
     (function () {
       function localize() {
         // Idioma según el prefijo de la URL solicitada; castellano por defecto.
@@ -101,11 +110,17 @@ const paths = Object.fromEntries(
           "certs",
           "projects",
           "vibe",
+          undefined,
           "contact",
         ];
         navLinks.forEach(function (link, i) {
           if (tr.nav.items[i]) link.textContent = tr.nav.items[i];
-          if (sections[i]) link.setAttribute("href", homeHref + "#" + sections[i]);
+          if (sections[i]) {
+            link.setAttribute("href", homeHref + "#" + sections[i]);
+          } else if (blogPaths[lang]) {
+            // El blog es una página, no una sección: su href es su ruta propia.
+            link.setAttribute("href", blogPaths[lang]);
+          }
         });
 
         var brand = document.querySelector(".site-header__brand");

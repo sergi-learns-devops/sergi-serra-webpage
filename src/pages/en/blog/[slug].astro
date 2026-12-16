@@ -1,0 +1,52 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import BlogPostLayout from "../../../layouts/BlogPostLayout.astro";
+import type { Lang } from "../../../i18n/ui";
+
+export async function getStaticPaths() {
+  /** Idioma de esta ruta; se declara aquí porque getStaticPaths no ve el frontmatter. */
+  const ROUTE_LANG = "en" as const;
+  const all = await getCollection("blog");
+  // Los borradores no se generan nunca; se agrupan todas las publicadas (todos
+  // los idiomas) para conocer en qué lenguas existe cada entrada.
+  const published = all.filter(({ data }) => !data.draft);
+
+  const byKey = new Map<string, CollectionEntry<"blog">[]>();
+  for (const entry of published) {
+    // Las traducciones comparten `translationKey`; sin ella, el slug propio.
+    const slug = entry.id.split("/").pop() ?? entry.id;
+    const key = entry.data.translationKey ?? slug;
+    const group = byKey.get(key) ?? [];
+    group.push(entry);
+    byKey.set(key, group);
+  }
+
+  return [...byKey.values()]
+    .flatMap((entries) =>
+      // Solo se generan rutas para las entradas de este idioma; los grupos
+      // completos viajan como props para hreflang y el pie de traducciones.
+      entries
+        .filter((entry) => entry.data.lang === ROUTE_LANG)
+        .map((entry) => ({
+          // El slug de la URL es siempre el del fichero, no la clave de grupo.
+          params: { slug: entry.id.split("/").pop() ?? entry.id },
+          props: {
+            post: entry,
+            siblings: entries.map((e) => ({
+            lang: e.data.lang,
+            slug: e.id.split("/").pop() ?? e.id,
+          })),
+          },
+        }))
+    )
+    .filter(Boolean);
+}
+
+const { post, siblings } = Astro.props;
+const lang = post.data.lang;
+const { Content } = await render(post);
+---
+
+<BlogPostLayout lang={lang as Lang} post={post} siblings={siblings as { lang: Lang; slug: string }[]}>
+  <Content />
+</BlogPostLayout>

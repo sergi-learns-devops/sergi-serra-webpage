@@ -1,0 +1,36 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BlogList from "../../components/BlogList.astro";
+import { getLangFromUrl, useTranslations } from "../../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<BaseLayout title={`${t.blog.listTitle} — ${t.blog.title}`} path="/blog/">
+  <section class="blog-index">
+    <div class="container">
+      <h1>{t.blog.listTitle}</h1>
+      <p class="blog-index__intro">{t.blog.intro}</p>
+      <BlogList lang={lang} t={t} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .blog-index {
+    padding: var(--space-xl) 0 var(--space-2xl);
+  }
+
+  .blog-index h1 {
+    margin-bottom: var(--space-xs);
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    letter-spacing: -0.02em;
+  }
+
+  .blog-index__intro {
+    max-width: var(--max-width-prose);
+    margin-bottom: var(--space-xl);
+    color: var(--color-text-muted);
+  }
+</style>

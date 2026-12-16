@@ -1,0 +1,142 @@
+---
+import { getCollection } from "astro:content";
+import { localizedPath, type Lang, type UIStrings } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  t: UIStrings;
+}
+
+const { lang, t } = Astro.props;
+
+/**
+ * Entradas publicadas del idioma de la página, las más recientes primero.
+ * Los borradores (`draft: true`) no se listan ni se generan.
+ */
+const posts = (await getCollection("blog", ({ data }) => data.lang === lang && !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const locale: Record<Lang, string> = { es: "es-ES", ca: "ca-ES", en: "en-US" };
+const dateFormatter = new Intl.DateTimeFormat(locale[lang], {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** URL final de la entrada: `/blog/<slug>/` o `/<lang>/blog/<slug>/`. */
+const postHref = (id: string) => {
+  const slug = id.split("/").pop() ?? id;
+  return `${localizedPath(lang, `blog/${slug}`)}/`;
+};
+---
+
+{
+  posts.length === 0 ? (
+    <p class="blog-list__empty">{t.blog.empty}</p>
+  ) : (
+    <ul class="blog-list">
+      {posts.map((post) => (
+        <li class="blog-card" data-reveal>
+          <a class="blog-card__link" href={postHref(post.id)}>
+            <div class="blog-card__meta">
+              <time datetime={post.data.pubDate.toISOString()}>
+                {t.blog.publishedOn} {dateFormatter.format(post.data.pubDate)}
+              </time>
+              {post.data.tags.length > 0 && (
+                <ul class="blog-card__tags" aria-label="tags">
+                  {post.data.tags.map((tag) => (
+                    <li class="blog-card__tag">{tag}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <h2 class="blog-card__title">{post.data.title}</h2>
+            <p class="blog-card__description">{post.data.description}</p>
+            <span class="blog-card__more">{t.blog.readMore} →</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  .blog-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .blog-list__empty {
+    color: var(--color-text-muted);
+  }
+
+  .blog-card__link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--card-inset);
+    color: inherit;
+    text-decoration: none;
+    transition: var(--transition);
+  }
+
+  .blog-card__link:hover,
+  .blog-card__link:focus-visible {
+    transform: translateY(var(--lift));
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow);
+  }
+
+  .blog-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: 0.85rem;
+    color: var(--color-text-subtle);
+  }
+
+  .blog-card__tags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+
+  .blog-card__tag {
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    color: var(--color-tag-text);
+    background: var(--color-tag-bg);
+    border: 1px solid var(--color-tag-border);
+    border-radius: var(--radius-pill);
+  }
+
+  .blog-card__title {
+    margin: 0;
+    font-size: 1.35rem;
+    color: var(--color-text);
+  }
+
+  .blog-card__description {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .blog-card__more {
+    margin-top: var(--space-2xs);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+</style>
