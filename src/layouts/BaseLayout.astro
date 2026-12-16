@@ -5,6 +5,7 @@ import {
   getLangFromUrl,
   useTranslations,
   localizedPath,
+  guidesPath,
   languages,
   defaultLang,
   type Lang,
@@ -245,6 +246,9 @@ const personSchema = {
             </li>
             <li>
               <a class="site-nav__link" href={sectionHref("vibe")}>{t.nav.vibe}</a>
+            </li>
+            <li>
+              <a class="site-nav__link" href={guidesPath(lang) + "/"}>{t.nav.guides}</a>
             </li>
             <li>
               <a class="site-nav__link" href={`${localizedPath(lang, "blog")}/`}>{t.nav.blog}</a>

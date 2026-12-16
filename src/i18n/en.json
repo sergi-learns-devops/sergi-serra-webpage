@@ -18,7 +18,8 @@
     "contact": "Contact",
     "blog": "Blog",
     "skipToContent": "Skip to main content",
-    "menu": "Navigation menu"
+    "menu": "Navigation menu",
+    "guides": "Guides"
   },
   "theme": {
     "toggle": "Toggle light/dark theme",
@@ -401,5 +402,19 @@
     "rights": "All rights reserved.",
     "builtWith": "Built with Astro.",
     "source": "Source code"
+  },
+  "guides": {
+    "title": "Google Cloud visual guides",
+    "intro": "Up-to-date visual summaries to prepare for Google Cloud Professional certifications. Read them online in any language, or download the HTML to use offline.",
+    "pcaTitle": "Professional Cloud Architect",
+    "pcaDesc": "Solution architecture: IAM, storage, databases, networking, compute, GKE, serverless, data, DevOps and AI. Includes exam decision rules and per-chapter self-assessment.",
+    "pneTitle": "Professional Cloud Network Engineer",
+    "pneDesc": "Networking on Google Cloud: VPC, routing, load balancing, network security, hybrid connectivity and automation. Includes exam decision rules and per-chapter self-assessment.",
+    "chapters": "{n} chapters",
+    "languages": "{n} languages",
+    "read": "Read online",
+    "download": "Download",
+    "note": "The guides are generated from personal notes verified against official Google Cloud documentation. The exam source of truth is always Google's official exam guide.",
+    "otherLanguages": "Read in other languages"
   }
 }

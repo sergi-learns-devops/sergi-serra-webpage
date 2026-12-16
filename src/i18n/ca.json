@@ -18,7 +18,8 @@
     "contact": "Contacte",
     "blog": "Blog",
     "skipToContent": "Salta al contingut principal",
-    "menu": "Menú de navegació"
+    "menu": "Menú de navegació",
+    "guides": "Guies"
   },
   "theme": {
     "toggle": "Canvia el tema clar/fosc",
@@ -401,5 +402,19 @@
     "rights": "Tots els drets reservats.",
     "builtWith": "Fet amb Astro.",
     "source": "Codi font"
+  },
+  "guides": {
+    "title": "Guies visuals de Google Cloud",
+    "intro": "Resums visuals i actualitzats per preparar les certificacions Professional de Google Cloud. Es poden llegir en línia en qualsevol idioma o descarregar l'HTML per fer-lo servir sense connexió.",
+    "pcaTitle": "Professional Cloud Architect",
+    "pcaDesc": "Arquitectura de solucions: IAM, emmagatzematge, bases de dades, xarxes, còmput, GKE, serverless, dades, DevOps i IA. Inclou regles de decisió per a l'examen i autoavaluació per capítol.",
+    "pneTitle": "Professional Cloud Network Engineer",
+    "pneDesc": "Xarxes a Google Cloud: VPC, encaminament, balanceig de càrrega, seguretat de xarxa, connectivitat híbrida i automatització. Inclou regles de decisió per a l'examen i autoavaluació per capítol.",
+    "chapters": "{n} capítols",
+    "languages": "{n} idiomes",
+    "read": "Llegir en línia",
+    "download": "Descarregar",
+    "note": "Les guies es generen a partir d'apunts personals verificats amb la documentació oficial de Google Cloud. La font de veritat per a l'examen és sempre la guia oficial de Google.",
+    "otherLanguages": "Veure en altres idiomes"
   }
 }
