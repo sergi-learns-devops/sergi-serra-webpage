@@ -1,0 +1,417 @@
+<section class="chapter" id="cap-03" data-title="Almacenamiento" data-icon="💾">
+  <div class="chapter-head"><div class="chapter-num">03</div>
+    <div><h2>Recursos de almacenamiento</h2><p class="lead">Bloque (discos), archivo (Filestore) y objeto (Cloud Storage): saber cuál elegir, y cómo mover datos hasta ellos, es una pregunta casi segura en el examen.</p></div></div>
+
+  <div class="callout info"><p>Las <b>bases de datos</b> también almacenan datos, pero su clave es el software de acceso (capítulo 04). Aquí hablamos de almacenamiento "simple", sin preocuparnos de la estructura de una BBDD.</p></div>
+
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🧱</span><h4>Bloque</h4><p>Persistent Disk, Hyperdisk, SSD local.</p><ul><li>Va pegado a una VM / GKE</li><li>Alto rendimiento</li></ul></div>
+    <div class="card green"><span class="icon">📁</span><h4>Archivo</h4><p>Filestore (NAS).</p><ul><li>Sistema de archivos compartido por red</li></ul></div>
+    <div class="card yellow"><span class="icon">🪣</span><h4>Objeto</h4><p>Cloud Storage (buckets).</p><ul><li>Cualquier cantidad de datos</li><li>Acceso global por API</li></ul></div>
+  </div>
+
+  <!-- ======================= DISCOS PERSISTENTES ======================= -->
+  <h3>Disco persistente (Persistent Disk)</h3>
+  <p>Almacenamiento en <b>bloques</b>, de alto rendimiento, conectado directamente a instancias individuales de <b>Compute Engine</b> o <b>GKE</b>. Discos HDD o SSD con capacidad máxima de hasta <b>64 TB</b>.</p>
+
+  <div class="grid cols-4">
+    <div class="card green"><span class="icon">📈</span><h4>Escala sin parada</h4><p>Añade almacenamiento sin tiempo de inactividad.</p></div>
+    <div class="card teal"><span class="icon">🔒</span><h4>Cifrado automático</h4><p>Seguridad de los datos por defecto.</p></div>
+    <div class="card purple"><span class="icon">👥</span><h4>Multilector</h4><p>Comparte datos entre varias instancias sin afectar al coste ni al rendimiento grupal.</p></div>
+    <div class="card yellow"><span class="icon">🔌</span><h4>Volúmenes independientes</h4><p>No están en el mismo sitio que la instancia: puedes desconectarlos o moverlos y conservar los datos aunque borres la VM.</p></div>
+  </div>
+  <p>El rendimiento del disco persistente <b>escala automáticamente con el tamaño</b>: puedes redimensionar discos existentes o añadir más discos a una instancia para cumplir requisitos de rendimiento y espacio.</p>
+
+  <h4>Tipos de disco</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo</th><th>Respaldo</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><code>pd-standard</code></td><td>HDD estándar</td><td>Macrodatos y grandes cargas de trabajo secuenciales.</td></tr>
+      <tr><td><code>pd-balanced</code></td><td>SSD</td><td>Equilibra rendimiento y coste. Aplicaciones empresariales estándar. <b>Mejor precio por GB</b>.</td></tr>
+      <tr><td><code>pd-ssd</code></td><td>SSD</td><td>Estadísticas de escalamiento horizontal, BBDD y caché persistente. Cargas sensibles al rendimiento.</td></tr>
+      <tr><td><code>pd-extreme</code></td><td>SSD</td><td>Rendimiento sistemáticamente alto, acceso aleatorio y procesamiento masivo. BBDD de gama alta (SAP HANA, Oracle). Permite <b>aprovisionar las IOPS</b> deseadas.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout exam"><p>Escalera de rendimiento/coste: <b>standard (HDD) → balanced → ssd → extreme</b>. "Mejor precio por GB / apps empresariales estándar" → <code>pd-balanced</code>. "SAP HANA / Oracle, IOPS aprovisionadas" → <code>pd-extreme</code> (o Hyperdisk Extreme, ver abajo).</p></div>
+
+  <h4>Compatibilidad con tipos de máquina</h4>
+  <div class="grid cols-3">
+    <div class="card"><h4>Zonales: tipos "estándar"</h4><p>Los primeros tipos de la lista (el fuente dice "los 4 primeros"; standard, balanced y ssd) se admiten en <b>todos</b> los tipos de máquina.</p></div>
+    <div class="card red"><h4>pd-extreme (zonal)</h4><ul><li>n2-standard con 64 o más vCPU</li><li>n2-highmem-64 y n2-highmem-80</li><li>m1-megamem-06</li><li>m2-ultramem-208 y m2-ultramem-416</li></ul></div>
+    <div class="card teal"><h4>Discos regionales</h4><p>Tipos de máquina admitidos: <b>N1, N2, N2D, E2</b>.</p></div>
+  </div>
+
+  <h4>Redimensionado</h4>
+  <ul>
+    <li>Se puede redimensionar el disco <b>una vez la VM está apagada</b> (según el fuente).</li>
+    <li>Se puede redimensionar tanto <b>adjunto</b> a una VM como <b>no adjunto</b>.</li>
+    <li>Solo se puede <b>incrementar</b> el tamaño (nunca reducirlo).</li>
+  </ul>
+
+  <h4>Snapshots (instantáneas)</h4>
+  <div class="flow">
+    <div class="step"><b>Disco en uso</b>puede estar conectado a una VM en ejecución</div>
+    <div class="step green"><b>Snapshot incremental</b>copia solo los cambios</div>
+    <div class="step purple"><b>Almacenado</b>varias copias, varias ubicaciones, sumas de verificación automáticas</div>
+    <div class="step yellow"><b>Restaurar</b>a un disco nuevo</div>
+  </div>
+
+  <div class="callout update"><p><b>Hyperdisk</b> (ampliación; no aparece en el documento original): es la familia de discos de <b>nueva generación</b>. <code>pd-*</code> sigue existiendo, pero el rendimiento (IOPS/throughput) de Hyperdisk se configura <b>independiente del tamaño</b>.</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Hyperdisk <span class="badge upd">actualización</span></th><th>Idea clave</th></tr></thead>
+    <tbody>
+      <tr><td><b>Balanced</b></td><td>La recomendada para la mayoría: apps empresariales, discos de arranque, Postgres/MySQL. Hasta 160 000 IOPS / 2 400 MiB/s.</td></tr>
+      <tr><td><b>Balanced High Availability</b></td><td>Replica en <b>2 zonas</b>, RPO 0.</td></tr>
+      <tr><td><b>Extreme</b></td><td>Hasta 350 000 IOPS. SAP HANA, SQL Server/Oracle exigentes.</td></tr>
+      <tr><td><b>Throughput</b></td><td>Analítica scale-out, Hadoop/Spark/Kafka, datos "fríos". IOPS derivadas del throughput.</td></tr>
+      <tr><td><b>ML</b></td><td>HPC/IA: lectura masiva de un mismo volumen por hasta 2 500 instancias.</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ======================= SSD LOCAL ======================= -->
+  <h3>SSD local (almacenamiento efímero de alto rendimiento)</h3>
+  <p>Discos conectados <b>físicamente al servidor</b> que aloja la instancia: rendimiento superior, IOPS muy altos y baja latencia frente a otras opciones de bloque. Datos cifrados con una <b>clave de cifrado efímera</b>. Los datos solo persisten hasta que se detiene o se borra la instancia.</p>
+
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">💽</span><h4>375 GB</h4><p>Tamaño de cada disco SSD local.</p></div>
+    <div class="card purple"><span class="icon">🗃️</span><h4>Hasta 24 particiones</h4><p>Total de <b>9 TB</b> por instancia.</p></div>
+    <div class="card teal"><span class="icon">🧩</span><h4>Volumen lógico</h4><p>Se pueden formatear varios SSD locales y montarlos como un único volumen lógico.</p></div>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card green"><h4>✅ Los datos SÍ persisten</h4><ul>
+      <li>Reinicio del SO invitado.</li>
+      <li>Instancia con migración en vivo que pasa por mantenimiento del host.</li>
+      <li>Error de host (según la lista del fuente, "si el sistema de alojamiento experimenta un error de host").</li></ul></div>
+    <div class="card red"><h4>❌ Los datos NO persisten</h4><ul>
+      <li>Cierre del SO invitado o forzar la detención de la instancia.</li>
+      <li>Instancia <b>preemptible</b> que sufre la interrupción.</li>
+      <li>Instancia configurada para <b>detenerse</b> en eventos de mantenimiento del host.</li>
+      <li>Error del sistema host (el fuente lo lista también aquí).</li>
+      <li>SSD local mal configurado que queda inalcanzable.</li>
+      <li>Se inhabilita la facturación del proyecto.</li></ul></div>
+  </div>
+  <div class="callout warn"><p>El fuente enumera "error de host" en <b>ambas</b> listas (persiste / no persiste). En el examen, razona con la regla segura: SSD local = <b>efímero</b>, no guardes en él nada que no puedas regenerar.</p></div>
+  <p><b>Usos:</b> almacenamiento temporal para <i>media rendering</i>, análisis de datos, caché y espacio de procesamiento.</p>
+  <div class="callout exam"><p>"Máximo IOPS / mínima latencia, datos temporales o caché" → <b>SSD local</b>. "Los datos deben sobrevivir a la VM" → disco persistente.</p></div>
+
+  <!-- ======================= CLOUD STORAGE ======================= -->
+  <h3>Cloud Storage (almacenamiento de objetos)</h3>
+  <p>Objetos en <b>cestas o buckets</b>, para empresas de todos los tamaños. Almacena cualquier cantidad de datos y los recupera cuando quieras. Su <b>API viene habilitada por defecto</b>.</p>
+
+  <h4>Nombres de bucket</h4>
+  <div class="grid cols-3">
+    <div class="card"><h4>🌍 Único global</h4><p>Nombre único en todo Google Cloud.</p></div>
+    <div class="card green"><h4>🔤 Caracteres</h4><p>Solo minúsculas, números y caracteres especiales.</p></div>
+    <div class="card purple"><h4>🔚 Inicio y fin</h4><p>Deben empezar y terminar por una letra o un número.</p></div>
+  </div>
+
+  <h4>Tipos de ubicación</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 190" role="img" aria-label="Tres tipos de ubicación de Cloud Storage: multi-región (us, eu, asia), dual-región (2 regiones) y región única">
+      <defs><marker id="ah03a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="10" width="230" height="170" rx="12"/>
+      <text x="125" y="36" text-anchor="middle">🌐 Multi-región</text>
+      <circle class="box g fill-g" cx="65" cy="95" r="26"/><circle class="box g fill-g" cx="125" cy="95" r="26"/><circle class="box g fill-g" cx="185" cy="95" r="26"/>
+      <text x="65" y="99" text-anchor="middle">us</text><text x="125" y="99" text-anchor="middle">eu</text><text x="185" y="99" text-anchor="middle">asia</text>
+      <text class="sm" x="125" y="150" text-anchor="middle">3 multi-regiones disponibles</text>
+      <text class="sm" x="125" y="168" text-anchor="middle">amplias redes geográficas</text>
+      <rect class="box y fill-y" x="265" y="10" width="230" height="170" rx="12"/>
+      <text x="380" y="36" text-anchor="middle">🔁 Dual-región</text>
+      <circle class="box y" cx="335" cy="95" r="28"/><circle class="box y" cx="425" cy="95" r="28"/>
+      <text x="335" y="99" text-anchor="middle">Reg. A</text><text x="425" y="99" text-anchor="middle">Reg. B</text>
+      <path class="line" d="M363 95 H397"/>
+      <text class="sm" x="380" y="150" text-anchor="middle">Alta disponibilidad</text>
+      <text class="sm" x="380" y="168" text-anchor="middle">y baja latencia en 2 regiones</text>
+      <rect class="box r fill-r" x="520" y="10" width="230" height="170" rx="12"/>
+      <text x="635" y="36" text-anchor="middle">📍 Región</text>
+      <circle class="box r" cx="635" cy="95" r="30"/><text x="635" y="99" text-anchor="middle">1 región</text>
+      <text class="sm" x="635" y="150" text-anchor="middle">Latencia mínima</text>
+      <text class="sm" x="635" y="168" text-anchor="middle">dentro de una sola región</text>
+    </svg>
+    <figcaption>Más cobertura geográfica = más redundancia/disponibilidad; una sola región = menor latencia local.</figcaption>
+  </figure>
+
+  <h4>Control de acceso</h4>
+  <div class="grid cols-2">
+    <div class="card green"><h4>🎯 Uniforme (uniform bucket-level access)</h4><p>Acceso uniforme a todos los objetos mediante <b>solo permisos a nivel de bucket (IAM)</b>.</p></div>
+    <div class="card yellow"><h4>🔬 Preciso (fine-grained)</h4><p>Acceso por objeto individual con <b>ACL</b> (el fuente escribe "LCA") <b>además</b> de IAM a nivel de bucket.</p></div>
+  </div>
+  <div class="callout exam"><p>"Simplificar y auditar permisos de forma consistente" → acceso <b>uniforme</b> (IAM). "Permisos distintos por objeto" → <b>preciso</b> (ACL).</p></div>
+
+  <h4>Comandos de Cloud Shell</h4>
+  <div class="callout update"><p>El fuente usa <code>gsutil</code>. Hoy se recomienda <b><code>gcloud storage</code></b>; <code>gsutil</code> es legado y, tras marzo de 2027, dejará de venir incluido en la gcloud CLI (solo vía PyPI).</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Operación</th><th>Fuente (<code>gsutil</code>, legado)</th><th>Actual (<code>gcloud storage</code>)</th></tr></thead>
+    <tbody>
+      <tr><td>Crear bucket (valores por defecto)</td><td><code>gsutil mb gs://nombre-bucket</code></td><td><code>gcloud storage buckets create gs://nombre-bucket</code></td></tr>
+      <tr><td>Listar objetos</td><td><code>gsutil ls</code></td><td><code>gcloud storage ls</code></td></tr>
+      <tr><td>Tamaño del bucket</td><td><code>gsutil du gs://nombre-bucket</code></td><td><code>gcloud storage du gs://nombre-bucket</code></td></tr>
+      <tr><td>Borrar bucket y contenido</td><td><code>gsutil rm -r gs://nombre-bucket</code></td><td><code>gcloud storage rm -r gs://nombre-bucket</code></td></tr>
+      <tr><td>Copiar (subir/bajar)</td><td><code>gsutil cp</code></td><td><code>gcloud storage cp</code></td></tr>
+    </tbody>
+  </table></div>
+  <pre class="cmd"><span class="c"># Crear bucket con valores personalizados (fuente, gsutil)</span>
+gsutil mb -p &lt;id-proyecto&gt; -c &lt;clase-storage&gt; -l &lt;localizacion&gt; -b on gs://nombre-bucket
+<span class="c"># -b on = tipo de control de acceso (uniforme)</span>
+
+<span class="c"># Equivalente actual (ampliación: nombres de flags de gcloud storage)</span>
+gcloud storage buckets create gs://nombre-bucket \
+  --project=&lt;id-proyecto&gt; --default-storage-class=&lt;clase-storage&gt; \
+  --location=&lt;localizacion&gt; --uniform-bucket-level-access</pre>
+
+  <h4>Cloud Storage FUSE (gcsfuse)</h4>
+  <div class="flow">
+    <div class="step"><b>FUSE</b>FileSystem in Userspace</div>
+    <div class="step green"><b>Adaptador open source</b>monta buckets como sistema de archivos en Linux o macOS</div>
+    <div class="step purple"><b>Semántica de archivos</b>las apps suben/descargan objetos con operaciones estándar</div>
+    <div class="step yellow"><b>Dónde</b>en cualquier sitio con conectividad a Cloud Storage</div>
+  </div>
+  <div class="callout warn"><p>Cloud Storage FUSE <b>no</b> es un sistema de archivos NFS o CIFS en el backend. Si necesitas un NAS real con semántica POSIX/NFS → Filestore.</p></div>
+
+  <!-- ======================= CLASES ======================= -->
+  <h3>Clases de almacenamiento</h3>
+  <p>De "caliente" a "frío": cuanto más frío, menor coste de almacenamiento pero <b>mayor duración mínima</b> (eliminar antes = cargo por eliminación temprana).</p>
+  <div class="spectrum">
+    <div style="background:#1a73e8"><b>Standard</b>0 días · datos activos</div>
+    <div style="background:#00897b"><b>Nearline</b>30 días · ~1 vez/mes</div>
+    <div style="background:#b06a00"><b>Coldline</b>90 días · ~1 vez/trimestre</div>
+    <div style="background:#5b6678"><b>Archive</b>365 días · ≤1 vez/año</div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Clase</th><th>Duración mínima</th><th>Acceso típico</th><th>Usos</th></tr></thead>
+    <tbody>
+      <tr><td><b>Standard</b></td><td>—</td><td>Frecuente ("activos") o periodos breves; acceso mundial</td><td>Contenido web, streaming de vídeo, cargas interactivas, datos para apps móviles y videojuegos, binarios/object data, datos no estructurados.</td></tr>
+      <tr><td><b>Nearline</b></td><td>30 días</td><td>Poco frecuente, en promedio una vez al mes</td><td>Copias de seguridad, contenido multimedia, archivo de datos, Disaster Recovery. Disponibilidad ligeramente menor que Standard.</td></tr>
+      <tr><td><b>Coldline</b></td><td>90 días</td><td>Como máximo una vez al trimestre</td><td>Leer o modificar datos una vez por trimestre, copias de seguridad.</td></tr>
+      <tr><td><b>Archive</b></td><td>365 días</td><td>Al menos una vez al año</td><td>Más duradero y de menor coste: datos fríos o backups, Disaster Recovery.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Rasgos comunes a todas las clases</h4>
+  <div class="grid cols-3">
+    <div class="card"><ul><li>Almacenamiento ilimitado, <b>sin tamaño mínimo de objeto</b></li><li>Acceso mundial y ubicaciones en todo el mundo</li></ul></div>
+    <div class="card green"><ul><li>Baja latencia</li><li>Durabilidad anual de <b>99,999999999 %</b> (11 nueves)</li></ul></div>
+    <div class="card purple"><ul><li>Redundancia geográfica si los datos están en dual-región o multi-región</li></ul></div>
+  </div>
+
+  <h4>Cambiar la clase</h4>
+  <ul>
+    <li>Cambiar la clase por defecto del bucket <b>solo afecta al bucket y a los objetos nuevos</b>; los ya almacenados conservan su clase.</li>
+    <li>Para cambiar los existentes: reescribirlos desde Cloud Shell.</li>
+  </ul>
+  <pre class="cmd"><span class="c"># Fuente (gsutil)</span>
+gsutil rewrite -s &lt;clase-storage&gt; gs://nombre-bucket/objeto
+gsutil rewrite -s &lt;clase-storage&gt; gs://nombre-bucket/**   <span class="c"># todos los objetos del bucket</span>
+
+<span class="c"># Equivalente actual (ampliación)</span>
+gcloud storage objects update --storage-class=&lt;clase-storage&gt; gs://nombre-bucket/**</pre>
+
+  <div class="callout info"><p><b>Clases adicionales (heredadas, no configurables desde la consola):</b> Multi-Regional Storage (= Standard, solo para multi-región o dual-región), Regional Storage (= Standard, solo para regiones) y Durable Reduced Availability (DRA).</p></div>
+
+  <!-- ======================= AUTOCLASS ======================= -->
+  <h3>Autoclass</h3>
+  <p>Mueve automáticamente cada objeto a la clase adecuada según su <b>patrón de acceso</b>: los datos sin acceso pasan a clases frías (ahorro) y los datos a los que se accede vuelven a Standard (optimiza accesos futuros). Con Autoclass activado <b>no hay cargos por eliminación temprana, recuperación ni transacciones de cambio de clase</b>.</p>
+  <div class="flow">
+    <div class="step"><b>Objeto nuevo / reescrito</b>siempre empieza en <b>Standard</b>, aunque la petición indique otra clase</div>
+    <div class="step green"><b>Sin acceso</b>baja a clases más frías</div>
+    <div class="step yellow"><b>Lectura (GET)</b>vuelve a <b>Standard</b></div>
+  </div>
+  <div class="callout update"><p>Detalle de las transiciones (verificado): Standard → <b>Nearline</b> a los 30 días sin acceso → <b>Coldline</b> a los 90 → <b>Archive</b> a los 365. La clase terminal es configurable (Nearline por defecto, o Archive). Hay <b>tarifa de gestión por objeto</b>. Los objetos de <b>menos de 128 KiB no se gestionan</b> (el fuente indica 128 KB y fecha del 6-mar-2023).</p></div>
+  <div class="callout exam"><p>"Patrones de acceso impredecibles/desconocidos y quiero ahorrar sin reglas manuales" → <b>Autoclass</b>. "Patrón conocido y estable (p. ej. borrar tras 90 días)" → <b>Lifecycle</b>.</p></div>
+
+  <!-- ======================= LIFECYCLE / VERSIONADO ======================= -->
+  <h3>Ciclo de vida, versionado, cifrado, retención y soft delete</h3>
+
+  <h4>Lifecycle (ciclo de vida)</h4>
+  <ul>
+    <li>Se configura en la pestaña <b>"ciclo de vida (lifecycle)"</b> del bucket creando una regla. Los cambios pueden tardar <b>24 horas</b> en aplicarse.</li>
+    <li>Cada configuración contiene un conjunto de reglas con estas acciones:</li>
+  </ul>
+  <div class="grid cols-3">
+    <div class="card red"><h4>Delete</h4><p>Borra el objeto cuando cumple todas las condiciones. <b>Los objetos eliminados no se pueden recuperar.</b></p></div>
+    <div class="card yellow"><h4>SetStorageClass</h4><p>Cambia la clase del objeto cuando cumple las condiciones.</p></div>
+    <div class="card teal"><h4>AbortIncompleteMultipartUpload</h4><p>Anula cargas multiparte incompletas y borra sus partes.</p></div>
+  </div>
+  <div class="callout exam"><p>Prioridad entre reglas: la acción <b>Delete</b> tiene prioridad sobre cualquier <b>SetStorageClass</b>; entre cambios de clase gana el que pasa a la clase de <b>precio más bajo</b>.</p></div>
+  <pre class="cmd"><span class="c"># Fuente: solo admite ficheros JSON</span>
+gsutil lifecycle set &lt;path-json-file.json&gt; gs://mybucket
+
+<span class="c"># Equivalente actual (ampliación)</span>
+gcloud storage buckets update gs://mybucket --lifecycle-file=&lt;path-json-file.json&gt;</pre>
+  <p>Para <b>monitorizar</b> el efecto del lifecycle sobre objetos concretos: <b>logs de acceso</b> y el <b>metadato de tiempo de expiración</b> (<i>Expiration time</i>).</p>
+
+  <h4>Control de versiones (Object Versioning)</h4>
+  <ul>
+    <li>Se activa por bucket para conservar versiones anteriores de un objeto.</li>
+    <li><b>No protege</b> los datos si se borra el bucket entero.</li>
+    <li><b>Aumenta los costes</b> de almacenamiento: se mitiga con lifecycle (cambiar de clase objetos con más de X días, borrar objetos anteriores a una fecha, conservar solo las X versiones más recientes).</li>
+  </ul>
+
+  <h4>Cifrado</h4>
+  <div class="grid cols-2">
+    <div class="card green"><h4>CMEK</h4><p><b>Customer-Managed Encryption Keys</b>: creas y administras tus claves mediante <b>Cloud KMS</b>.</p></div>
+    <div class="card yellow"><h4>CSEK</h4><p><b>Customer-Supplied Encryption Keys</b>: creas y administras tú mismo tus claves; se define en la configuración <b>boto</b>.</p></div>
+  </div>
+
+  <h4>Códigos de estado HTTP</h4>
+  <div class="flow">
+    <div class="step green"><b>2xx</b>peticiones correctas</div>
+    <div class="step yellow"><b>3xx</b>requieren redirección</div>
+    <div class="step red"><b>4xx / 5xx</b>peticiones fallidas o con error</div>
+  </div>
+
+  <h4>Políticas de retención y bloqueo (almacenamiento inmutable)</h4>
+  <div class="flow">
+    <div class="step"><b>Política de retención</b>los objetos solo se borran/reemplazan cuando su edad supera el periodo</div>
+    <div class="step purple"><b>Retroactiva</b>se aplica a los objetos existentes y a los nuevos</div>
+    <div class="step red"><b>Bloqueo (lock)</b>ya no se puede borrar la política ni reducir su periodo</div>
+  </div>
+  <div class="callout exam"><p>"Cumplimiento normativo / WORM / nadie, ni siquiera un admin, puede borrar antes de X años" → <b>política de retención + bloqueo</b>. El bloqueo es <b>irreversible</b>.</p></div>
+
+  <h4>Soft delete (borrado no definitivo)</h4>
+  <p>Introducido en <b>marzo de 2024</b>, se aplica a buckets nuevos y existentes con una protección por defecto de <b>7 días</b>. Se puede configurar de <b>7 a 90 días</b> o inhabilitar por completo.</p>
+  <div class="flow">
+    <div class="step red"><b>Borras el objeto</b></div>
+    <div class="step yellow"><b>Estado "soft deleted"</b>invisible en el bucket salvo al enumerar/restaurar</div>
+    <div class="step purple"><b>Retención</b>no se puede modificar; se protegen los metadatos de la versión más reciente</div>
+    <div class="step green"><b>Fin del periodo</b>borrado permanente</div>
+  </div>
+
+  <!-- ======================= FILESTORE ======================= -->
+  <h3>Filestore (almacenamiento de archivos)</h3>
+  <p>Almacenamiento de archivos <b>totalmente gestionado y de alto rendimiento</b>, tipo <b>NAS</b> (conectado a la red).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nivel</th><th>Capacidad</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td><b>Estándar / BASIC_HDD</b> (HDD)</td><td>1 a 64 TB</td><td></td></tr>
+      <tr><td><b>Premium / BASIC_SSD</b> (SSD)</td><td>2,5 a 64 TB</td><td></td></tr>
+      <tr><td><b>ENTERPRISE</b></td><td>1 a 10 TB</td><td>Aplicaciones fundamentales (SAP). Disponibilidad <b>regional</b>. Requiere solicitar y obtener aprobación de aumento de cuota Enterprise (cuota inicial 0).</td></tr>
+      <tr><td><b>HIGH_SCALE_SSD</b></td><td>10 a 100 TB</td><td>Mayor rendimiento (SSD de escala masiva).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout exam"><p>"Lift-and-shift de una app que necesita un sistema de archivos NFS compartido por varias VM" → <b>Filestore</b>. No confundir con Cloud Storage FUSE.</p></div>
+
+  <!-- ======================= FIREBASE ======================= -->
+  <h3>Cloud Storage para Firebase</h3>
+  <div class="card teal"><span class="icon">📸</span><h4>Almacenamiento de objetos potente, simple y rentable</h4><p>Construido para el escalamiento de Google, pensado para <b>desarrolladores de apps</b> que almacenan y entregan <b>contenido generado por usuarios</b> (fotos, vídeos).</p></div>
+
+  <!-- ======================= TRANSFERENCIA ======================= -->
+  <h3>Cómo llevar datos a Cloud Storage</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 200" role="img" aria-label="Elección del método de transferencia según volumen: herramientas de línea de comandos hasta pocos TB, Storage Transfer Service para on-premises/otras nubes, Transfer Appliance a partir de 10 TB sin ancho de banda">
+      <defs><marker id="ah03b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box g fill-g" x="10" y="20" width="230" height="150" rx="12"/>
+      <text x="125" y="48" text-anchor="middle">🖥️ Herramientas CLI/consola</text>
+      <text class="sm" x="125" y="78" text-anchor="middle">Pequeñas transferencias</text>
+      <text class="sm" x="125" y="96" text-anchor="middle">hasta unos pocos TB</text>
+      <text class="sm" x="125" y="114" text-anchor="middle">máx. 5 TB por archivo</text>
+      <text class="sm" x="125" y="140" text-anchor="middle">gcloud storage / JSON API</text>
+      <rect class="box fill-b" x="265" y="20" width="230" height="150" rx="12"/>
+      <text x="380" y="48" text-anchor="middle">☁️ Storage Transfer Service</text>
+      <text class="sm" x="380" y="78" text-anchor="middle">On-premises u otras nubes</text>
+      <text class="sm" x="380" y="96" text-anchor="middle">(AWS S3 y Azure)</text>
+      <text class="sm" x="380" y="114" text-anchor="middle">seguro y de bajo coste</text>
+      <rect class="box p fill-p" x="520" y="20" width="230" height="150" rx="12"/>
+      <text x="635" y="48" text-anchor="middle">📦 Transfer Appliance</text>
+      <text class="sm" x="635" y="78" text-anchor="middle">Carga ≥ 10 TB</text>
+      <text class="sm" x="635" y="96" text-anchor="middle">poco ancho de banda</text>
+      <text class="sm" x="635" y="114" text-anchor="middle">TA40 (40 TB) · TA300 (300 TB)</text>
+      <path class="arr" style="marker-end:url(#ah03b)" d="M240 185 H520"/>
+      <text class="sm" x="380" y="196" text-anchor="middle">más volumen / menos ancho de banda →</text>
+    </svg>
+    <figcaption>El volumen y el ancho de banda disponible deciden el método.</figcaption>
+  </figure>
+
+  <h4>Herramientas de transferencia (consola, JSON API, línea de comandos)</h4>
+  <p>Suben datos directamente desde un ordenador a Cloud Storage; se usan para transferencias pequeñas, hasta unos pocos terabytes. Máximo <b>5 TB por archivo</b>; si es mayor, otra opción. Según la documentación citada por el fuente, la CLI es recomendable para transferencias de <b>menos de 1 TB</b> desde las instalaciones o desde otra región de Cloud Storage.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Operación</th><th>Fuente (<code>gsutil</code>)</th><th>Actual (<code>gcloud storage</code>, ampliación)</th></tr></thead>
+    <tbody>
+      <tr><td>Sincronizar un directorio</td><td><code>gsutil rsync &lt;dir-local&gt; gs://mybucket/folder</code></td><td><code>gcloud storage rsync &lt;dir-local&gt; gs://mybucket/folder</code></td></tr>
+      <tr><td>Subir</td><td><code>gsutil cp &lt;dir-local&gt; gs://mybucket/folder</code></td><td><code>gcloud storage cp ...</code></td></tr>
+      <tr><td>No sobrescribir existentes</td><td><code>gsutil cp -n gs://my-bucket/*.txt .</code></td><td><code>gcloud storage cp --no-clobber ...</code></td></tr>
+      <tr><td>Copia paralela (multi-thread/multi-process)</td><td><code>gsutil -m cp -r &lt;directory&gt; gs://mybucket</code></td><td><code>gcloud storage cp -r ...</code> (paraleliza por defecto)</td></tr>
+      <tr><td>Mover</td><td><code>gsutil mv &lt;dir-local&gt; gs://mybucket</code> (o a la inversa)</td><td><code>gcloud storage mv ...</code></td></tr>
+      <tr><td>Renombrar prefijo</td><td><code>gsutil mv gs://mybucket/oldprefix gs://mybucket/newprefix</code></td><td><code>gcloud storage mv ...</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Cargas compuestas paralelas (parallel composite uploads)</h4>
+  <p>Estrategia para archivos grandes: se divide el archivo <b>hasta en 32 fragmentos</b>. Ideal si la velocidad de la red y del disco son los factores limitantes.</p>
+  <div class="grid cols-2">
+    <div class="card yellow"><h4>Consideraciones</h4><ul>
+      <li>Usar <b>Standard</b>: otras clases tienen tarifas de eliminación temprana (los fragmentos temporales se borran).</li>
+      <li><b>No</b> usar en buckets con <b>política de retención</b>.</li>
+      <li>Vienen <b>deshabilitadas</b> por defecto.</li></ul></div>
+    <div class="card"><h4>Parámetros de <code>gsutil cp</code></h4><ul>
+      <li><code>parallel_composite_upload_threshold</code>: tamaño mínimo total del archivo para hacer carga compuesta.</li>
+      <li><code>parallel_composite_upload_component_size</code>: tamaño máximo de cada objeto temporal.</li></ul>
+      <p>Diagnóstico de rendimiento: <code>gsutil perfdiag</code>.</p></div>
+  </div>
+
+  <h4>Storage Transfer Service (servicio de transferencia de almacenamiento)</h4>
+  <p>Transferencias seguras y de bajo coste desde <b>on-premises</b> u otras nubes (<b>AWS S3 y Azure</b>). Restricciones:</p>
+  <div class="grid cols-3">
+    <div class="card red"><h4>&lt; 1000 millones</h4><p>de archivos por transferencia ("menos de mil millones").</p></div>
+    <div class="card purple"><h4>≤ 100 agentes</h4><p>por proyecto de transferencia.</p></div>
+    <div class="card teal"><h4>&gt; 1 Mbps</h4><p>límite de ancho de banda superior a 1 Mbps.</p></div>
+  </div>
+
+  <h4>Transfer Appliance</h4>
+  <p>Caja <b>física</b> para migrar grandes volúmenes cuando <b>no hay mucho ancho de banda</b>: transferencia segura y rápida. Dos versiones: <b>TA40 (40 TB)</b> y <b>TA300 (300 TB)</b>. Recomendada con cargas de <b>10 TB o más</b>.</p>
+  <p>El fuente indica que <code>gsutil</code> y Storage Transfer Service son buenas opciones para copiar desde on-premises u otro proveedor cloud.</p>
+
+  <h4>BigQuery Data Transfer Service</h4>
+  <p>Automatiza el movimiento de datos <b>hacia BigQuery</b> de forma programada y gestionada: una vez configurada la transferencia, carga los datos automáticamente y con la frecuencia definida.</p>
+
+  <!-- ======================= DECISIÓN ======================= -->
+  <h3>¿Qué almacenamiento elijo?</h3>
+  <div class="tree">
+    <div class="node">¿Qué necesitas almacenar?</div>
+    <div class="arrow">⬇</div>
+    <div class="row">
+      <div class="node" style="border-color:#188038">🧱 ¿Disco para una VM? → <b>BLOQUE</b></div>
+      <div class="node" style="border-color:#f9ab00">📁 ¿Sistema de archivos compartido (NFS)? → <b>ARCHIVO</b></div>
+      <div class="node" style="border-color:#8e44ad">🪣 ¿Objetos/blobs vía API, escala ilimitada? → <b>OBJETO</b></div>
+    </div>
+    <div class="arrow">⬇</div>
+    <div class="row">
+      <div class="node">Datos deben persistir → <b>PD / Hyperdisk</b><br>Temporal, máx. IOPS → <b>SSD local</b></div>
+      <div class="node"><b>Filestore</b><br>(BASIC, ENTERPRISE, HIGH_SCALE)</div>
+      <div class="node"><b>Cloud Storage</b><br>+ clase / Autoclass</div>
+    </div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Escenario</th><th>Elige</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Disco de arranque / BBDD en una VM</td><td>Persistent Disk (<code>pd-balanced</code> / <code>pd-ssd</code>) o Hyperdisk Balanced</td><td>Bloque, persistente, redimensionable.</td></tr>
+      <tr><td>SAP HANA / Oracle con IOPS aprovisionadas</td><td><code>pd-extreme</code> / Hyperdisk Extreme</td><td>IOPS configurables.</td></tr>
+      <tr><td>Caché, rendering, espacio de procesamiento temporal</td><td>SSD local (375 GB × hasta 24 = 9 TB)</td><td>Latencia mínima; efímero.</td></tr>
+      <tr><td>Varias VM leyendo un mismo disco</td><td>Disco persistente en modo multilector</td><td>Sin impacto en coste/rendimiento.</td></tr>
+      <tr><td>Carpeta compartida NFS (NAS)</td><td>Filestore</td><td>Sistema de archivos gestionado.</td></tr>
+      <tr><td>Contenido web, vídeo, backups, datos no estructurados, fotos de usuarios</td><td>Cloud Storage (o Firebase Storage para apps)</td><td>Objetos, escala ilimitada, acceso global.</td></tr>
+      <tr><td>Backups mensuales / trimestrales / anuales</td><td>Nearline / Coldline / Archive</td><td>Según frecuencia de acceso y duración mínima.</td></tr>
+      <tr><td>Acceso impredecible</td><td>Autoclass</td><td>Cambia de clase automáticamente.</td></tr>
+      <tr><td>Inmutabilidad regulatoria</td><td>Retención + bloqueo</td><td>No se puede reducir ni borrar.</td></tr>
+      <tr><td>Montar un bucket como carpeta en Linux/macOS</td><td>Cloud Storage FUSE</td><td>Semántica de archivos sobre objetos (no es NFS).</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout exam"><p><b>Reglas rápidas:</b> (1) Bloque ≠ objeto: un PD solo se adjunta a VM/GKE; Cloud Storage se accede por API. (2) Datos que deben sobrevivir al fin de la VM → nunca SSD local. (3) ≥ 10 TB y poco ancho de banda → Transfer Appliance. (4) Desde AWS S3/Azure → Storage Transfer Service. (5) Carga programada a BigQuery → BigQuery Data Transfer Service. (6) Backups/DR → Nearline o más frías según frecuencia.</p></div>
+
+  <!-- ======================= QA ======================= -->
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Una app de renderizado de vídeo necesita la menor latencia posible para ficheros intermedios que se regeneran en cada trabajo. ¿Qué almacenamiento?</summary>
+    <p><b>SSD local</b>: IOPS muy altos y baja latencia, físicamente en el host (375 GB por disco, hasta 24 = 9 TB). Es efímero, pero los intermedios se pueden regenerar. Un disco persistente sería más lento y innecesario.</p></details>
+  <details class="qa"><summary>Una empresa sube 400 TB desde su CPD con enlace de 100 Mbps y necesita migrarlos pronto. ¿Opción recomendada?</summary>
+    <p><b>Transfer Appliance</b> (TA300, 300 TB; se recomienda a partir de 10 TB y con poco ancho de banda). Gsutil o Storage Transfer Service tardarían demasiado por el ancho de banda. Con más de una unidad según el volumen.</p></details>
+  <details class="qa"><summary>Una normativa exige que los registros no puedan borrarse durante 7 años, ni siquiera por un administrador. ¿Qué configuras en el bucket?</summary>
+    <p>Una <b>política de retención</b> de 7 años y <b>bloquearla</b> (lock). Una vez bloqueada no se puede eliminar ni reducir el periodo. Se aplica retroactivamente a los objetos existentes y a los nuevos.</p></details>
+  <details class="qa"><summary>Los objetos de un bucket tienen patrones de acceso impredecibles y no quieres gestionar reglas ni pagar eliminación temprana. ¿Qué haces?</summary>
+    <p>Activar <b>Autoclass</b>: los objetos empiezan en Standard, bajan a clases frías si no se acceden y vuelven a Standard al leerse. No hay cargos por eliminación temprana ni recuperación (sí tarifa de gestión por objeto; objetos &lt; 128 KiB no se gestionan).</p></details>
+  <details class="qa"><summary>Varias VM Linux deben compartir un sistema de archivos NFS gestionado para una app heredada. ¿Servicio?</summary>
+    <p><b>Filestore</b> (NAS). Cloud Storage FUSE monta buckets pero <b>no</b> es NFS/CIFS en el backend; un disco persistente es bloque, no sistema de archivos de red compartido (salvo modo multilector de solo lectura).</p></details>
+</section>

@@ -1,0 +1,262 @@
+<section class="chapter" id="cap-07" data-title="Network Intelligence Center y monitoreo" data-icon="📡">
+  <div class="chapter-head"><div class="chapter-num">07</div>
+    <div><h2>Network Intelligence Center, monitoreo y resolución de errores</h2><p class="lead">Las herramientas para ver, probar y diagnosticar la red de Google Cloud antes y después de que falle. Es el núcleo del objetivo 5 del examen PNE (gestionar, monitorizar y solucionar problemas de red).</p></div></div>
+
+  <div class="callout info"><p>Correcciones al fuente: el original anuncia «6 funciones» pero describe <b>5</b> (Network Topology, Connectivity Tests, Firewall Insights, Performance Dashboard, Network Analyzer); aquí se tratan las 5. «Overly permissive <i>role</i> insights» es en realidad <i>rule</i> insights (reglas, no roles). Se corrigen erratas menores («pro» → «por», «revisado» → «revisando»).</p></div>
+
+  <h3>Network Intelligence Center (NIC)</h3>
+  <p>Una sola consola para dar <b>visibilidad</b>, <b>auditar</b>, <b>supervisar</b> y <b>resolver problemas</b> de la red de GCP, con el objetivo de <b>prevenir interrupciones y problemas de rendimiento antes de que ocurran</b>.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 300" role="img" aria-label="Network Intelligence Center agrupa cinco módulos: Network Topology, Connectivity Tests, Firewall Insights, Performance Dashboard y Network Analyzer, sobre la red VPC y recursos híbridos">
+      <defs><marker id="ah07" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="20" y="14" width="720" height="52" rx="12"/>
+      <text x="380" y="46" text-anchor="middle">Network Intelligence Center · una consola: visibilidad · auditoría · monitoreo · troubleshooting</text>
+      <rect class="box fill-g g" x="20" y="100" width="130" height="86" rx="10"/>
+      <text x="85" y="128" text-anchor="middle">Network</text><text x="85" y="146" text-anchor="middle">Topology</text><text class="sm" x="85" y="170" text-anchor="middle">grafo + ancho de banda</text>
+      <rect class="box fill-p p" x="162" y="100" width="130" height="86" rx="10"/>
+      <text x="227" y="128" text-anchor="middle">Connectivity</text><text x="227" y="146" text-anchor="middle">Tests</text><text class="sm" x="227" y="170" text-anchor="middle">¿llega el paquete?</text>
+      <rect class="box fill-r r" x="304" y="100" width="130" height="86" rx="10"/>
+      <text x="369" y="128" text-anchor="middle">Firewall</text><text x="369" y="146" text-anchor="middle">Insights</text><text class="sm" x="369" y="170" text-anchor="middle">uso y reglas laxas</text>
+      <rect class="box fill-y y" x="446" y="100" width="140" height="86" rx="10"/>
+      <text x="516" y="128" text-anchor="middle">Performance</text><text x="516" y="146" text-anchor="middle">Dashboard</text><text class="sm" x="516" y="170" text-anchor="middle">latencia / pérdida</text>
+      <rect class="box fill-t t" x="598" y="100" width="142" height="86" rx="10"/>
+      <text x="669" y="128" text-anchor="middle">Network</text><text x="669" y="146" text-anchor="middle">Analyzer</text><text class="sm" x="669" y="170" text-anchor="middle">errores de config.</text>
+      <path class="arr" style="marker-end:url(#ah07)" d="M85 66 L85 100"/><path class="arr" style="marker-end:url(#ah07)" d="M227 66 L227 100"/><path class="arr" style="marker-end:url(#ah07)" d="M369 66 L369 100"/><path class="arr" style="marker-end:url(#ah07)" d="M516 66 L516 100"/><path class="arr" style="marker-end:url(#ah07)" d="M669 66 L669 100"/>
+      <rect class="box" x="20" y="224" width="720" height="56" rx="12"/>
+      <text x="380" y="250" text-anchor="middle">Red VPC · subredes · rutas · firewall · balanceadores · VPN / Interconnect</text>
+      <text class="sm" x="380" y="268" text-anchor="middle">Los módulos analizan la configuración y/o el plano de datos de esta capa</text>
+      <path class="arr" style="marker-end:url(#ah07)" d="M380 224 L380 196" transform="translate(0 0)"/>
+    </svg>
+    <figcaption>Los cinco módulos de NIC descritos en el fuente y su relación con la red analizada.</figcaption>
+  </figure>
+
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">🗺️</span><h4>Network Topology</h4>
+      <p>Vista de la red como <b>gráfico</b>. Sirve para explorar configuraciones y resolver incidencias rápido.</p>
+      <ul><li>Seleccionar <i>network entities</i> y filtrar</li><li>Líneas de comunicación con info de <b>ancho de banda</b></li><li>Expandir/contraer jerarquías</li><li>Seleccionar <b>límites de tiempo</b></li></ul>
+      <p><span class="badge red">Límite</span> No muestra tráfico hacia/desde algunos servicios gestionados: Memcache de App Engine, Filestore, Memorystore, Cloud SQL y soluciones de socios y marketplace.</p></div>
+    <div class="card purple"><span class="icon">🧪</span><h4>Connectivity Tests</h4>
+      <p>Diagnostica problemas de conectividad <b>dentro de Google Cloud</b> o entre Google Cloud y una <b>IP externa</b> (on-premises u otro cloud). Ayuda a <b>aislar si la incidencia está en Google Cloud o fuera</b>.</p>
+      <ul><li>Es la herramienta que usan los equipos de soporte de Google Cloud</li><li>Ejemplo del fuente: no se puede iniciar sesión en una VM Linux de Compute Engine</li></ul>
+      <p><span class="badge upd">upd</span> Simula la ruta de un paquete y, en rutas compatibles, verifica además el plano de datos.</p></div>
+    <div class="card red"><span class="icon">🔥</span><h4>Firewall Insights</h4>
+      <p>Informes sobre el <b>uso</b> de las reglas de firewall y su impacto en la VPC. Expone configuraciones erróneas e identifica reglas que podrían ser más estrictas.</p>
+      <ul><li>Identificar configuraciones erróneas de reglas</li><li>Identificar ataques de seguridad</li><li>Optimizar reglas y reforzar límites de seguridad</li></ul></div>
+    <div class="card yellow"><span class="icon">⏱️</span><h4>Performance Dashboard</h4>
+      <p>Métricas en <b>tiempo real</b> de <b>latencia</b> y <b>paquetes perdidos</b> entre <b>zonas</b> donde hay VMs. Permite saber dónde se pierden paquetes y si el problema es de red.</p>
+      <ul><li><i>Workers</i> en los <b>hosts físicos</b> que alojan las VM</li><li>Inyectan y reciben <b>paquetes de sonda</b> por la misma red que el tráfico real</li><li>No consumen recursos de la VM; las VM no ven ese tráfico</li></ul></div>
+    <div class="card teal"><span class="icon">🔬</span><h4>Network Analyzer</h4>
+      <ul><li>Monitoriza automáticamente la config. de la VPC y detecta errores y configuraciones <b>subóptimas</b></li><li>Da perspectivas de topologías, firewall, rutas, dependencias y conectividad a servicios/aplicaciones</li><li>Identifica fallos, da la <b>causa principal</b> y sugiere resoluciones</li><li>Se ejecuta <b>continuamente</b>, disparado por cambios de configuración en tiempo real</li></ul></div>
+    <div class="card"><span class="icon">📊</span><h4>Cloud Monitoring</h4>
+      <p>Con la herramienta de monitoreo de Google Cloud se crean <b>métricas y alertas</b> para que se notifique ante un fallo (VPN, Interconnect, balanceadores, flow logs…).</p></div>
+  </div>
+
+  <h4>Firewall Insights: si no aparecen resultados</h4>
+  <div class="grid cols-3">
+    <div class="card red"><h4>1 · Sin registro</h4><p>No se habilitó el <b>registro (logging)</b> en las reglas de firewall; es necesario.</p></div>
+    <div class="card yellow"><h4>2 · Opción apagada</h4><p>Falta habilitar «<b>Overly permissive rule insights</b>»: viene <b>deshabilitada por defecto</b>.</p></div>
+    <div class="card purple"><h4>3 · Tráfico ICMP</h4><p>El tráfico <b>ICMP no se incluye</b> en los análisis: no habrá registros.</p></div>
+  </div>
+  <p><b>Overly permissive rule insights</b>: detectan reglas <i>allow</i> <b>no utilizadas</b>, reglas <i>allow</i> con <b>atributos no utilizados</b> y reglas <i>allow</i> cuyos atributos podrían estar <b>definidos de forma demasiado amplia</b>.</p>
+  <div class="callout tip"><p>Para ver detalles hay que habilitar los <b>logs de las reglas de firewall</b>. Si quieres evitar costes de almacenamiento, puedes <b>deshabilitar los campos de metadatos</b> al expandir los detalles del registro.</p></div>
+
+  <div class="callout update"><p><span class="badge upd">upd</span> Las <b>reglas de firewall de VPC</b> se están sustituyendo en la práctica por <b>políticas de Cloud NGFW</b> (jerárquicas, de red globales/regionales). Firewall Insights sigue siendo la herramienta para detectar <b>reglas ensombrecidas</b> y demasiado permisivas. Network Analyzer pasa a describirse como detección continua de errores de configuración con causa raíz y recomendaciones.</p></div>
+
+  <h3>Monitoreo de red y resolución de errores</h3>
+  <p>Según <b>DORA</b> (<i>DevOps Research and Assessment</i>; el fuente lo desarrolla como «DevOps Resource and Assessment»), el monitoreo es «el proceso de recolectar, analizar y usar información para el seguimiento de aplicaciones e infraestructura para guiar las decisiones de negocio». Es una <b>capacidad clave</b> porque da perspectiva sobre los sistemas y el trabajo.</p>
+
+  <h4>Flujo de troubleshooting por capas <span class="badge upd">ampliación</span></h4>
+  <p>Ordena el diagnóstico de abajo arriba y descarta capas con la herramienta adecuada. Las herramientas de NIC son las del fuente; el orden por capas es una guía práctica de examen.</p>
+  <div class="flow v">
+    <div class="step red"><b>1 · ¿Es Google Cloud o es externo?</b>Connectivity Test hacia/desde la IP externa. Si la ruta simulada en GCP es correcta, el fallo está fuera (on-prem / otro cloud).</div>
+    <div class="step yellow"><b>2 · Capa física / enlace híbrido</b>Estado de túneles VPN, adjuntos VLAN e Interconnect; sesiones BGP del Cloud Router (alertas en Cloud Monitoring). Performance Dashboard para latencia/pérdida entre zonas.</div>
+    <div class="step"><b>3 · Direccionamiento y rutas</b>Subred correcta, rangos que no se solapan, tabla de rutas y <i>next hop</i> (Network Analyzer y Connectivity Test señalan la ruta aplicada).</div>
+    <div class="step purple"><b>4 · Firewall</b>Regla de entrada/salida que bloquea (Connectivity Test indica la regla). Firewall Insights + logs de reglas para ver el uso real y reglas ensombrecidas o laxas.</div>
+    <div class="step green"><b>5 · Servicios de red: DNS, NAT, balanceador</b>Resolución de nombres, Cloud NAT, estado de <i>health checks</i> y backends; logs del balanceador.</div>
+    <div class="step"><b>6 · Aplicación y VM</b>Servicio escuchando en el puerto, SO/firewall del invitado, métricas y logs de la VM.</div>
+  </div>
+
+  <h4>Síntoma → herramienta</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Síntoma / necesidad</th><th>Herramienta</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>No puedo iniciar sesión (SSH) en una VM Linux</td><td><b>Connectivity Test</b></td><td>Muestra si la ruta o una regla de firewall corta el paquete.</td></tr>
+      <tr><td>¿El fallo es de Google Cloud o de on-premises?</td><td><b>Connectivity Test</b></td><td>Aísla en qué lado está la incidencia.</td></tr>
+      <tr><td>Quiero ver cómo se conectan mis recursos y cuánto tráfico fluye</td><td><b>Network Topology</b></td><td>Grafo con líneas de comunicación y ancho de banda.</td></tr>
+      <tr><td>Pérdida de paquetes o latencia entre zonas</td><td><b>Performance Dashboard</b></td><td>Sondas en los hosts físicos; indica si es problema de red.</td></tr>
+      <tr><td>Reglas de firewall sin uso o demasiado amplias</td><td><b>Firewall Insights</b></td><td>Métricas de uso e <i>overly permissive rule insights</i>.</td></tr>
+      <tr><td>Detectar errores de configuración y su causa raíz de forma continua</td><td><b>Network Analyzer</b></td><td>Análisis continuo disparado por cambios de config.</td></tr>
+      <tr><td>Avisarme cuando algo falle</td><td><b>Cloud Monitoring</b> (métricas y alertas)</td><td>Notificación automática.</td></tr>
+    </tbody></table></div>
+
+  <div class="callout exam"><p><b>Reglas de examen.</b> «Problemas para conectar / aislar si es GCP o externo» → <b>Connectivity Test</b>. «Pérdida de paquetes / latencia entre zonas» → <b>Performance Dashboard</b>. «Reglas de firewall no usadas o demasiado permisivas» → <b>Firewall Insights</b> (¡con logging activo!). «Configuración errónea detectada automáticamente con recomendación» → <b>Network Analyzer</b>. «Tráfico de Cloud SQL, Memorystore o Filestore no aparece» → es una <b>limitación de Network Topology</b>, no un fallo de red.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesito…</th><th>Usa</th><th>Ten en cuenta</th></tr></thead>
+    <tbody>
+      <tr><td>Prueba puntual y bajo demanda de una ruta</td><td>Connectivity Tests</td><td>Simulación; también cubre destinos externos.</td></tr>
+      <tr><td>Vigilancia permanente de la configuración</td><td>Network Analyzer</td><td>Se ejecuta solo y sugiere la solución.</td></tr>
+      <tr><td>Calidad del transporte (latencia/pérdida)</td><td>Performance Dashboard</td><td>Entre zonas con VMs; no usa recursos de la VM.</td></tr>
+      <tr><td>Higiene del firewall</td><td>Firewall Insights</td><td>Requiere logs y habilitar overly permissive.</td></tr>
+      <tr><td>Visión global y ancho de banda</td><td>Network Topology</td><td>No muestra algunos servicios gestionados.</td></tr>
+      <tr><td>Alertar al equipo</td><td>Cloud Monitoring</td><td>Métricas + políticas de alerta.</td></tr>
+    </tbody></table></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Los administradores no pueden iniciar sesión por SSH en una VM Linux de Compute Engine y no sabes si lo bloquea una regla, una ruta o la red corporativa. ¿Qué haces primero?</summary><p>Ejecutar un <b>Connectivity Test</b> (origen: IP del administrador o VM; destino: la VM; TCP/22). Indica en qué salto o regla se descarta el paquete y ayuda a aislar si el problema está en Google Cloud o fuera (es el ejemplo del propio fuente).</p></details>
+  <details class="qa"><summary>Has activado Firewall Insights y no aparece ningún resultado sobre reglas permisivas. Enumera las tres causas más probables.</summary><p>(1) Las reglas no tienen el <b>registro</b> habilitado; (2) no está habilitada la opción <b>Overly permissive rule insights</b> (desactivada por defecto); (3) estás revisando tráfico <b>ICMP</b>, que no se incluye en los análisis.</p></details>
+  <details class="qa"><summary>Los usuarios notan lentitud entre dos VMs en zonas distintas. Necesitas saber si la causa es la red de Google o tu aplicación. ¿Qué módulo usas?</summary><p><b>Performance Dashboard</b>: muestra latencia y pérdida de paquetes entre zonas medidas con sondas en los hosts físicos, en la misma red que el tráfico real. Si las métricas son normales, el problema probablemente esté en la aplicación o la VM.</p></details>
+  <details class="qa"><summary>Quieres que alguien te avise cuando un cambio de configuración deje sin conectividad a un servicio, indicando la causa y cómo solucionarlo. ¿Qué herramienta?</summary><p><b>Network Analyzer</b>: se ejecuta de forma continua, reacciona a cambios de configuración en tiempo real, identifica la causa principal y recomienda una solución. Las alertas por métricas (p. ej., túnel caído) se crean con Cloud Monitoring.</p></details>
+  <details class="qa"><summary>En Network Topology no ves tráfico entre tu clúster y Cloud SQL. ¿Es un fallo de la red?</summary><p>No necesariamente: Network Topology <b>no muestra el tráfico hacia o desde algunos servicios gestionados</b> (Memcache de App Engine, Filestore, Memorystore, Cloud SQL y soluciones de socios/marketplace). Verifica la conectividad con un Connectivity Test.</p></details>
+</section>
+
+<section class="chapter" id="cap-08" data-title="Networking en GKE" data-icon="☸️">
+  <div class="chapter-head"><div class="chapter-num">08</div>
+    <div><h2>Networking en GKE</h2><p class="lead">Cómo asigna GKE las IP a nodos, pods y servicios, cómo se protege el plano de control y qué falla cuando se agotan las direcciones. Pregunta habitual del examen PNE.</p></div></div>
+
+  <div class="callout info"><p>Correcciones al fuente: el apartado «Crear un clúster en el que se usa una subred personalizada» aparece <b>vacío</b>; se completa más abajo marcado como <span class="badge upd">ampliación</span> (no verificado en esta revisión contra la documentación oficial). Se corrige «pro nodo» → «por nodo», «alías» → «alias» y se unifica el formato de los flags de gcloud. En el fuente «--create-subnetwork name=my-subnet-1» es válido tal cual.</p></div>
+
+  <h3>Clúster nativo de la VPC vs. basado en rutas</h3>
+  <p>Se diferencian por <b>cómo se enruta el tráfico de un pod a otro</b>: con <b>IP de alias</b> → <b>nativo de la VPC</b> (VPC-native); con <b>rutas de Google Cloud</b> → <b>basado en rutas</b> (route-based).</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 330" role="img" aria-label="Comparación: clúster nativo de la VPC con subred que tiene rango principal para nodos y dos rangos secundarios para pods y servicios; frente a clúster basado en rutas donde cada nodo recibe un /24 y se crea una ruta por nodo">
+      <defs><marker id="ah08" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-g g" x="10" y="10" width="360" height="310" rx="14"/>
+      <text x="190" y="36" text-anchor="middle">Nativo de la VPC (IP de alias)</text>
+      <rect class="box" x="30" y="52" width="320" height="112" rx="10"/>
+      <text x="190" y="74" text-anchor="middle">Subred (acceso privado a Google)</text>
+      <rect class="box fill-b" x="42" y="86" width="296" height="24" rx="6"/><text class="sm" x="190" y="103" text-anchor="middle">Rango principal → nodos</text>
+      <rect class="box fill-y y" x="42" y="114" width="140" height="40" rx="6"/><text class="sm" x="112" y="132" text-anchor="middle">Secundario 1:</text><text class="sm" x="112" y="147" text-anchor="middle">PODS</text>
+      <rect class="box fill-p p" x="198" y="114" width="140" height="40" rx="6"/><text class="sm" x="268" y="132" text-anchor="middle">Secundario 2:</text><text class="sm" x="268" y="147" text-anchor="middle">SERVICIOS</text>
+      <rect class="box fill-t t" x="30" y="184" width="150" height="62" rx="10"/><text x="105" y="210" text-anchor="middle">Nodo</text><text class="sm" x="105" y="230" text-anchor="middle">pods = IP de alias</text>
+      <rect class="box fill-t t" x="200" y="184" width="150" height="62" rx="10"/><text x="275" y="210" text-anchor="middle">Nodo</text><text class="sm" x="275" y="230" text-anchor="middle">máx. pods configurable</text>
+      <text class="sm" x="190" y="276" text-anchor="middle">Un rango para pods y otro para servicios</text>
+      <text class="sm" x="190" y="296" text-anchor="middle">Máx. pods por nodo: solo en nativo de VPC</text>
+      <rect class="box fill-r r" x="390" y="10" width="360" height="310" rx="14"/>
+      <text x="570" y="36" text-anchor="middle">Basado en rutas (route-based)</text>
+      <rect class="box" x="410" y="52" width="320" height="64" rx="10"/>
+      <text x="570" y="78" text-anchor="middle">Un único rango para pods y servicios</text><text class="sm" x="570" y="100" text-anchor="middle">+ rango de nodos de la subred</text>
+      <rect class="box fill-t t" x="410" y="140" width="150" height="62" rx="10"/><text x="485" y="166" text-anchor="middle">Nodo A</text><text class="sm" x="485" y="186" text-anchor="middle">pods: /24 propio</text>
+      <rect class="box fill-t t" x="580" y="140" width="150" height="62" rx="10"/><text x="655" y="166" text-anchor="middle">Nodo B</text><text class="sm" x="655" y="186" text-anchor="middle">pods: /24 propio</text>
+      <rect class="box" x="410" y="226" width="320" height="52" rx="10"/><text x="570" y="249" text-anchor="middle">Tabla de rutas de la VPC</text><text class="sm" x="570" y="267" text-anchor="middle">next hop = nombre de un nodo del clúster</text>
+      <path class="arr" style="marker-end:url(#ah08)" d="M485 202 L485 226"/><path class="arr" style="marker-end:url(#ah08)" d="M655 202 L655 226"/>
+    </svg>
+    <figcaption>Nativo de la VPC (rangos secundarios + IP de alias) frente a basado en rutas (/24 por nodo y una ruta por nodo).</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Aspecto</th><th>Nativo de la VPC <span class="badge green">IP de alias</span></th><th>Basado en rutas <span class="badge red">route-based</span></th></tr></thead>
+    <tbody>
+      <tr><td>Enrutamiento pod ↔ pod</td><td>IP de alias</td><td>Rutas de Google Cloud</td></tr>
+      <tr><td>Rangos</td><td>Un rango para pods y <b>otro</b> para servicios (secundarios de la subred)</td><td><b>Un solo</b> rango para pods y servicios</td></tr>
+      <tr><td>IP de pods por nodo</td><td>Configurable (<i>pods máximos por nodo</i>)</td><td>A cada nodo se le asigna un <b>/24</b> para los pods</td></tr>
+      <tr><td>Configuración</td><td>Más <b>manipulable</b> y flexible</td><td>Más rígida</td></tr>
+      <tr><td>Cómo reconocerlo</td><td>Rangos de IP de alias en la subred</td><td><code>next hop</code> de las rutas = nombre de un nodo del clúster</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p><b>Regla de examen.</b> «Rangos secundarios / IP de alias / pods máximos por nodo configurables» → <b>VPC-native</b>. «El <i>next hop</i> de la ruta es un nodo del clúster» → <b>basado en rutas</b>. Para configurar «pods máximos por nodo» hace falta <b>VPC-native</b>. <span class="badge upd">ampliación</span> Los clústeres nuevos se crean VPC-native por defecto y es el modelo recomendado.</p></div>
+
+  <h3>Rangos de IP con acceso al plano de control</h3>
+  <p>Aplica a dos casos distintos: crear un clúster con subred <b>automática</b> o con una subred <b>personalizada</b>.</p>
+  <h4>Caso 1 · GKE crea la subred automáticamente</h4>
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">🌐</span><h4>Subred de nodos</h4><p>Con <b>acceso privado a Google</b> habilitado.</p></div>
+    <div class="card yellow"><span class="icon">🧩</span><h4>Dos rangos secundarios</h4><p>Uno para <b>pods</b> y otro para <b>servicios</b>.</p></div>
+    <div class="card purple"><span class="icon">🎛️</span><h4>Rango del plano de control</h4><p>Un rango de IP internas (<i>opcional en Autopilot</i>). Es <b>permanente</b> y debe ser <b>único en la VPC</b>.</p></div>
+  </div>
+<pre class="cmd"><span class="c"># Crear un clúster privado con subred creada automáticamente</span>
+gcloud container clusters create private-cluster-1 \
+  --create-subnetwork name=my-subnet-1 \
+  --enable-master-authorized-networks \
+  --enable-ip-alias \
+  --enable-private-nodes \
+  --master-ipv4-cidr 172.16.0.0/28
+
+<span class="c"># Autorizar un rango para acceder al extremo público del plano de control</span>
+gcloud container clusters update private-cluster-1 \
+  --enable-master-authorized-networks \
+  --master-authorized-networks 203.0.113.0/29</pre>
+  <p><code>--enable-master-authorized-networks</code> restringe el acceso al <b>extremo público</b> a los rangos autorizados. Solo tendrán acceso al plano de control:</p>
+  <div class="flow">
+    <div class="step green"><b>Rango principal</b>de la nueva subred (nodos)</div>
+    <div class="step yellow"><b>Rango secundario</b>usado para los pods</div>
+    <div class="step purple"><b>Rangos autorizados</b>(p. ej. 203.0.113.0/29)</div>
+  </div>
+
+  <h4>Caso 2 · Subred personalizada <span class="badge upd">ampliación</span></h4>
+  <p>El fuente deja este apartado vacío. Idea general (no verificado en esta revisión): creas antes la subred con sus <b>rangos secundarios</b> (pods y servicios) y los indicas al crear el clúster; sigue siendo necesario el rango <code>--master-ipv4-cidr</code> para el plano de control, único en la VPC, y activar el acceso privado a Google en la subred si los nodos son privados.</p>
+<pre class="cmd"><span class="c"># Ampliación (no verificada): clúster VPC-native en subred existente</span>
+gcloud container clusters create my-cluster \
+  --enable-ip-alias \
+  --network my-vpc --subnetwork my-subnet \
+  --cluster-secondary-range-name pods-range \
+  --services-secondary-range-name services-range \
+  --enable-private-nodes --master-ipv4-cidr 172.16.0.16/28</pre>
+
+  <h3>GKE y Cloud Armor</h3>
+  <p>Para proteger una aplicación desplegada en GKE con Cloud Armor, al elegir el <b>target</b> hay que indicar que es un <b>Ingress de GKE</b>. Después se crea un objeto <b>BackendConfig</b> que referencia la política:</p>
+<pre class="cmd">apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: my-backendconfig
+spec:
+  securityPolicy:
+    name: "cloud-armor-policy-name"</pre>
+  <div class="callout tip"><p><span class="badge upd">ampliación</span> El BackendConfig se asocia al Service mediante la anotación <code>cloud.google.com/backend-config</code>; el Ingress externo de GKE crea un Application Load Balancer, que es donde se aplica Cloud Armor.</p></div>
+  <div class="callout update"><p><span class="badge upd">upd</span> Cloud Armor tiene hoy dos niveles: <b>Standard</b> y <b>Enterprise</b> (antes «Managed Protection Plus»; modalidades Annual y Paygo).</p></div>
+
+  <h3>Pods máximos por nodo (GKE estándar)</h3>
+  <p>Este valor determina el <b>tamaño de los rangos de direcciones IP asignados a los nodos</b>. Los pods de un nodo reciben direcciones del rango CIDR de ese nodo. GKE usa esa cantidad para decidir si hay capacidad para programar un pod, y solo cuenta los pods asignados al nodo que aún no han finalizado.</p>
+  <div class="grid cols-3">
+    <div class="card red"><h4>Solo VPC-native</h4><p>Solo se pueden configurar los pods máximos por nodo en clústeres nativos de VPC.</p></div>
+    <div class="card yellow"><h4>Límite por direcciones</h4><p>La creación de nodos está limitada por el número de direcciones disponibles en el rango de pods.</p></div>
+    <div class="card purple"><h4>Pods del sistema</h4><p>Al reducir el máximo, cuenta los pods de la carga de trabajo <b>y los del sistema</b>.</p></div>
+  </div>
+  <ul>
+    <li>Se configura al <b>crear el clúster</b> o un <b>grupo de nodos</b>; <b>no se puede cambiar</b> después.</li>
+    <li>Si te quedas sin IP de pods, puedes añadir rangos adicionales con <b>CIDR de varios pods no contiguos</b>.</li>
+    <li>En <code>gcloud</code>: <code>--default-max-pods-per-node</code>. <b>Máximo 256</b>; si se omite, el valor por defecto es <b>110</b>.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Máx. pods por nodo</th><th>CIDR de pods reservado por nodo <span class="badge upd">ampliación</span></th></tr></thead>
+    <tbody>
+      <tr><td>8</td><td>/28</td></tr><tr><td>16</td><td>/27</td></tr><tr><td>32</td><td>/26</td></tr><tr><td>64</td><td>/25</td></tr>
+      <tr><td>110 (por defecto)</td><td>/24</td></tr><tr><td>256</td><td>/23</td></tr>
+    </tbody></table></div>
+  <p class="sm">Regla práctica no verificada en esta revisión: GKE reserva aproximadamente el <b>doble</b> de direcciones que el máximo de pods para facilitar la rotación de pods. Referencia del fuente: documentación «flexible-pod-cidr» (rangos CIDR para clústeres) en cloud.google.com/kubernetes-engine.</p>
+  <div class="callout warn"><p>Dimensionamiento: nodos máximos ≈ tamaño del rango de pods ÷ CIDR por nodo. Reducir pods por nodo permite <b>más nodos</b> con el mismo rango, pero deja menos pods por nodo (recuerda los pods del sistema).</p></div>
+
+  <h3>Resolución de errores en GKE</h3>
+  <div class="grid cols-2">
+    <div class="card red"><span class="icon">⏳</span><h4>Clúster VPC-native atascado en «aprovisionando»</h4>
+      <p>Si el clúster tarda mucho tiempo en el estado de aprovisionamiento, la causa es que <b>no hay direcciones IP suficientes en el rango de pods</b>.</p>
+      <ul><li>Revisa el tamaño del rango secundario de pods y los pods máx. por nodo</li><li>Amplía con CIDR de pods adicionales no contiguos</li></ul></div>
+    <div class="card purple"><span class="icon">🛡️</span><h4>Brecha de seguridad: limitar la comunicación entre pods</h4>
+      <p>Hay que configurar una <b>política de red (NetworkPolicy)</b> en el clúster de GKE.</p>
+      <ul><li><span class="badge upd">ampliación</span> Requiere tener habilitada la aplicación de políticas de red (Calico) o Dataplane V2</li></ul></div>
+  </div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad</th><th>Elige</th></tr></thead>
+    <tbody>
+      <tr><td>Rangos separados para pods y servicios, y pods por nodo ajustables</td><td>Clúster <b>VPC-native</b> (IP de alias)</td></tr>
+      <tr><td>Restringir quién llega al extremo público del plano de control</td><td><code>--enable-master-authorized-networks</code> + <code>--master-authorized-networks</code></td></tr>
+      <tr><td>Nodos sin IP pública, plano de control con rango interno</td><td><code>--enable-private-nodes</code> + <code>--master-ipv4-cidr</code></td></tr>
+      <tr><td>Aplicar Cloud Armor a un servicio de GKE</td><td><b>Ingress</b> + <b>BackendConfig</b> (<code>securityPolicy</code>)</td></tr>
+      <tr><td>Aislar pods tras un incidente de seguridad</td><td><b>NetworkPolicy</b></td></tr>
+      <tr><td>Más nodos con el mismo rango de pods</td><td>Reducir <code>--default-max-pods-per-node</code> (al crear) o añadir CIDR de pods no contiguos</td></tr>
+    </tbody></table></div>
+
+  <div class="callout exam"><p><b>Trampas.</b> (1) Pods máx. por nodo: <b>no se cambia</b> tras crear el clúster/grupo de nodos; por defecto <b>110</b>, máx. <b>256</b>. (2) El rango del plano de control es <b>permanente y único</b> en la VPC. (3) Clúster atascado en aprovisionamiento = <b>faltan IP de pods</b>. (4) Basado en rutas: <b>/24 por nodo</b> y un solo rango para pods+servicios.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Al crear un clúster VPC-native, queda durante mucho tiempo en «aprovisionando». ¿Cuál es la causa más probable y cómo la mitigas?</summary><p>No hay <b>IP suficientes en el rango de direcciones de pods</b>. Mitigación: usar un rango de pods mayor, reducir los pods máximos por nodo al crear o añadir rangos de pods adicionales mediante CIDR de varios pods no contiguos.</p></details>
+  <details class="qa"><summary>Un grupo de nodos se creó con el máximo por defecto de pods por nodo y ahora quieres reducirlo. ¿Puedes modificarlo?</summary><p>No: el valor <b>no se puede cambiar</b> tras crear el clúster o el grupo de nodos. Habría que crear un nuevo grupo de nodos con el valor deseado (<code>--default-max-pods-per-node</code>; por defecto 110, máximo 256). Además solo es configurable en clústeres VPC-native.</p></details>
+  <details class="qa"><summary>Tienes que proteger con Cloud Armor una aplicación en GKE. ¿Qué recursos creas?</summary><p>La política de Cloud Armor con el target de tipo <b>Ingress de GKE</b> y un objeto <b>BackendConfig</b> con <code>spec.securityPolicy.name</code> apuntando a la política.</p></details>
+  <details class="qa"><summary>Por una brecha de seguridad debes impedir que los pods se comuniquen libremente entre sí. ¿Qué configuras?</summary><p>Una <b>política de red (NetworkPolicy)</b> en el clúster de GKE para limitar la comunicación entre pods.</p></details>
+  <details class="qa"><summary>Al listar las rutas de la VPC ves rutas cuyo <i>next hop</i> es el nombre de varios nodos de un clúster GKE. ¿Qué tipo de clúster es y qué implica para los pods?</summary><p>Es un clúster <b>basado en rutas</b>: cada nodo recibe un rango <b>/24</b> para sus pods y el clúster usa un único rango para pods y servicios. Un clúster nativo de la VPC usaría IP de alias, con un rango de pods y otro de servicios.</p></details>
+  <details class="qa"><summary>Tu clúster privado debe ser administrable desde la oficina (203.0.113.0/29) pero no desde internet. ¿Qué haces?</summary><p>Habilitar <b>redes autorizadas del plano de control</b>: <code>gcloud container clusters update … --enable-master-authorized-networks --master-authorized-networks 203.0.113.0/29</code>. Solo el rango principal de la subred, el rango secundario de pods y los rangos autorizados accederán al plano de control.</p></details>
+</section>

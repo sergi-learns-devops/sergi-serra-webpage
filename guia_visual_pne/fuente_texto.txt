@@ -1,0 +1,1233 @@
+Google Cloud Professional Network Engineer
+Sobre Google Cloud Platform (GCP)
+Son servicios de computación en la nube que, incluso Google, utiliza para sus servicios como Gmail, Maps, entre otras.
+
+Todos los servicios de GCP proporcionan herramientas que cumplan la normativa PCI DSS sobre la protección de la información de las tarjetas de pago de los clientes.
+
+GCP está disponible en:
+	•	34 regiones.
+	•	101 zonas
+	•	147 ubicaciones de red perimetral
+	•	Disponible en más de 200 países y territorios.
+Fuente: 14 de junio de 2022
+
+
+
+¿Cuál es el rol de un Professional Cloud Network Engineer?
+Vamos a revisar los roles para desempeñar esta posición:
+	•	Implementar y administrar la arquitectura de red en Google Cloud.
+	•	Tener al menos 1 año de experiencia trabajando con Google Cloud.
+	•	Puede trabajar en equipos de redes o cloud junto a arquitectos que diseñan la infraestructura.
+	•	Aprovechar la experiencia implementando:
+	•	VPC.
+	•	Conectividad híbrida.
+	•	Servicios de red (Network Services).
+	•	Redes en aplicaciones y contenedores.
+	•	Seguridad para establecer arquitecturas de red.
+	•	Asegurar correctamente la implementación en la nube usando la interfaz de linea de comandos (CLI) o la consola de Google Cloud.
+
+Los recursos de red son los recursos más importantes para que el resto de recursos funcionen correctamente dentro de GCP.
+Es un tema complejo, pero de fácil despliegue dentro de GCP.
+
+Cloud VPC - Virtual Private Cloud
+Es una versión virtual de una red física, implementada dentro de la red de producción de Google, mediante Andromeda. Los proyectos pueden contener varias redes VPC. Los nuevos proyectos comienzan con una red predeterminada (default) que tiene una subred en cada región. A medida que estén disponibles nuevas regiones de Google Cloud, las subredes de esas nuevas regiones se irán agregando de manera automática a la red de VPC.
+
+Proporciona conectividad de red a recursos de GCE, GKE, entre otros.
+
+Son recursos globales.
+
+Se pueden crear redes de VPC de dos maneras: 
+	•	Automáticas: como se ha mencionado anteriormente, se crea una subred en cada una de las regiones disponibles de Google Cloud. Los rangos IPv4 para las subredes que se han creado provienen de un conjunto de rangos predeterminado. Con este modo, solo se usa el mismo conjunto de rangos IPv4. Los rangos de IPv6 no son compatibles con este modo.
+	•	Personalizadas (custom): con este modo no se crean subredes de forma automática. Ofrece un control total sobre las subredes y rangos de IP. Permite elegir una región para las subredes y los rangos de IP que se especifiquen. También permite escoger el tipo de pila: Ipv4 o IPv6 o pila doble (Ipv4 e IPv6). Es el modo recomendado para un entorno productivo porque se puede evitar la superposición con otras subredes ya creadas (overlapping). No se crean reglas de firewall por defecto, pero si que se generan las rutas para la subred y hacia la puerta de enlace a Internet:
+
+
+Por defecto, el valor de MTU es de 1460 bytes.
+
+Hay la posibilidad de cambiar una red de VPC de modo automático al modo personalizado. Hay que tener en cuenta que esta conversión es unidireccional: las redes de VPC de modo personalizado no se pueden cambiar al modo automático.
+
+Tras esta conversión, se deben revisar todas las llamadas a la API y comandos de la CLI de gcloud que hacen referencia implícita a cualquier subred que se creó automáticamente mientras la red estaba en modo automático. Estas llamadas a la API y a los comandos deberán modificarse para que hagan referencia a la subred de forma explícita.
+
+Por ejemplo, si se usa Cloud Deployment Manager, se deberán modificar manualmente en las plantillas que se hayan creado.
+
+Subredes en GCP
+Si habilitamos Private Google Access (Acceso Privado a Google), permitiremos a las instancias de VM con solo dirección IP privada alcanzar la IP pública de los servicios y API de Google. Cuando se habilita, las instancias en la subred que únicamente tengan IP privada podrán enviar tráfico a las API y servicios de Google a través de la ruta por defecto (0.0.0.0/0).
+
+Cada subred controla el rango de direcciones IP usadas por las instancias que están alojadas en esa subred.
+
+Las subredes son recursos regionales. Es decir, solo se puede crear una subred en una región.
+
+Si las subredes están dentro de la misma red VPC, tendrán interconexión entre ellas.
+
+Dentro de una subred, hay cuatro direcciones IP inutilizables. GCP usa las dos primeras y las dos últimas direcciones IP del rango principal de la subred:
+
+
+Si queremos disponer de alta disponibilidad (HA) en nuestras aplicaciones, se recomienda crear una segunda subred en otra región. De este modo, si la región principal cae, podemos asegurar que la aplicación siga disponible.
+
+Es posible expandir el rango de direcciones IP de una subred dentro de una VPC. El prefijo de la longitud de la subred debe ser más pequeño que el prefijo original. Para expandir el rango se debe usar el siguiente comando de gcloud:
+gcloud compute network subnets expand-ip-range <my-subnet> –region=region –prefix-length=X
+
+Si queremos expandir el rango de una subred creada de forma automática, el prefijo más amplio (máscara de subred) que se puede usar es /16.
+
+El tamaño mínimo para un rango principal o secundario de subredes es de 8 direcciones IP (/29).
+
+Rangos de IPv4 válidos para las subredes. Direcciones IP privadas de RFC 1918:
+	•	10.0.0.0/8
+	•	172.16.0.0/12
+	•	192.168.0.0/16
+
+A la hora de asignar redes VPC y subredes a instancias de Compute Engine, estas solo se pueden agregar antes de su creación. Una vez creadas las instancias, no se pueden añadir/quitar subredes. Únicamente se pueden cambiar.
+
+Rutas en GCP
+Definen las rutas de acceso que recorre el tráfico de red de una instancia a otros destinos. Estos destinos pueden estar dentro de la red de VPC de Google Cloud o fuera de ella.
+
+Una ruta consta de un único prefijo de destino en formato CIDR y un solo siguiente salto (next hop).
+
+La tabla de enrutamiento para una red de VPC se define a nivel de VPC.
+
+En cuanto a las instancias, tienen un controlador que se mantiene informado sobre todas las rutas aplicables desde la tabla de enrutamiento de la red. Cuando un paquete sale de una VM se entra al siguiente salto apropiado de una ruta aplicable en función de un orden de enrutamiento.
+Tipos de rutas
+Existen varios tipos de rutas:
+Tipo y destino
+Siguiente salto
+Notas
+Rutas generadas por el sistema
+Salida a Internet 
+0.0.0.0/0 para IPv4
+::/0 para IPv6
+default-internet-gateway
+Se aplica a toda la red de VPC y se puede quitar o reemplazar.
+Ruta de subred
+Red de VPC Reenvía paquetes a VM y balanceadora de carga internos
+GCP la crea, actualiza y quita de forma automática durante los eventos del ciclo de vida de la subred.
+
+Estas rutas locales se aplican a toda la VPC.
+Rutas personalizadas
+Ruta estática Admite varios destinos
+Reenvía paquetes a diferentes tipos de siguientes saltos:
+	•	Puerta de enlace predeterminada.
+	•	Instancia
+	•	IP de una instancia
+	•	Túnel VPN
+	•	Balanceador de carga de red de trasnsferencia interno
+
+Ruta dinámica
+Corresponde a destinos que no entran en conflicto con las rutas de las subredes ni las rutas estáticas
+Par de una sesión de BGP en un Cloud Router.
+Se agregan y se quitan de forma automática en función de las rutas aprendidas por Cloud Router.
+Rutas de intercambio de tráfico entre redes de VPC (VPC Peering)
+Ruta de subred de intercambio de tráfico.
+
+Rango de direcciones IP de una subred en una VPC diferente conectada mediante VPC Peering.
+Siguiente salto en la red de VPC de intercambio de tráfico.
+
+Intercambio de tráfico de rutas estáticas y dinámicas.
+
+Rutas estáticas o dinámica en una VPC diferente conectada mediante VPC Peering
+Siguiente salto en la red de VPC de intercambio de tráfico.
+
+
+VPC Flow Logs
+Registran una muestra de flujos de red (alrededor de 1 de cada 10 paquetes) que envían y reciben las instancias de VM, incluidas las instancias que se usan como nodos de GKE. Se usan para supervisar redes, detectar intrusiones, realizar análisis de seguridad en tiempo real y optimizar gastos.
+
+Tiene las siguientes propiedades principales:
+	•	Forma parte de Andromeda, el software que alimenta las redes de VPC.
+	•	Cuando se habilitan (a nivel de subred), los VPC Flow Logs no introducen demora o penalizan el rendimiento.
+	•	Soporta únicamente los protocolos TCP y UDP.
+	•	Funcionan con redes VPC, no con redes heredadas.
+	•	Estos registros se exportan en tiempo real. Cuando se suscribe Pub/sub, puedes analizar los registros con las API de transmisión de tiempo real.
+	•	Interactúan con las reglas de firewall de las siguientes maneras:
+	•	Paquetes de salida se muestran antes de las reglas de firewall de salida (egress). Incluso si la regla rechaza los paquetes salientes, los registros pueden mostrar esos paquetes.
+	•	 Paquetes de entrada se muestran después de las reglas de firewall de entrada (ingress). Si una regla de entrada deniega paquetes, los registros no muestran esos paquetes.
+	•	Usar filtros para generar solamente ciertos registros.
+	•	Admiten VM que tienen varias interfaces de red.
+	•	Para VPC Flow Logs entre pods dentro de un mismo nodo de GKE, se debe habilitar la visibilidad dentro de los nodos del clúster.
+
+
+
+Los VPC Flow Logs se pueden ver en Cloud Logging y se pueden exportar a cualquier destino que admita la exportación de Cloud Logging. Para filtrar estos registros, deberemos seleccionar las entradas de vpc_flows en la sección de Compute Engine (dentro de Log Name):
+
+
+Para más información, consultar aquí.
+
+Firewall Rules Logging - Registros de reglas de firewall
+Sobre las reglas de firewall en GCP: permiten o deniegan la conectividad hacia o desde una instancia de VM basado en una configuración específica. Las reglas de firewall siempre están habilitadas y protegen las instancias sin importar su configuración, sistema operativo o si están iniciadas.
+
+Los registros de reglas de firewall dejan auditar, verificar y analizar los efectos de las reglas de firewall.
+
+Por defecto, vienen deshabilitados en el momento de crear una regla de firewall:
+
+Como se puede apreciar en la nota, estos registros pueden generar una gran cantidad de registros, lo que puede incrementar los costes de Cloud Logging.
+
+Sobre las reglas implícitas, estas no tienen los registros habilitados ni se pueden habilitar. De esta manera, si el tráfico se bloquea, no podremos verificarlo en Cloud Logging. Para solucionar este inconveniente, es necesario crear una regla que deniegue el tráfico, con los registros habilitados y una prioridad inferior a la regla de firewall implícita. De este modo, tendremos hits y se podrá verificar que tráfico se está bloqueando.
+
+Estos registros solo pueden guardar registros de conexiones TCP y UDP. Para otros protocolos, se recomienda usar la duplicación de paquetes (Packet Mirroring).
+
+No está soportado para redes heredadas (legacy networks).
+
+Duplicación de paquetes
+Sirve para clonar el tráfico de las instancias especificadas en una red de VPC y reenviarlo para su análisis. Se encarga de captar todo el tráfico y los datos de paquetes, incluidas las cargas útiles y los encabezados (headers). Se puede configurar la captura para solo el tráfico de entrada o de salida o ambos (entrada y salida - ingress & egress).
+
+Esta duplicación de paquetes ocurre en las instancias de máquina virtual, no en la red. Esto implica que se consuma el ancho de banda adicional en las VM.
+
+¿Cómo funciona?
+Se copia el tráfico de las fuentes duplicadas y se lo envía a un destino de colector. Para configurar correctamente la duplicación de paquetes, es necesario crear una política de duplicación de paquetes que especifique la fuente y el destino.
+
+Para que funcione correctamente, son necesarios los siguientes recursos:
+	•	Fuente duplicada: instancias de VM de Compute Engine que se pueden seleccionar mediante la especificación de subredes, etiquetas de red (network tags) o nombres de instancias. ¿Equivale a un firewall rule?
+	•	Instancia de recopilador o collector instances, que es un grupo de instancias detrás de un balanceador de cargas interno.
+	•	Balanceador de cargas de red interno TCP/UDP/SSL.
+
+Más información: https://cloud.google.com/vpc/docs/packet-mirroring?hl=es-419
+
+Private Google Access - Acceso privado a Google
+Permite acceder a las API y los servicios de Google en la infraestructura de producción de Google.
+La comunicación de acceso privado no va a través de la Internet pública, a menos que el usuario conecte a Google Cloud usando una conexión externa.
+
+Las instancias de Compute Engine que solo tienen direcciones IP internas pueden usar el acceso privado a Google. De este modo, pueden acceder a las direcciones IP externas de los servicios y las API de Google. En caso de inhabilitarlo, las instancias ya no podrán acceder a los servicios ni a las API de Google; solo podrán enviar tráfico dentro de la red de VPC.
+
+Private Google Access no tiene efecto en las instancias que tienen direcciones IP externas.
+
+También permite el acceso a las direcciones IP externas que usa App Engine, incluidos los servicios de terceros basados en App Engine.
+
+Existe una opción que permite conectarse a los servicios y las API de Google desde una red local a través de un túnel de Cloud VPN o Cloud Interconnect. Esta opción se conoce como Acceso privado a Google para los hosts locales.
+
+Para habilitar el acceso privado a Google, es necesario cumplir con una serie de requisitos de red:
+	•	Tener habilitado el Acceso Privado a Google a nivel de subred en una red de VPC. Las redes heredadas (legacy networks) no son compatibles porque no admiten subredes.
+	•	Habilitar previamente las APIs de Google que se necesiten usar. Todas las API y servicios de Google Cloud soportan el acceso privado.
+	•	La red local debe estar conectada a una red de VPC mediante túneles VPN o adjuntos de VLAN.
+	•	La red local debe tener las rutas adecuadas para los rangos de IP de destino private.googleapis.com O restricted.googleapis.com.
+	•	Si se quiere acceder mediante IPv6, se deben cumplir con:
+	•	Instancias configuradas con un rango de direcciones IPv6 de /96.
+	•	El software que se ejecuta en la instancia debe enviar paquetes cuyos orígenes coincidan con una de esas direcciones IPv6 desde ese rango.
+	•	Es posible que se deba actualizar entradas, rutas y reglas de firewall.
+	•	Crear los registros necesarios en Cloud DNS en caso de usar private.googleapis.com o restricted.googleapis.com y asociarlo con sus direcciones IP para dirigir el tráfico correctamente.
+
+Una vez se cumplan los requisitos, para habilitar esta opción es necesario modificar la subred y habilitarlo en la sección “Acceso Privado a Google”.
+
+Existen otras opciones de acceso privado:
+	•	Private Service Connect - PSC: conecta a Google, terceros o tus propios servicios usando direccionamiento interno. Se pueden usar direcciones IP internas para consumir, producir o hacer servicios disponibles.
+	•	Serverless VPC Access: conectar productos serverless a la red de VPC para acceder a Google, terceros o servicios propios con direccionamiento interno. Por ejemplo, conectar servicios como Cloud Run, App Engine estandard y Cloud Functions a direcciones IPv4 internas de una red de VPC.
+	•	Private Services Access - PSA: conectar a Google, servicios de terceros interno y directamente a la red de VPC con VPC Network Peering.
+
+Private Service Connect
+Función de las herramientas de redes de Google Cloud que permite a los consumidores (consumers) acceder a los servicios administrados de forma privada desde la red e VPC. Del mismo modo, permite a los productores (producers) de servicios administrados alojar estos servicios en sus propias redes de VPC independientes y ofrecer una conexión privada a sus consumidores. Por ejemplo, se usa Private Service Connect para acceder a Cloud SQL. En este caso, el usuario es el consumidor del servicio y Google, el productor del servicio.
+
+Los consumidores pueden usar sus propias direcciones IP internas (rango de red dedicado) para acceder a los servicios sin salir de las redes de VPC. El tráfico permanece completamente dentro de Google Cloud.
+
+Private Service Connect admite el acceso a los siguientes servicios administrados:
+	•	Servicios alojados en VPC publicadas:
+	•	Servicios publicados por Google:
+
+	•	Servicios publicados por terceros:
+
+	•	Servicios publicados dentro de la organización, en los que el consumidor y el productor pueden ser dos redes de VPC diferentes dentro de la misma empresa.
+	•	API de Google, como Cloud Storage o BigQuery.
+
+Se puede combinar Private Service Connect con un balanceador de cargas de aplicaciones HTTP(S). Se puede usar para:
+	•	Mapear URL y escoger que servicios son disponibles para los consumidores.
+	•	Para evaluar las solicitudes y enrutarlo a la VM o servicio correcto.
+	•	Usar certificados TLS administrados por el cliente (customer-managed TLS certificates).
+	•	Habilitar la residencia de datos en tránsito (data residency in-transit) conectándose a puntos finales regionales para las API de Google desde cargas de trabajo (workloads) en esa misma región.
+
+Private Service Connect tiene los siguientes beneficios generales:
+	•	Excepto para los balanceadores de carga externos globales HTTP(S), las conexiones usan direcciones IP internas.
+	•	El tráfico de red permanece en la red troncal de Google (Google backbone network). Las conexiones son más seguras y rápidas que en el Internet público.
+	•	La configuración es simple. Funciona con rangos de direcciones IP internas que el usuario proporciona y configura la tabla de rutas (routing table).
+
+Beneficios para los consumidores:
+	•	Es altamente escalable y soporta miles de consumidores.
+	•	Usa su red de VPC de consumidor para acceder a VM y servicios desde las redes VPC productoras.
+	•	Pueden controlar la dirección IP interna que sea utiliza para conectar a servicios gestionados (managed services).
+	•	No hay la necesidad de reservar rangos de direcciones IP internas para los servicios de backend que son consumidos por la red de VPC. En su lugar, los consumidores pueden elegir la dirección IP que la propia subred para conectar a los servicios del productor.
+
+Por razones de seguridad, todas las comunicaciones entre la VPC del consumidor y la VPC del productor deben ser iniciadas por el primero Los productores de servicio no pueden iniciar esta comunicación. Esta conectividad unidireccional simplifica drásticamente la configuración del firewall, pero también reduce el riesgo de tráfico deshonesto que se origina en el productor de servicio.
+
+Beneficios del productor de servicios, que son los que hacen VM y servicios disponibles para los consumidores:
+	•	Pueden optar por implementar un modelo multi-tenant, donde la VPC contiene servicios que son utilizados pro múltiples VPC de consumo.
+	•	Pueden escalar servicios a muchas VM como sea requerido, sin preguntar al consumidor para más direcciones IP.
+	•	Los productores de servicios no necesitan cambiar las reglas de firewall basadas en rangos de subred en la VPC del consumidor.
+
+Hay unas cuantas advertencias sobre Private Service Connect a tener en cuenta:
+	•	No se pueden crear endpoints de Private Service Connect en la misma VPC que el servicio publicado al que está accediendo. El endpoint solo puede ser usado para acceder a los servicios publicados en otra VPC:
+	•	Las direcciones IP sientan para la cuota del proyecto como direcciones IP internas globales.
+	•	Los endpoints de Private Service Connect no son accesibles desde VPC emparejadas (peered VPC network). En su lugar, se crea un endpoint de Private Service Connect en el proyecto emparejado
+
+Una política de conexión a servicio es un recurso regional de Google Cloud.
+
+Si configuramos una política de este tipo, puede tener los siguientes campos:
+	•	Clase de servicio o service class: especifica el tipo de servicio administrador para el que es la política.
+	•	Red de VPC: especifica la red de VPC para determinar el alcance de la política.
+	•	Subredes: especifica las direcciones IP para los endpoints de Private Service Connect.
+	•	Límite de conexiones o connection limit: especifica el número máximo de conexiones de Private Service Connect que un productor puede crear en la política de red de VPC y región.
+
+Más información: https://cloud.google.com/vpc/docs/private-service-connect?hl=es-419 
+Private Service Access
+Igual que Private Service Connect, el acceso privado a servicios permite usar direcciones IPv4 internas para consumir servicios del productor.
+
+La conexión entre el consumidor y el productor usa VPC Network Peering. Debido a esto, no es necesario importar ni exportar rutas.
+
+Las rutas de subred que no usen Private Service Access solo está disponible para productores de servicios como Apigee, Cloud SQL y Cloud TPU. Listado de servicios disponibles.
+
+Para configurar Private Service Access, los consumidores y productores de servicio deben activar Service Networking API en sus proyectos.
+
+Hay advertencias para Private Service Access:
+	•	Si se quiere conectar a redes on-premises, se deben exportar las rutas hacia la VPC del productor.
+	•	No todos los servicios de Google están soportados.
+	•	Los mismos límites y cuotas que aplican a VPC Network Peering también aplican para los accesos privados a servicios.
+
+Ejemplo de Private Service Access:
+
+Serverless VPC Access - Acceso a VPC sin servidores
+Te permite conectar directamente a la VPC desde entornos sin servidores como Cloud Run, App Engine y Cloud Functions. Esta configuración permite que el entorno sin servidores envíe solicitudes a la red VPC mediante DNS interno y direcciones IP internas.
+
+Tiene dos beneficios principales:
+	•	Las solicitudes enviadas a la red de VPC nunca se exponen a Internet.
+	•	La comunicación a través de este acceso puede tener menos latencia en comparación con Internet.
+Cloud IDS - Intrusion Detection System
+Sistema de detección de intrusos de Cloud.
+Servicio administrado que ayuda a detectar cierto malware, spyware, ataques de comando y control y otras amenazas basadas en la red. Funciona mediante la creación de una red interconectada con VM duplicadas.
+Cloud DNS
+Servicio de sistema de nombres de dominio (DNS) global, resiliente y de alto rendimiento que publica sus nombres de dominio en el DNS global de una manera rentable. Te permite publicar tus zonas y registros en el DNS sin la carga de administrar tus propios servidores y software DNS.
+
+Cloud DNS ofrece 2 tipos de zonas:
+	•	Zonas públicas: visible para la Internet pública.
+	•	Zonas privadas: visible desde una o más redes VPC que se especifiquen.
+DNSSEC
+Es una función del sistema de nombres de dominio (DNS) que autentica las respuestas para búsquedas de nombres de dominio. No proporciona protección de la privacidad para estas búsquedas, pero evita que los atacantes manipulen o envenenen las respuestas a las solicitudes de DNS.
+
+Para proteger estos dominios contra ataques de falsificación de identidad y envenenamiento, se puede habilitar DNSSEC en los siguientes lugares:
+	•	Zona de DNS. Habilitando DNSSEC, Cloud DNS administra automáticamente la creación y rotación de claves DNSSEC (registros DNSKEY) y la firma de datos de una zona con registros de firma digital de registros de recursos (RRSIG).
+	•	El registro de dominio de nivel superior (TLD). En este registro, se debe tener un registro DS que autentique un registro DNSKEY en la zona de DNS. Para ello, se debe activar DNSSEC en el registrador de dominios (domain registrar).
+	•	Agente de resolución de DNS. Para disponer de la protección completa de DNSSEC, usar el agente de resolución de DNS que valide las firmas para dominios con firma de DNSSEC.
+
+Para más información, revisar la siguiente documentación: https://cloud.google.com/dns/docs/dnssec?hl=es-419 
+Registros DNS en Cloud DNS
+Cloud DNS admite los siguientes tipos de registros:
+Tipo de registro
+Descripción
+A
+Registro de dirección (IPv4).
+AAAA
+Registro de dirección (IPv6).
+ALIAS
+Registro de alias
+CAA
+Autorización de autoridad certificadora
+CNAME
+Registro de nombre canónico.
+DNSKEY
+Clave de DNSSEC de otro operador para la transferencia segura.
+DS
+Huella digital de la clave DNSSEC para la zoan delegada segura
+HTTPS
+Registro de vinculación del servicio HTTPS
+IPSECKEY
+Datos de puerta de enlace de túnel IPsec y claves públicas.
+MX
+Registro de intercambio de correo electrónico
+NAPTR
+Registro de indicador de autoridad encargada de la asignación de nombres.
+NS
+Registro de servidor de nombres
+PTR
+Registro de indicador.
+SOA
+Registro de inicio de autoridad
+SPF
+Registro de Sender Policy Framework
+SRV
+Registro de localizador de servicios.
+SSHFP
+Huella digital de SSH para clientes SSH.
+SVCB
+Registro de vinculación de servicio
+TLSA
+Registro de autenticación de TLS
+TXT
+Registro de texto
+Split horizon DNS - DNS de horizonte dividido
+Es un término que se usa para describir una instancia cuando dos zonas, un para que se use en la red interna y otra para que se utilice desde Internet, se crean para el mismo dominio. Permite brindar respuestas diferentes para el mismo nombre, según quien pregunte.
+Por ejemplo, proporcionar una versión de desarrollo si la consulta viene de la red de desarrollo y otra versión de producción si la consulta proviene de Internet.
+
+Si queremos que la resolución de nombres en Google Cloud esté disponible en las redes on-premises conectadas a través de una interconexión, será necesario crear una política del servidor entrante. Esta política solo se puede crear mediante gcloud.
+Conceptos sobre DNS en Google Cloud
+Antes de usar Cloud DNS, es importante comprender los diferentes sistemas y servicios disponibles para la resolución DNS y nombres de dominio:
+	•	DNS interno: servicio que crea automáticamente nombres de DNS para MV y balanceadores de cargas internos en Compute Engine.
+	•	Cloud DNS: servicio que proporciona una zona DNS de entrega de baja latencia y alta disponibilidad. Puede actuar como un servidor DNS autorizado para zonas públicas que son visibles en Internet o zonas privadas, que son solo visibles dentro de la red propia.
+	•	Servicio administrado para Microsoft Active Directory: servicio endurecido (hardened) y con alta disponibilidad que ejecutar Microsoft Activer Directory y que incluye un controlador de dominio.
+	•	DNS público: servicio de Google que no forma parte de Google Cloud y que actúa como un agente de resolución de DNBS abierto y recursivo.
+	•	Cloud Domains: registrador de dominios (domain registrar) para comprar, transferir y administrar dominios dentro de Google Cloud. Permite interactuar con el sistema de registro de dominios a través de una API.
+Prácticas recomendadas para Cloud DNS
+Google Cloud ofrece una serie de prácticas recomendadas para el servicio de Cloud DNS. Estas son:
+Prácticas recomendadas para las zonas privadas de Cloud DNS
+Se alojan registros DNS que solo se pueden ver en tu organización.
+Usar la automatización para administrar zonas privadas en el proyecto host de la VPC Compartida
+En caso de usar VPC compartidas, se deben alojar todas las zonas privadas de Cloud DNS dentro del proyecto host. De este modo, todos los proyectos de servicio pueden acceder automáticamente a los registros en zonas privadas vinculadas a la VPC Compartida.
+
+
+También se recomienda automatizar la creación de registros DNS. De este modo, los usuarios pueden establecer sus propios registros DNS en subdominios específicos.
+
+Como alternativa, se puede colocar la configuración de DNS en un repositorio de código, como Cloud Source Repositories, en forma de descriptores de Terraform o Cloud Deployment Manager y aceptar solicitudes de extracción de los equipos. Para ello, se debe dar el rol de administrador de DNS (roles/dns.admin) a una cuenta de servicio en el proyecto host.
+Establecer el principio de mínimo privilegio para funciones de IAM
+Usa este principio de seguridad para otorgar el derecho a cambiar los registros DNS solo a los miembros que necesiten realizar esta tarea. Se recomienda evitar funciones básicas que podrían dar acceso a recursos más allá de Cloud DNS. Cloud DNS ofrece funciones y permisos para otorgar acceso de lectura y escritura específico al DNS.
+Prácticas recomendadas para las zonas de reenvío de DNS y las políticas de servidores
+Cloud DNS ofrece zonas de reenvío de DNS y políticas de servidor DNS para permitir búsquedas de nombres de DNS entre el entorno local y el de Google Cloud.
+Usa zonas de reenvío para consultar servidores locales
+Para consultar registros DNS en el entorno local, configurar una zona de reenvío para el dominio que usas de forma local en recursos corporativos. Este es el enfoque preferido. De este modo, se conserva el acceso a los nombres DNS internos de Compute Engine y las direcciones IP públicas se siguen resolviendo sin necesidad de un salto adicional de un servidor de nombres local.
+
+En caso de que se necesite supervisar el tráfico de DNS o filtrarse de forma local, usa servidores de nombres alternativos.
+Usa políticas de servidor DNS para permitir consultas locales
+Para que hosts locales consulten registros DNS alojados en zonas privadas de Cloud DNS, es necesario crear una política de servidor DNS con reenvío de DNS entrante. Así, se permite al sistema que consulte todas las zonas privadas del proyecto, tanto direcciones IP internas de DNS y zonas de intercambio de tráfico.
+Abrir Google Cloud y los firewalls locales para permitir el tráfico de DNS
+	•	Asegurar que el firewall local apruebe las consultas de Cloud DNS: aceptar consultas desde el rango 35.199.192.0/19 y los puertos TCP y UDP 53.
+	•	Asegurar que el servidor DNS no bloquee consultas: se debe configurar el servidor DNS local para que acepte solicitudes del rango 35.199.192.0/19.
+	•	Asegurar que el tráfico pueda fluir desde el entorno local hasta las direcciones IP de reenvío: en Cloud Router, agrega un anuncio de ruta para el rango 35.199.192.0/19.
+Usar el reenvío condicional para acceder a registros DNS de forma local
+Cloud DNS, solo puede usar las zonas de reenvío para acceder a los registros privados en servidores DNS locales. En función del software DNS que se use, es posible disponer de varias opciones para acceder a los registros DNS en Google Cloud de forma local. Hay diferentes opciones:
+	•	Reenvío condicional: significa que el servidor DNS local reenvía solicitudes para zonas o subdominios específicos a las direcciones IP de reenvío en Google Cloud. Se recomienda este enfoque debido a que ofrece menos complejidad y tiene supervisión centralizada de todas las solicitudes DNS en servidores DNS locales.
+	•	Delegación: si la zona privada en Google Cloud es un subdominio de la zona que se usa de forma local, se puede delegar este subdominio al servidor de nombres de Google Cloud configurando las entradas NS dentro de la zona. Con esto, los clientes pueden comunicarse directamente con las IP de reenvío en Google Cloud. Se debe asegurar que el firewall apruebe estas solicitudes.
+	•	Transferencia de zona: Cloud DNS no lo admite. Por ello, no se puede usar la transferencia de zonas para sincronizar registros DNS con servidores DNS locales.
+Usar el intercambio de tráfico de DNS para evitar el reenvío saliente desde varias VPC
+Se recomienda no usarlo hacia servidores DNS locales porque puede crear problemas con el tráfico de retorno. Google Cloud acepta respuestas de servidores DNS solo si se enrutan a la VPC desde la que se originó la consulta.
+Comandos para gestionar Cloud DNS
+Para importar ficheros zonas de DNS (por ejemplo, on-premises) en formato YAML, ejecutamos el siguiente comando:
+gcloud dns record-sets import <zone-file_name> --zone=<cloud-dns-zone> --delete-all-existing --replace-origin-ns
+
+Si importamos un fichero de registros en formato de zona BIND (BIND zone format), es necesario indicarlo de la siguiente manera:
+gcloud dns record-sets import <zone-file_name> --zone-file-format --zone=<cloud-dns-zone>
+
+Para crear políticas de servidor entrante:
+gcloud dns policies create <name> --networks=<vpc-list> --enable-inbound-forwarding
+
+Para crear políticas de servidor saliente:
+gcloud dns policies create <name> --networks=<vpc-list> --alternative-name-servers=<alternative-name-servers> --private-alternative-name-servers=<private-alternative-name-servers>
+
+
+Cloud Load Balancing
+Servicio gestionado y definido por software que te permite ubicar recursos de GCP detrás de una sola dirección IP que sea accesible manera externa o interna para la red VPC. Se encarga de distribuir el tráfico a través de múltiples instancias de tu aplicación. Distribuyendo la carga, el balanceo reduce el riesgo de que la aplicación experimente problemas de rendimiento.
+Permite entregar contenido lo más cerca posible de los usuarios en un sistema que puede responder a más de un millón de consultas por segundo.
+Hay diferentes tipos de balanceadores de carga en GCP:
+	•	Global Load Balancing:
+	•	Load Balancer HTTP(S) externo: para tráfico HTTP(S). Balanceador de carga más común para una aplicación web típica. Este tipo de balanceador de cargas tiene una característica única: se pueden configurar host y path rules*.
+	•	Load Balancer Proxy SSL: balanceador de carga de proxy inverso que distribuye el tráfico SSL proveniente de Internet a instancias de VM en tu red de VPC. Diseñado para el tráfico que no es HTTP(S).
+	•	Load Balancer TCP Proxy: balanceador de cargas de proxy inverso que distribuye el tráfico TCP proveniente de Internet a instancias de VM en la red de VPC. Diseñado para el tráfico TCP en puertos conocidos específicos, como el puerto SMTP (25).
+	•	Regional Load Balancing:
+	•	External TCP/UDP Netowrk Load Balancerl: balanceador de cargas regionales de transferencia. Distribuye el tráfico externo entre instancias de VM en la misma región**.
+	•	Load Balancer HTTP(S) interno: balanceador de carga de capa 7 basados en proxy que te permite ejecutar y escalar los servicios detrás de una dirección IP interna. Distribuye el tráfico HTTP y HTTPS a los backends alojados en GCE y GKE.
+	•	Load Balancer TCP/UDP interno: balanceador de carga regional que se compila en la pila de virtualización de red de Andromeda. Distribuye el tráfico entre las instancias de VM internas en la misma región en una red VPC.
+
+*El balanceador de cargas usa estas reglas para redirigir las peticiones a un servicio de backend basándose en el host y el camino de la URL solicitada. Por ejemplo, para mandar el tráfico o hacia un grupo de instancias específico o hacia otro grupo.
+También soporta el uso de HEADER_FIELD como una opción de afinidad de sesión.
+Es el único tipo de balanceador que puede ser emparejado con Cloud CDN.
+
+**Este tipo de balanceador no puede ser usado con Internet NEG como backends.
+
+
+
+
+Google Cloud admite IPv6 en balanceadores de carga de proxy como:
+	•	Global External HTTPS Load Balancer.
+	•	External SSL Proxy Load Balancer.
+	•	External TCP Proxy Load Balancer.
+
+En los Load Balancer externos (globales, regionales y clásicos) e internos, se pueden configurar los mapas de URL. Son un conjunto de reglas que sirven para enrutar solicitudes entrantes HTTPS a servicios de backend o buckets específicos.
+
+Un mapa de URL mínimo coincide con todas las rutas de solicitudes entrantes.
+Draining Connections - Vaciado de conexiones
+Es un proceso que garantiza que las solicitudes existentes en curso tengan tiempo para completarse cuando se quita una VM de un grupo de instancias. Para ello, se debe establecer un tiempo de espera de vaciado de conexiones (connection draining timeout) en el servicio de backend. Este tiempo de espera debe ser entre 0 y 3600 segundos.
+
+Este proceso se lleva a cabo en el balanceador de cargas en el servicio de backend.
+Affinity Session - Afinidad de sesión
+Permite controlar como el balanceador de cargas selecciona backends para conexiones nuevas de manera predecible, siempre que la cantidad de backends en buen estado se mantenga constante. Es útil para que varias solicitudes de un usuario determinado se dirijan al mismo backend o extremo.
+
+Los balanceadores de carga de Google Cloud proporcionan afinidad de sesión en función del mejor esfuerzo.
+Hay diferentes tipos de afinidades de sesión disponibles en Google Cloud:
+IP de cliente sin afinidad de destino (CLINET_IP_NO_DESTINATION)
+Dirige las solicitudes de la misma dirección IP de origen del cliente a la misma instancia del backend.
+
+Es una opción solo para los balanceadores de carga de red de transferencia internos.
+Afinidad de IP de cliente (CLIENT_IP)
+Dirige las solicitudes de la misma dirección IP de cliente a la misma instancia de backend. Es una opción para todos los balanceadores de cargas de Google Cloud que usan servicios de backend.
+Afinidad de cookie generada
+Cuando se establece esta afinidad, el balanceador de cargas emite una cookie en la primera solicitud. Para cada solicitud con la misma cookie, el balanceador de cargas dirige la solicitud a la misma VM o extremo de backend.
+Afinidad de campo de encabezado
+Traffic Director y los balanceadores de carga de aplicaciones internos pueden usar esta afinidad cuando se cumplen las siguientes condiciones:
+	•	Política de localidad del balanceo de cargas es RING_HASH o MAGLEV.
+	•	El consistentHash del servicio de backend especifica el nombre de encabezado HTTP (httpHeaderName).
+Afinidad de cooke HTTP
+Enruta las solicitudes a extremos de VM de backend en un NEG en función de la cookie HTTP que se indica en la marca HTTP_COOKIE. Si el cliente no proporciona la cookie, el proxy la generará y la mostrará al cliente en un encabezado Set-Cookie.
+
+
+Diferencias entre el balanceo de cargas global y regional:
+	•	Balanceo de cargas global cuando tus backends se distribuyan en varias regiones, los usuarios necesiten acceso a las mismas aplicaciones y contenido, y se proporcione acceso mediante una sola dirección IP anycast. Se puede proporcionar mediante IPv4 e IPv6.
+	•	Balanceo de cargas regional cuando tus backends se encuentren en una región. Solamente usan IPv4. Emplea el nivel de servicio de red Estándar.
+
+Diferencias entre balanceo de cargas interno y externo:
+	•	Balanceadores de cargas interno: distribuyen el tráfico a instancias dentro de GCP.
+	•	Balanceadores de cargas externo: distribuyen el tráfico proveniente de Internet a la red VPC de GCP. Requiere el uso del nivel Premium de los niveles de servicio de red.
+Sobre los balanceadores de carga y las verificaciones de estado (health check)
+Los balanceadores de carga de red (network load balancers) basados en grupos objetivos (target pool-based) requieren verificaciones de estado heredadas (legacy health checks). Estas verificaciones de estado usan el protocolo HTTP, a pesar de que el grupo objetivo soporte TCP o UDP. 
+Es necesario ejecutar un servidor HTTP en las VM del grupo de instancias para que puedan responder a las comprobaciones de las verificaciones de estado.
+
+Para crear esta verificación de estado mediante gcloud, es necesario ejecutar el siguiente comando:
+gcloud compute http-health-checks create <name> --check-interval=<check-interval> --healthy-threshold=<healthy-threshold> –port=<port> --timeout=<timeout> --unhealthy-threshold=<unhealthy-threshold>
+
+Más información, comprobar documentación de Cloud SDK: https://cloud.google.com/sdk/gcloud/reference/compute/http-health-checks/create 
+Load Balancer Logs
+Varios balanceadores de carga de Google Cloud soportan Cloud Monitoring y Cloud Logging. Se usan para analizar y debuggear el tráfico de usuario. 
+
+No obstante, el tipo y campo de registros soportados puede varias basándose en el tipo de balanceador de carga. Estos incluyen:
+	•	Balanceador de cargas de aplicaciones HTTP/S (interno y externo).
+	•	Balanceador de cargas de red TCP/UDP  (interno y externo).
+	•	Balanceador de cargas SSL Proxy y TCP (externo).
+	•	Balanceador de cargas TCP Proxy (interno).
+
+Por ejemplo: en un balanceador de carga de red, el registro por conexión (per-connection logging) da información sobre como se enruta cada conexión a los servicios de backend.
+En cambio, para un balanceador de red HTTP/S externo con backend buckets, los registros se habilitan automáticamente y no puede ser deshabilitado.
+
+
+Se pueden ver los registros solicitados y exportarlos a Cloud Storage, BigQuery o Pub/Sub para el análisis.
+NEG - Network Endpoint Group
+O grupo de extermos de red. Es un objeto de configuración que especifica un grupo de extermos o servicios de backend.
+Caso práctico: implementación de servicios de contenedores. También puedes distribuir el tráfico de manera detallada a las aplicaciones que se ejecuta en las instancias de backend. Asimismo, se pueden usar como backends para algunos balanceadores de carga y con Traffic Director.
+
+Los NEG regionales no es un backend válido para los balanceadores de carga de aplicaciones HTTP(S) externos.
+
+Más información: https://cloud.google.com/load-balancing/docs/negs
+Servicios de emparejamiento de red de GCP
+También conocido como peering, es el procedimiento de interconectar dos redes separadas para que puedan intercambiar tráfico. Por ejemplo: interconectar los recursos de GCP con la red privada de una empresa o un centro de procesamiento de datos.
+Hay dos soluciones principales para esto:
+GCP Direct Peering - Intercambio de tráfico directo
+Funciona creando una conexión dedicada entre una red privada y la red perimetral de Google.
+
+Se usa solo para servicios de Google Workspace y las APIs de Google. No se usa para acceder a los recursos de    computación de GCP. 
+Carrier Peering - Intercambio de tráfico por proveedores
+Funciona a través de un proveedor de servicios como Verizon. Te permite acceder a las aplicaciones de Google para obtener servicios de red empresarial que conectan tu infraestructura con Google. Te permite obtener conexiones con mayor disponibilidad y menor latencia. Se suele usar por temas de seguridad para exponer solamente una parte de la red a la Internet pública para acceder a los recursos de GCP
+Conectividad híbrida de Google Cloud
+Cloud Interconnect
+Ofrece conexiones de nivel empresarial a GCP mediante los servicios de Google para:
+Dedicated Interconnect - Interconexión dedicada
+Conexión física específica entre Google y tu red local. Te permite transferir grandes cantidades de datos entre redes. Puede ser más rentable que pagar por más ancho de banda en la Internet pública.
+
+Para usar Dedicated Interconnect, es necesario que nuestra red local no esté más lejos de 10 km de distancia de una instalación de colocación de Google para podernos conectar a su red.
+
+Tiene una disponibilidad (SLA) del 99’99%*.
+
+*Para cumplir con este SLA, se requieren los siguientes recursos y configuraciones:
+	•	Al menos 4 adjuntos de VLAN. Dos conexiones en una área metropolitana y dos en otra área. Estas conexiones se deben encontrar en la misma área metropolitana en diferentes zonas de disponibilidad. Por ejemplo: bcn-zone1-122 y bcn-zone2-122.
+	•	Al menos 2 Cloud Routers en dos regiones de Google Cloud distintas. Estos Cloud Router deben estar conectados a un par de adjuntos de VLAN (dos adjuntos de VLAN por cada Cloud Router).
+	•	El modo de enrutamiento dinámico para la red de VPC debe ser global. De este modo, Cloud Router puede anunciar todas las subredes y propagar rutas aprendidas a todas las subredes, independientemente de la región de la subred.
+
+De forma predeterminada, la capacidad de los adjuntos es de 10 Gbps, pero puede tener un máximo de 20 Gbps o 50 Gbps. Se usa para solucionar problemas de latencia. En caso de necesitar menos de 10 Gbps, se recomienda utilizar Partner Interconnect.
+
+Sobre el ancho de banda de la conexión, se puede comprar como uno o más circuitos. Para cada circuito puede ser de 10 Gbps o 100 Gbps, pero no ambos. No se pueden tener diferentes tipos de circuito en la misma conexión.
+
+Una conexión puede tener un máximo de 8 circuitos a 10 Gbps (80 Gbps) o 2 circuitos de 100 Gbps (200 Gbps y máximo ancho de banda).
+
+Para aprovisionar una interconexión dedicada, hay que seguir los siguientes pasos:
+	•	Pedir la conexión. Esto se puede hacer dentro de la consola de Google Cloud. Google enviará el documento conocido como LOA-CFA* (Letter of Authorization and Connecting Facility Assigment). También existe la opción de descargarse el documento.
+	•	Enviar LOA-CFA a nuestro proveedor para que pueda completar la configuración de la conexión.
+	•	Probar la conexión con Google. Nos enviará una configuración de direcciones IP para probar los niveles de luz en cada circuito en una conexión de Dedicated Interconnect. Una vez superadas estas pruebas, Google envía la configuración de dirección IP para provar la conectividad de cada conexión. Aplicar esta configuración a los Cloud Routers para que Google para confirmar la conectividad. Después de superar estas pruebas, la conexión Dedicated Interconnect está lista para usar.
+	•	Crear adjuntos de VLAN (VLAN attachments) y establecer sesiones de BGP.
+	•	Configurar el router de on-premises para establecer sesiones BGP en el Cloud Router.
+
+Durante el aprovisionamiento de una interconexión dedicada, en el dispositivo ubicado en on-premises, deben tener en cuenta que OSPF (Open Shortest Path First) no es un requerimiento técnico. Sí que lo son: SIngle-mode Fiber, VLANs 802.1Q y BGP. 
+
+El número máximo de adjuntos de VLAN son 16.
+
+La cantidad máxima de circuitos físicos por conexión de Interconnect es de 8 circuitos de 10 Gbps (80 Gbps) o 2 circuitos de 100 Gbps (200 Gbps).
+
+Para casos de Disaster Recovery, se recomienda usar Dedicated Interconnect con Cloud VPN HA en caso de que falle la primera.
+
+En caso de aprovisionar una interconexión dedicada de 100 Gbps y, tras aprovisionar los adjuntos de VLAN, se experimenta que el ancho de banda de red solo alcanza la mitad de la capacidad aprovisionada. Para solucionar esto, será necesario crear un segundo adjunto de VLAN con 50 Gbps en la misma región que el primero y luego, configurar el router on-premise para anunciar rutas con el mismo valor MED.
+Partner Interconnect
+La interconexión de partner proporciona conectividad entre tu red local y tu red de VPC a través de un proveedor de servicios compatible. Los proveedores de servicios tienen conexiones físicas existentes a la red de Google que ponen a disposición de sus clientes. Después de establecer la conectividad con un proveedor de servicios, puedes solicitarles una interconexión de partner. Tras aprovisionar tu conexión, puedes comenzar a pasar tráfico entre tus redes a través de la red del proveedor de servicios.
+Comparación entre la conectividad de capa 2 y capa 3
+Para las conexiones de capa 2, es el usuario quien debe configurar y establecer una sesión BGP entre los Cloud Routers y los routers locales para cada adjunto de VLAN. El proveedor de servicios configura el adjunto de VLAN para que proporcione la información de configuración de BGP.
+
+Para las conexiones de capa 3, el proveedor de servicios establece una sesión BGP entre sus routers locales y los Cloud Routers para cada adjunto de VLAN. No es necesario configurar BGP en el router local. Google y el proveedor de servicios establecen automáticamente los parámetros de configuración de BGP.
+Este escenario es el indicado en caso de no querer que el tráfico fluya a través de Internet ni tener que administrar la conexión y sesiones BGP.
+
+Debido a que esta configuración está automatizada pro completo, se pueden activar con anterioridad los adjuntos de VLAN. Con esta pre activación, los adjuntos de VLAN se activan, apenas los configura el proveedor de servicios.
+
+
+
+La conexión más pequeña para Partner Interconnect es de 50 Mbps. En caso de necesitar menos de 50 Gbps, es necesario considerar usar Cloud VPN.
+
+Cross-Cloud Interconnect
+Google proporciona una conexión física dedicada entre la red de Google y otro proveedor de servicios de nube soportados.
+
+Actualmente, Google soporta:
+	•	Amazon Web Services o AWS.
+	•	Microsoft Azure.
+	•	Oracle Cloud Infrastructure u OCI.
+	•	Alibaba Cloud.
+
+Cross-Cloud Interconnect soporta la adopción de una estrategia de integración multicloud.
+
+Tras aprovisionar la conexión, Google soporta la conexión al punto donde se puede alcanzar la red del otro proveedor de servicios en la nube.
+
+Para asegurar el SLA de Cloud Interconnect se requiere tener, como mínimo, 2 conexiones: una conexión primaria y una conexión redundante, cada una en un dominio de disponibilidad de borde (EAD - Edge Availability Domain) diferente de una área metropolitana.
+
+Google no garantiza el uptime desde el otro proveedor de servicios en la nube y no puede crear tiques de soporte en tu nombre. Este enfoque proporciona un 99.9% de disponibilidad.
+
+Las conexiones Cross-Cloud Interconnect están disponibles en dos tamaños: 10 Gbps y 100 Gbps.
+Permisos para administrar Cloud Interconnect
+Para poder administrar correctamente las conexiones de Cloud Interconnect, se recomienda usar el principio del privilegio mínimo. Para ello, se recomienda crear un rol personalizado con los permisos de compute.interconnect*.
+MACsec for Cloud Interconnect
+Ayuda a securizar el tráfico en conexiones de Cloud Interconnect, especialmente entre routers on-premises y los routers de borde de Google.
+
+MACsec encripta el tráfico para Dedicated Interconnect entre el router perimetral de Google y el router en on-premises.
+
+MACsec encripta el tráfico para Partner Interconnect entre el router perimetral de Google y el router perimetral del proveedor de servicios.
+
+MACsec para Cloud Interconnect no proporciona encriptación en tránsito dentro de Google.
+
+Para una seguridad más fuerte, y como buena práctica, se recomienda usar MACsec con otros protocolos de segurida de red, tales como IP Security (IPsec) and Transport Layer Security (TLS).
+Cloud VPN
+Es un servicio de red para proteger el tráfico de red entre GCP (VPC) y algún otro punto de conexión mediante una conexión encriptada IPsec. Una puerta de enlace de VPN encripta el tráfico que viaja entre las dos redes y la otra puerta de enlace VPN lo desencripta. Es una buena manera de garantizar que los datos proceden desde la Internet pública estén seguros antes de que lleguen a GCP. También permite conectar dos instancias de Cloud VPN entre sí.
+
+Cloud VPN permite usar ECMP siempre y cuando el túnel esté disponible.
+
+A la hora de configurar Cloud VPN, la MTU recomendada para la puerta de enlace remota (peer VPN gateway) es de 1460.
+
+Soporta una disponibilidad del servicio de 99,9%.
+Registros en Cloud VPN
+Cloud Logging almacena los registros de Cloud VPN solo durante 30 días. Para mantener los registros durante un período más largo, es necesario exportarlos. Se pueden exportar a Pub/Sub o a BigQuery para su análisis.
+Cloud Monitoring para Cloud VPN
+Para monitorizar el número de túneles exitosos o establecidos en una conexión híbrida, debemos fijarnos en la métrica tunnel_established.
+
+
+Ofrece dos tipos de VPN:
+VPN clásica
+Tienen una única interfaz y una única dirección IP externa, y admiten túneles en los que se usa enrutamiento dinámico (BGP) o estático (basado en rutas o políticas). Proporciona un SLA del 99,9% de disponibilidad.
+Nota: ciertas funciones dejarán de estar disponibles a partir del 31 de marzo de 2022.
+
+Como se ha mencionado arriba, hay diferentes tipos de enrutamiento en una VPN clásica:
+	•	BGP o enrutamiento dinámico: no se puede usar para conexiones externas a Google Cloud. Está permitido para conexiones a software de puertas de enlace VPN (VPN gateway software) que se ejecutan en instancias de Compute Engine.
+	•	Route-based o basado en rutas: permite indicar los rangos de IP remotas. Para los rangos ubicados en Google Cloud, el local traffic selector* es todo (0.0.0.0/0). Es decir, todas las redes disponibles en Google Cloud.
+	•	Policy-based o basado en políticas: permite indicar los rangos de IP de Google Cloud y remotas. Con lo cual, se generarán rutas estáticas hacia los rangos remotos donde el next hop corresponderá al túnel VPN.
+
+*No se pueden modificar los traffic selectors después de la creación de Cloud VPN.
+
+NOTA: hay que tener en cuenta que si se convierte una VPC en modo automáticos a modo personalizado, será necesario borrar y recrear los túneles de Cloud VPN.
+
+Componentes básicos para desplegar una VPN:
+	•	Cloud VPN Gateway
+	•	Cloud Router
+	•	Peer Gateway
+VPN con alta disponibilidad
+Es una solución de Cloud VPN que permite conectar de forma segura tu red local con una red VPC a través de una conexión de VPN con IPsec en una sola región. Proporciona un SLA del 99,99% de disponibilidad.
+
+Funciona exclusivamente con sesiones BGP. De manera predeterminada, Cloud VPN HA viene configurado en modo activo/activo. Por lo tanto, las rutas para las sesiones BGP tienen la misma prioridad. 
+En caso de querer cambiar el modo a activo/pasivo, deberemos modificar la prioridad de las rutas anunciadas (advertised route priority). Este valor es asignado por el atributo BGP MED (Multi-Exit Discriminator). El valor MED afecta la selección de la mejor ruta de BGP:
+
+Las prioridades se expresan en números comprendidos de 0 a 65535, siendo 0 la prioridad más alta. En otras palabras, un número más pequeño indica una prioridad mayor.
+
+Por defecto, la prioridad es 100.
+
+En el momento de indicar el ASN, debemos tener en cuenta lo siguiente:
+	•	Para el ASN de Google Cloud, este debe ser único y que no esté en uso por otro Cloud Router o en la red on-premises.
+	•	Para el ASN remoto (on-premises), este ASN debe ser el mismo en los routers disponibles on-premises. En caso de ser distintos, el tráfico solo se enviará por un solo túnel. Si el ASN es el mismo, se podrá balancear el tráfico y poder configurarlo como activo-activo(activo-pasivo.
+
+En caso de querer migrar de una VPN clásica a VPN HA, hay que tener en cuenta que los túneles existentes no se pueden migrar. Se tendrán que recrear los túneles. Esto es debido a que en los túneles de una VPN clásica, las rutas son estáticas y en la VPN HA las rutas son dinámicas: se aprenden y se anuncian rutas a través del Cloud Router.
+
+Para los costes de región a región (region-to-region), los valores se encuentran entre 201 y 9999. Este valor depende de la distancia, latencia y otros factores entre dos regiones. Google genera estos valores automáticamente y no se pueden modificar.
+
+
+La prioridad en las rutas anunciadas se puede modificar en los túneles de Cloud VPN y en los adjuntos de VLAN (VLAN attachment).
+
+Esto se puede observar en la tabla de rutas de la sección “Routes”:
+
+Tabla de comparación
+Función
+VPN con alta disponibilidad
+VPN Clásica
+SLA
+Del 99,99% cuando se configura con dos interfaces y dos direcciones IP externas.
+Del 99,9%.
+Creación de direcciones IP externas y reglas de reenvío
+Direcciones IP externas creadas a partir de un grupo; no requiere de reglas de reenvío.
+Se deben crear direcciones IP externas y reglas de reenvío.
+Opciones de enrutamiento compatibles
+Enrutamiento dinámico (BGP).
+Enrutamiento estático.
+Enrutamiento dinámico (BGP).
+Dos túneles desde una puerta de enlace de Cloud VPN a la misma puerta de enlace de intercambio de tráfico
+Compatible
+No compatible
+Recursos API
+Conocido como el recurso vpn-gateway
+Conocido como el recurso target-vpn-gateway
+
+Cloud Router
+Servicio de GCP completamente distribuido y administrado que usa el Protocolo de Puerta de Enlace Fronteriza (BGP), que programa rutas dinámicas personalizadas y escala con tu tráfico de red. Sirve para redes heredadas como para redes VPC. Proporciona servicios de BGP para los siguientes productos de GCP:
+	•	Interconexión dedicada.
+	•	Interconexión de socio (Google Partner Interconnect).
+	•	VPN con alta disponibilidad (HA).
+	•	Dispositivo Router (parte de Network Connectivity Center).
+
+Cloud Router usa BGP para intercambiar rutas de manera dinámica entre tu red de VPC de GCP y tu red local. Los cambios de prefijo y de siguiente salto se propagan de forma automática entre tu red de VPC y tu red local sin la necesidad de usar rutas estáticas.
+
+Cloud Router puede bloquear inundaciones SYN*.
+
+*Ataque medio abierto: es un tipo de ataque de denegación de servicios (DDoS) que intenta que un servidor no esté disponible para el tráfico legítimo, consumiendo todos sus recursos de red.
+Comandos para Cloud Router
+Para anunciar una dirección IP personalizada a una sesión BGP existente:
+gcloud compute routers update-bgp-peer <cloud-router-name> --peer-name=<peer-name> --set-advertisement-ranges <ip-range/32>
+
+Para anunciar una dirección IP personalizada en el Cloud Router:
+gcloud compute routers update <cloud-router-name> --set-advertisement-ranges=<ip-range/32>
+
+Identity-Aware Proxy - IAP
+Servicio global de GCP. Permite establecer una capa de autorización central para las operaciones a las que se accede mediante HTTPS.
+
+Se puede usar para la redirección de TCP. Te permite establecer un túnel encriptado a través del cual poder reenviar tráfico SSH, RDP y otros tipos de tráfico a instancias de VM. De este modo, puedes conectarte a instancias Linux/Windows que no tengan dirección IP externa mediante el túnel de tráfico SSH/RDP a través de IAP.
+
+Al usar este túnel, los proxies de IAP se conectan a la IP interna principal de nic0 en la VM.
+
+Se puede habilitar IAP de dos maneras:
+	•	A través de una regla de firewall especificando el rango entero de Google Cloud para IAP (35.235.240.0/20) e indicando los puertos 22 y 3389 (SSH y RDP) para el protocolo TCP. Además, para el usuario, se debe añadir el rol de roles/iap.tunnelResourceAccessor (Usuario de túnel protegido con IAP). De este modo, el usuario podrá acceder por IAP a todas las instancias del proyecto.
+	•	A través de la página de administración de IAP, en la sección “Recursos SSH y TCP”, se seleccionan las instancias a las que se quiera acceder. Al seleccionarlas, se abre un panel lateral y en ella hacemos clic en “Add principals”. Especificamos el usuario o grupo y asignamos el rol de “Usuario de túnel protegido con IAP” (roles/iap.tunnelResourceAccessor).
+
+Para iniciar el túnel IAP desde gcloud, debemos ejecutar el siguiente comando:
+gcloud compute start-iap-tunnel <instance-name> <instance-port*> --local-host-port:localhost:<local-port> --zone=<zone>
+
+*El puerto de la instancia suele ser el 22 (SSH) o 3389 (RDP).
+
+En caso de usar sistema operativo Windows en la estación de trabajo, podemos hacer uso de la aplicación IAP Desktop.
+Cloud Firewall - Reglas de Firewall de VPC
+Se aplican a un proyecto y a una red determinada.
+Permiten o rechazan las conexiones hacia o desde las instancias de VM según la configuración que especifiques. Las reglas habilitadas siempre se aplican, ya que protegen las instancias sin importar configuración ni sistema operativo, incluso si no se iniciaron.
+
+Las reglas de firewall de VPC tienen las siguientes características:
+	•	Cada regla se aplica a la conexión entrante o saliente, pero no a ambas.
+	•	Admiten conexiones IPv4. Conexiones IPv6 también son compatibles con las VPC que tienen este protocolo habilitado. Puedes especificar direcciones o bloques IPv4 o IPv6 en notación CIDR (IP + máscara: 192.168.1.0/24).
+	•	Cada regla puede contener rangos IPv4 o IPv6, pero no ambos.
+	•	Cada accesión de regla de firewall es allow o deny. Las reglas afectan siempre y cuando se apliquen.
+	•	Al crear una regla debes seleccionar una red VPC debido a que su configuración está asociada a ella, aunque la regla se aplique a nivel de instancia.
+	•	Reglas de firewall de VPC no vuelven a ensamblar paquetes TCP fragmentados. Solo se aplica al primer fragmento porque contiene el encabezado TCP.
+
+Tipo de máquina de la instancia
+Cantidad máxima de conexiones con estado
+Máquinas de núcleo compartido
+130.000
+Instancias con 1 a 8 CPU virtuales
+130.000 conexiones por vCPU
+Instancias de más de 8 CPU virtuales
+1.040.000 conexiones en total
+ Por defecto, vienen las siguientes reglas predeterminadas:
+Nombre de la regla
+Dirección
+Prioridad
+Rangos de origen
+Acción
+Protocolo y puertos
+Descripción
+default-allow-internal
+ingress
+65534
+10.128.0.0/9
+allow
+tcp: 0-65535
+upd: 0-65535
+Permite conexiones entrantes a VM desde otras VM dentro de la misma VPC.
+default-allow-ssh
+ingress
+65534
+0.0.0.0/0
+allow
+tcp: 22
+Permite conexiones SSH, SCP o SFTP.
+default-allow-rdp
+ingress
+65534
+0.0.0.0/0
+allow
+tcp: 3389
+Permite conexiones RDP de Microsoft.
+default-allow-icmp
+ingress
+65535
+0.0.0.0/0
+allow
+icmp
+Permite usar la herramienta ping
+
+Las redes VPC de modo automático crean subredes en cada región de forma automática. En cambio, las redes VPC de modo personalizado comienzan sin subredes, lo que ofrece un control total en la creación de subredes. Se pueden crear más de una subred por región.
+
+Se pueden usar etiquetas de red (network tags) y reglas de firewall para segmentar el tráfico. 
+VPC Service Controls
+Mejoran la capacidad de mitigar el riesgo de robo de datos de los servicios de GCP, como Cloud Storage y BigQuery. Puedes usar estos controles para crear perímetros que protejan los recursos y datos de los servicios que especifiques de forma explícita.
+
+Dispone de controles para proteger los servicios de Google Cloud. Los clientes dentro de un perímetro que tienen acceso privado a los recursos no tienen acceso a recursos no autorizados fuera del perímetro.
+
+De esta manera, solo se pueden tener acceso a los recursos siempre que se esté dentro de la red corporativa.
+Se pueden usar los VPC Service Controls para los siguientes casos de uso:
+	•	Aislar recursos de Google Cloud y redes de VPC en perímetros de servicio.
+	•	Extender los perímetros a las redes locales mediante VPN autorizadas o redes de VPC de la zona de destino de Cloud Interconnect.
+	•	Controlar el acceso a los recursos de Google Cloud desde Internet.
+	•	Proteger el intercambio de datos en perímetros y organizaciones mediante las reglas de entrada y salida.
+	•	Permitir el acceso adaptado al contexto de los recursos según los atributos del cliente mediante reglas de entrada.
+
+Existe una lista con todos los productos y servicios compatibles con VPC Service Controls. Cabe destacar, entre todos los productos y servicios, Memorystore.
+
+Los VPC Service Controls se crean a nivel de organización, no a nivel de proyecto.
+Dry run mode - Modo de ejecución de pruebas
+Al usar VPC Service Controls, puede ser difícil determinar el impacto en el entorno cuando se crea o modifica un perímetro de servicio. Con el modo dry run, se pueden crear perímetros de servicio nuevos o cambios varios perímetros existentes sin causar un impacto en un entorno existente. En ningún caso, se bloquean las solicitudes que infringen la nueva configuración del perímetro.
+
+Se pueden analizar los registros de VPC Service Controls en busca de rechazos, cambiar la configuración para corregir posibles problemas y aplicar la nueva postura de seguridad.
+Perimeter bridge - Puentes perimetrales
+Sirven para permitir que los proyectos y servicios en diferentes perímetros de servicio se comuniquen.
+
+Los puentes perimetrales solo se pueden crear entre dos proyectos.
+
+
+Shared VPC
+Puedes conectar recursos de Google Cloud de varios proyectos a una red VPC común para que se conecten entre sí de manera segura y eficiente mediante las IP internas de esa red.
+
+Conecta proyectos dentro de la misma organización. Los proyectos puede estar en la misma carpeta o en carpetas distintas.
+
+Al usar una VPC compartida, debes asignar un proyecto como host y conectarle uno o más proyectos de servicio.
+
+El proyecto host es donde se crean una o más redes de VPC con sus correspondientes subredes. Es necesario habilitar este proyecto como proyecto host:
+gcloud compute shared-vpc enable <host-project-id>
+
+El proyecto de servicio es cualquier proyecto que se haya conectado a un proyecto host. De este modo, a este proyecto se le permite participar en la VPC compartida. Para asociar el proyecto de servicio al proyecto host:
+gcloud compute shared-vpc associated-projects add --host-project=<host-project-id> <service-project-id>
+
+Para poder crear la Shared VPC, es necesario disponer del rol roles/compute.xpnAdmin.
+
+Es útil para aislar permisos y acceso a los recursos.
+
+Para prevenir el borrado accidental de una VPC compartida, es necesario aplicar una política a nivel de organización para limitar los usuarios que puedan eliminar manualmente la retención que protege a los proyectos host de la VPC compartida. De este modo, se aplica a todos los proyectos de la organización y evita dolores de cabeza de tener que aplicarla a nivel de proyecto.
+Características en la VPC compartida
+Hay una serie de características a la hora de crear/usar VPC compartida. Son las siguientes:
+	•	Un proyecto no puede ser un proyecto host y de servicio a la vez. Por ende, un proyecto de servicio no puede ser un proyecto host para futuros proyectos de servicio.
+	•	Se pueden crear y utilizar múltiples proyectos host. Sin embargo, un proyecto de servicio solo puede estar vinculado a un proyecto host.
+	•	Se pueden crear redes, subredes, rangos de direcciones secundarias, reglas de firewall y otros recursos de red en el proyecto host. Luego, este proyecto puede compartir las subredes seleccionadas, incluidos los rangos secundarios, con los proyectos de servicio.
+
+Para evitar que el proyecto host se borre de manera accidental, se le coloca un bloqueo especial, llamado retención. Siempre que esta retención esté presente, se evita que el proyecto se borre de forma accidental. La retención se quita automáticamente del proyecto host cuando no se usa como VPC compartida.
+
+Un proyecto que no participa en una VPC compartida se le conoce como proyecto independiente.
+A su vez, existe la red de VPC independiente. Se trata de una red de VPC no compartida que existe en un proyecto independiente o en un proyecto de servicio.
+
+VPC Peering - Intercambio de tráfico entre redes de VPC
+Permite la conectividad de las direcciones IP internas entre dos redes VPC. Pueden estar en el mismo proyecto, en proyectos diferentes de la misma organización o en proyectos ubicados en otras organizaciones. El tráfico permanece dentro de la red de Google y no se desvía a la Internet pública.
+
+Para poder crear y borrar VPC Peering entre redes de VPC, es necesario disponer el rol roles/compute.networkAdmin.
+
+Para crear un VPC Peering mediante gcloud, debemos ejecutar el siguiente comando:
+gcloud compute networks peering create <peering-name> --network=<network-name> --peer-project*=<peer-project-id> --peer-network**=<peer-network-name>
+
+*Corresponde al ID de proyecto que contiene la red a la que deseas conectar.
+**Corresponde al nombre de la red con la que se desea intercambiar tráfico.
+
+Proporciona conectividad IPv4 e IPv6 interna de baja latencia entre pares de redes VPC.
+
+Funciona con Compute Engine, GKE y el entorno flexible de App Engine.
+
+VPC Peering no soporta la superposición (overlapping) entre subredes.
+Cloud CDN - Content Delivery Network
+También conocido como Red de Distribución de Contenidos.
+Usa la red perimetral global de Google para entregar contenido más cerca de los usuarios, lo que acelera los sitios web y aplicaciones.
+
+Funciona con el balanceo de cargas de HTTP(S) externo global o clásico para entregar el contenido a los usuarios. Este balanceador proporciona puertos y direcciones IP de frontend que reciben solicitudes y los backend que responden a ellas.
+
+El contenido de Cloud CDN se puede obtener por varios tipos de backends:
+	•	Grupo de instancias.
+	•	Grupos de extremos de red (NEG) zonales.
+	•	NEG sin servidores: uno o más servicios de App Engine, Cloud Run o Cloud Functions.
+	•	NEG de Internet para backends externos.
+	•	Buckets en Cloud Storage.
+
+Prácticas recomendadas para ayudar a optimizar la tasa de aciertos de caché (Caché hit ratio) en Cloud CDN:
+	•	Almacenar en caché el contenido estático mediante el uso del encabezado de control de caché.
+	•	No almacenar en caché el contenido específico del usuario.
+	•	Usar claves de caché personalizadas para mejorar la tasa de aciertos de caché para que Cloud CDN no fragmente la caché de forma innecesaria.
+	•	Permiten omitir o incluir cualquier combinación de protocolo, host, y string de consulta.
+
+En Cloud CDN, estos backends también se denominan servidores de origen.
+
+En Cloud CDN, podemos usar backends externos cuando el contenido esté alojado de forma local (on-premises) o en otra nube y se desea entregar a la infraestructura de almacenamiento. Pâra ello, deberemos usar NEG de Internet para backends externos. Estos solo son compatibles con balanceadores de carga de aplicaciones HTTP(S) externo.
+
+Para prevenir que Cloud CDN cachee el contenido de un bucket de Cloud Storage, es necesario establecer la opción set cache-control:private y desactivar signed URL.
+
+Tiene un TTL por defecto de 3600 segundos (1 hora).
+Invalidación de caché
+Cuando un objeto se almacena en caché, este permanece hasta su vencimiento o expulsión a fin de dejar lugar a contenido nuevo.
+
+Se recomienda quitar objetos en caché antes de su plazo de vencimiento normal. Para ello, se puede hacer que la caché ignore un objeto o un conjunto de objetos mediante la solicitud de invalidación de caché.
+
+Hay tres tipos de invalidación de caché:
+	•	Invalidar un solo archivo. Se realiza mediante el comando:
+gcloud compute url-maps invalidate-cdn-cache <lb-name> --path “/my-path/file.jpg”
+	•	Invalidar un directorio completo. Se realiza mediante el comando:
+gcloud compute url-maps invalidate-cdn-cache <lb-name> --path “/my-path/*”
+	•	Invalidar todo. Se realiza mediante el comando:
+gcloud compute url-maps invalidate-cdn-cache <lb-name> --path “/*”
+
+Ofrece compresión dinámica para los orígenes que no pueden comprimir sus respuestas. Es una buena práctica usar la comprensión en el origen para reducir costos de llenado de caché.
+
+En caso de que las respuestas que entrega Cloud CDN no están comprimidas, pero deberían estado, es necesario verificar que el software del servidor web esté configurado para comprimir respuestas. De forma predeterminada, algunas opciones de software del servidor web inhabilitan de forma automática esta compresión de las solicitudes que incluyen un encabezado (header) Via. Este encabezado indica que un proxy reenvió la solicitud, como es el caso del balanceador de cargas de aplicaciones externo. Cuando se habilita la compresión, es posible que se deba anular la configuración predeterminada del servidor web.
+
+En caso de servidores web nginx, se debe modificar el fichero nginx.conf y, dentro de la sección http, añadir lo siguiente:
+gzip_proxied any; #Habilita la compresión, incluyendo las solicitudes enviadas por un proxy como el balanceador de cargas de aplicaciones externo.
+
+gzip_vary on; #Agrega un encabezado Vary: Accept-Encoding a las respuestas.
+
+
+
+Traffic Director
+Es un plano de control administrado para redes de aplicaciones. Te permite entregar servicios globales y con alta disponibilidad con capacidades avanzadas de red de aplicaciones, como la administración del tráfico y la observabilidad.
+
+Te ayuda a resolver estos tipos de desafíos en una implementación moderna basada en servicios.
+
+Admite la malla de servicios y muchos otros patrones de implementación que se ajustan a tus necesidades. Por ejemplo: ayuda en la ejecución de micro servicios en una malla de servicios global.
+
+Cloud Armor
+Es un servicio que ayuda a proteger tu infraestructura y aplicaciones de los ataques de denegación de servicio distribuidos (DDoS) de capa 3 o capa 4, ataques volumétricos de capa 7 y otros ataques dirigidos a aplicaciones. Aprovecha la red global y la infraestructura distribuida de Google para detectar y absorber ataques, y filtrar tráfico mediante políticas de seguridad configurables por el usuario de la red de Google.
+Cloud Armor Managed Protection Plus
+Suscripción de servicio de protección de aplicaciones administradas que combina Google Clodu Armor WAF y DDoS Protection con servicios y capacidades adicionales.
+
+Las políticas de Cloud Armor pueden ser creadas basandose en:
+	•	La expresión coincide con las solicitudes desde una dirección IP.
+	•	La expresión coincide con las solicitudes que tienen una cookie con un valor específico.
+	•	La expresión coincide con las solicitudes desde alguna región concreta.
+	•	La expresión coincide con las solicitudes con una ruta de acceso si el URI coincide con una expresión regular.
+	•	La expresión coincide con las solicitudes si el valor decodificado en Base64 del encabezado de user-id contiene un valor específico.
+	•	La expresión usa un conjunto de expresiones pre configurada para establecer coincidencias con ataques de SQLi (SQL injection).
+
+Cloud NAT
+Servicio de traducción de direcciones de red administrado, distribuido y definido por software.
+Permite que ciertos recursos sin direcciones IP externas creen conexiones salientes a Internet. 
+
+Proporciona conectividad saliente para los siguientes recursos:
+	•	Instancias de GCE sin direcciones IP externas: para actualizaciones, parches, gestión de la configuración, entre otras.
+	•	Clústeres privados de GKE.
+	•	Instancias de Cloud Run mediante el acceso a VPC sin servidores.
+	•	Instancias de Cloud Functions a través del acceso a VPC sin servidores.
+	•	Instancias de entorno estándar de App Engine a través del acceso a VPC sin servidores.
+
+Ofrece una serie de ventajas con otro tipo de NAT:
+
+
+Si analizamos este diagrama, podemos ver que está libre de cuellos de botella (chokepoints) y es altamente confiable, eficaz y escalable.
+
+Cloud NAT soporta los protocolos TCP, UDP e ICMP.
+
+También, permite escalar basándonos en el tamaño de la red sin tener que añadir o administrar otra puerta de enlace NAT (NAT gateway).
+
+La asignación de la IP para NAT (NAT IP allocation) tiene dos modos:
+	•	Manual: para permitir direcciones NAT en el lado receptor.
+	•	Automático: permite que las direcciones IP NAT se asignen y escalen automáticamente según la cantidad de instancias.
+
+Cuando se configura una perta de enlace NAT pública con asignación manual de direcciones IP de NAT, se puede elegir que sucede cuando se necesita reducir la cantidad de direcciones IP de NAT:
+	•	Si se quita la dirección IP de NAT asignada de forma manual, las conexiones NAT establecidas se interrumpen de inmediato.
+	•	Se puede elegir desviar (drain) de forma manual una dirección IP de NAT asignada. Más información, revisar aquí.
+
+Como se ha mencionado antes, Cloud NAT permite a instancias privadas acceder a servidores de actualizaciones en Internet. Esto se conoce como NAT saliente (outbound NAT). No obstante, Cloud NAT no implementa NAT entrante (inbound NAT). En otras palabras, los hosts ubicados fuera de la red de VPC no pueden acceder directamente a las instancias privadas que hay detrás de Cloud NAT, con lo que nuestra red permanece aislada y segura.
+Beneficios de Cloud NAT:
+	•	Reduce la necesidad de disponer de IP públicas para cada una de las instancias de VM. Se incluyen los grupos de instancias administrados (MIG), incluyendo aquellos que tienen habilitado el autoescalado.
+	•	Automáticamente, escala el número de direcciones IP NAT que usa.
+	•	No depende de un único dispositivo de perta de enlace físico.
+
+Se configura la puerta de enlace NAT en un Cloud Router, que es quien proporciona el plano de control (control plane) para NAT. Este Cloud Router contiene los parámetros de configuración del NAT.
+
+¿Cómo funciona Cloud NAT con Private Google Access?
+	•	Nunca realiza NAT para el tráfico que es enviado a las direcciones IP externas seleccionadas para las API de Google y servicios. Google Cloud enruta este tráfico internamente.
+	•	Cuando se configura una puerta de enlace de Cloud NAT para aplicar a un rango de subredes, Google Cloud habilita automáticamente Private Google Access para ese rango.
+	•	Si una puerta de enlace proporciona NAT para un rango de subred, Private Google Access no puede ser deshabilitado manualmente.
+Cloud NAT Logs
+Son otra pieza de las características de telemetría de red en Google Cloud.
+
+Los registros de Cloud NAT pueden ser habilitador cuando se crea una nueva puerta de enlace de Cloud NAT (Cloud NAT gateway) o editando la configuración de una ya existente.
+
+Los registros de Cloud NAT se habilitando cuando:
+	•	se crea una conexión de red usando NAT.
+	•	Un paquete se pierde (drop) debido a un puerto no disponible.
+	•	Permite registrar conexiones y/o errores de NAT.
+	•	Los registros contienen solamente tráfico TCP y UDP.
+	•	el umbral de la tasa de registros (log rate threshold) alcanzará un máximo de 50-100 entradas por segundo, por vCPU.
+
+Para ver los registros recogidos en Logs Explorer, se debe filtrar por el recurso Cloud NAT Gateway y, opcionalmente, restringir a una región o gateway concreto.
+
+Solo hay dos tipos de registros en Cloud NAT que se envían a Cloud Logging. Estos son:
+	•	Translation logs.
+	•	Error logs.
+
+
+
+Network Connectivity Center
+Ofrece la capacidad única de conectar fácilmente tus sistemas on-premise, de Google Cloud y de otras redes empresariales en la nube, así como la posibilidad de gestionarlos rápidamente a través de una plataform lógica, centralizada y sencilla en Google Cloud.
+
+Producto de conectividad de red que emplea una arquitectura de concentrador y radio (Hub&Spoke) para administrar la conectividad híbrida. Cada recurso de conectividad se representa como un radio (spoke). Cada radio se adjunta a un recurso de administración central conocido como concentrador (hub). Con esta arquitectura, puedes realizar transferencias de datos entre sitios.
+
+Network Connectivity Center admite dos tipos de radios (spoke):
+	•	Radios de VPC.
+	•	Radios híbridos con los siguientes componentes:
+	•	Túneles VPN HA.
+	•	Adjuntos de VLAN de Cloud Interconnect (VLAN attachments).
+	•	Radios del dispositivo de router.
+
+Solo admite uno de estos dos tipos de radios, pero no ambos.
+
+Las rutas instaladas por un concentrador de Network Connectivity Center se tratan como rutas dinámicas.
+
+Incluye el dispositivo router. Esta función permite instalar un dispositivo virtual de red de terceros en GCP (instancia de Compute Engine) y usarlo para intercambiar rutas en Cloud Router.
+
+Con estas funciones, puedes realizar:
+	•	Conectar varias redes de VPC entre sí. Estas redes pueden estar ubicadas en proyectos de la misma organización de Google Cloud o de diferentes organizaciones.
+	•	Conectar una red externa a una red de VPC de Google Cloud mediante las VMs del dispositivo de router. Este enfoque se conoce como conectividad de sitio a nube (site-to-cloud connectivity).
+	•	Usar las VMs del dispositivo de router para administrar la conectividad entre redes de VPC.
+	•	Usar una red de VPC de Google Cloud como red de área extensa (WAN) para conectar redes que están fuera de Google Cloud. La conectividad entre sitios externos se puede establecer mediante túneles de Cloud VPN, adjuntos de VLAN de Cloud Interconnect o VMs de dispositivos de router. A este enfoque se le conoce como transferencia de datos de sitio a sitio (site-to-site data transfer).
+
+Para administrar la comunicación entre sitios on-premise a Google Cloud, no es necesario configurar ninguna opción. Cuando se crea un spoke, la conectividad site-to-cloud se habilita automáticamente.
+
+Se puede vincular sin problemas con Network Intelligence Center para ofrecer una visibilidad total, de forma que se pueda monitorizar, visualizar y probar la conectividad de las arquitecturas de Hub&Spoke desplegadas en Google Cloud, on-premises y en otras nubes.
+
+VPC Compartidas con Network Connectivity Center
+Cuando se usa este tipo de arquitectura de redes, se debe crear el concentrador (hub) en el proyecto host.
+
+Como buena práctica, se recomienda asignar el rol networkconnectivity.googleapis.com/spokeAdmin a los administradores de proyectos de servicio.
+
+Roles y funciones
+Algunos de los roles predefinidos para administrar el acceso a Network Connectivity Center:
+Rol
+Descripción
+Hub & Spoke Admin 
+(roles/networkconnectivity.hubAdmin)
+Permite control total a los recursos de concentrador y radio.
+Hub & Spoke Viewer 
+(roles/networkconnectivity.hubViewer)
+Permite acceso de solo lectura para los recursos de concentrador y radio.
+Spoke Admin 
+(roles/networkconnectivity.spokeAdmin)
+Permite control totala los recursos de radio y acceso de solo lectura a los recursos de concentrador.
+Estos roles se pueden asignar a nivel de proyecto.
+
+Para más información, revisar la documentación.
+
+Advertencias sobre Network Connectivity Center
+Network Connectivity Center no soporta:
+	•	Direccionamiento IPv6.
+	•	Comunidades de BGP (BGP communities).
+	•	Legacy VPC Networks. Corresponde a redes antiguas que no soportan las últimas características de Google Cloud.
+	•	Túneles VPN clásicos.
+	•	La transferencia de datos de sitio a sitio (Site-to-site data transfer) solo está disponible en las regiones soportadas.
+Network Intelligence Center
+Permite a los equipos prevenir interrupciones de red y problemas de rendimiento antes de que ocurran. Proporciona una sola consola para administrar la visibilidad, auditar, supervisar y la resolución de problemas de la red de GCP.
+
+Contiene 6 funciones:
+	•	Network topology - topología de red: muestra una vista de tu red en Google Cloud como un gráfico. Se puede usar este gráfico para explorar las configuraciones existentes y resolver rápidamente incidencias de red. Se pueden seleccionar entidades de red (network entities), filtrar, ver líneas de comunicación con información del ancho de banda, expandir y contraer jerarquías y seleccionar límites de tiempo*.
+	•	Connectivity Test - Pruebas de conectividad: para diagnosticar problemas de conectividad dentro de Google Cloud o entre Google Cloud a hacia una dirección IP externa (on-premises u otro proveedor cloud). Ayuda a aislar si la incidencia es en Google Cloud o no*. 
+	•	Firewall Insights - recomendaciones de firewall**: permite entender mejor y optimizar de manera segura las configuraciones de firewall. Proporciona informes que contienen información sobre el uso de firewall y el impacto de varias reglas de firewall en la red de VPC***. Produce métricas y perspectivas que dejan tomar las mejores decisiones sobre reglas de firewall. Proporciona datos sobre como se usan las reglas de firewall, expone configuraciones erróneas e identifica reglas que podrían ser más estrictas. Con Firewall Insights puedes llevar a cabo las siguientes tareas:
+	•	Identificar configuraciones erróneas de reglas de firewall.
+	•	Identificar ataques de seguridad.
+	•	Optimizar las reglas de firewall y reforzar los límite de seguridad.
+	•	Performance dashboard - panel de rendimiento: puede mostrar métricas de rendimiento en tiempo real (latencia y paquetes perdidos) entre zonas donde hay VM, permitiendo solucionar problemas rápidamente dónde se produce la pérdida de paquetes y, de hecho, si se trata de un problema de red. Para obtener estos datos, se ejecutan workers en los hosts físicos que hospedan las VM. Estos workers insertan y reciben paquetes de sonda que se ejecutan en la misma red que el tráfico, revelando incidencias en esa red. Tampoco consumen recursos de la VM y el tráfico no es visible por las VMs.
+	•	Network Analyzer - Analizador de red: 
+	•	Monitoriza automáticamente las configuraciones en la red de VPC y detecta configuraciones erróneas y configuraciones subóptimas.
+	•	Proporciona perspectivas en las topologías de red, reglas de firewall, rutas, dependencias de configuración y conectividad a servicios o aplicaciones.
+	•	Identificar fallos de red, proporciona información de la causa principal y sugiere posibles resoluciones.
+	•	Se ejecuta continuamente y lanza análisis relevantes basados en actualizaciones en la configuración en tiempo real de la red. Cuando sea posible, proporciona recomendaciones sobre como solucionar la incidencia.
+
+*Network Topology no muestra el tráfico hacia o desde algunos de los servicios administrados por Google, como Memcache de App Engine, Filestore, Memorystore, Cloud SQL y las soluciones de socios y mercados.
+
+*Esta herramienta la usan los equipos de soporte de Google Cloud para resolver incidencias en los clientes.
+
+Por ejemplo, podemos realizar un Connectivity Test si, eventualmente, experimentamos problemas para iniciar sesión en instancias de Compute Engine con sistema operativo Linux.
+
+**Si no se encuentran resultados en Firewall Insights, es posible que las causas sean:
+	•	Se ha olvidado habilitar el registro en las reglas de firewall. Es necesario que el registro esté habilitado.
+	•	Se ha olvidado habilitar la opción “Overly permissive rule insights”. Esta opción viene deshabilitado por defecto.
+	•	Si se está revisado tráfico ICMP, no se encontrarán registros debido a que estos no se incluyen en los análisis.
+
+
+***Para ver detalles es necesario habilitar el registro (logs) de las reglas de firewall. Si no queremos incurrir en costes de almacenamiento, podemos deshabilitar los campos de metadatos expandiendo los detalles de los registros.
+
+Overly permissive role insights - Perspectivas de roles demasiado permisivos
+Estas perspectivas detectan allow rules no utilizadas, allow rules que tienen atributos no utilizados y allow rules cuyos atributos podrían definirse demasiado amplios.
+Network Service Tier
+Permiten seleccionar diferentes redes de calidad (niveles) para el tráfico saliente a Internet.
+
+Permite optimizar el rendimiento de la red en la nube eligiendo el nivel Premium o el nivel Standard (nuevo).
+
+El nivel Premium entrega el tráfico a través de la red global de Google. Esta red está bien aprovisionada (well-provisioned), de baja latencia (low-latency) y altamente confiable (highly reliable). Esta red consta de una extensa red de fibra privada global con más de 100 PoP en todo el mundo.
+
+
+El nivel estándar es nuevo, ofreciendo un coste inferior (lower-cost). La calidad de la red de este nivel es comparable a la calidad de otros proveedores de cloud públicos y servicios regionales de red, tale como el balanceador de cargas regional con una VIP (Volatile IP) por región, pero más baja que la calidad del nivel premium.
+
+
+¿Qué diferencia hay entre estos dos niveles?
+Nivel Premium
+Nivel Standard
+Entrega el tráfico en la red global de Google, proporcionando un enrutamiento de alto rendimiento.
+Precio más bajo y rendimiento que el nivel Premium.
+Único en Google Cloud
+Comparado al rendimiento que ofrecen otros proveedores cloud.
+Ofrece un SLA global
+No ofrece un SLA global.
+Balanceador de cargas global, Cloud CDN
+Balanceador de cargas limitado a regional.
+El rendimiento es su principal consideración.
+El coste es tu principal consideración.
+Tráfico entre Internet y la aplicación en Google Cloud se mueve dentro de la red de Google para llegar a los usuarios finales a través del PoP más cercano.
+Tráfico entre Google Cloud y los usuarios finales es entregado a través de las redes del ISP en vez de la red de Google.
+Precios basados tanto en el origen como en el destino del tráfico.
+El tráfico es basado en el origen (source-based) debido a que no viaja mucho por la red de Google.
+
+Árbol de decisión acerca de Network Service Tiers:
+
+
+El nivel de red Premium es el nivel por defecto a nivel de proyecto. Se puede cambiar dirigiéndose a la página de Network Service Tier de la consola de Google Cloud:
+
+
+Service Directory - Directorio de servicios
+Es un lugar único para publicar, descubrir y conectarse a servicios de manera consistente y confiable, independientemente de su entorno. Admite servicios en entornos de GCP, multinube y locales y puede escalar hasta miles de servicios y terminales para un solo proyecto.
+
+Monitoreo de red y resolución de errores - Network monitoring and troubleshooting
+Mediante la herramienta de monitoreo de Google Cloud, podemos crear métricas y alertas para que se notifique en caso de fallo.
+
+Según el programa de investigación de recursos y evaluación de DevOps (DORA - DevOps Resource and Assessment) define el monitoreo como “el proceso de recolectar, analizar y usar información para el seguimiento de aplicaciones e infraestructura para guiar las decisiones de negocio. El monitoreo es una capacidad clave porque da una perspectiva dentro de los sistemas y el trabajo”.
+Networking en GKE
+Clúster nativo de la VPC o clúster basado en rutas
+Se distinguen en la forma en la que enrutan el tráfico de un pod a otro. Si el clúster usa IP de alias, se denomina nativo de la VPC. En cambio, si el clúster usa rutas de Google Cloud se le denomina basado en rutas (route-based).
+
+En los clústeres basados en rutas, a cada nodo se le asigna un rango de direcciones IP /24 para los pods. Además, el clúster debe tener un solo rango para pods y servicios.
+
+Para verificar que el clúster usa las rutas, si se listan las rutas disponibles en GCP, nos tendríamos que fijar en el apartado “next hop” aparece el nombre de unos de los nodos del clúster.
+
+En un clúster nativo de la VPC, hay una configuración más manipulable: ofrece flexibilidad en la configuración de pod por nodos, usa rangos de IP de alías para los recursos de Kubernetes y precisa de un rango para los pods y otro para los servicios.
+Rangos de IP que tienen acceso al plano de control (control plane)
+Estos aplica a dos casos diferentes:
+Crear un clúster en el que se genera una subred automáticamente
+
+De este modo, GKE generará de forma automática:
+	•	Una subred para los nodos del clúster que, además, tendrá habilitado el acceso privado a Google. 
+	•	También GKE, creará automáticamente dos rangos secundarios en la subred: uno para los pods y otro para los servicios. 
+	•	También, será necesario especificar un rango de direcciones IP internas para el plano de control (opcional para Autopilot). Esta configuración es permanente y debe ser única dentro de la VPC.
+
+El comando para crear este tipo de clúster:
+gcloud container clusters create private-cluster-1 --create-subnetwork name=my-subnet-1 --enable-master-authorized-networks --enable-ip-alias --enable-private-nodes --master-ipv4-cidr 172.16.0.0/28
+
+Con la opción --enable-master-authorized-networks le indicamos que el acceso al extremo público está restringido a los rangos que se autoricen. Para autorizar un rango para que pueda acceder al extremo público, hay que ejecutar el siguiente comando:
+gcloud container clusters update private-cluster-1 --enable-master-authorized-networks --master-authorized-networks 203.0.113.0/29
+
+De este modo, solamente tendrán acceso al plano de control:
+	•	El rango principal de la nueva subred que se ha creado.
+	•	El rango secundario que se usa para los pods.
+	•	Los rangos autorizados.
+
+Crear un clúster en el que se usa una subred personalizada
+GKE y Cloud Armor
+Si se desea configurar una política de Cloud Armor para proteger una aplicación que se ha desplegado en GKE, a la hora de seleccionar el target debemos especificar que se trata de un Ingress de GKE.
+
+Una vez creada la política de Cloud Armor, para que se aplique en GKE, deberemos crear un objeto BackendConfig donde en el apartado spec se especificará lo siguiente:
+
+spec:
+  securityPolicy:
+    name: "cloud-armor-policy-name"
+Configurar los pods máximos por nodo de GKE (estándar)
+Este valor determina el tamaño de los rangos de direcciones IP que se asignan a los nodos en GKE. A los pods que se ejecutan en un nodo se les asignan direcciones IP del rango CIDR del nodo.
+
+GKE usa esta cantidad para determinar si hay capacidad suficiente para programar un pod. Para esta capacidad, solo se tienen en cuenta los pods que se han asignado a un nodo y aún no se han finalizado.
+
+Hay una serie de restricciones a tener en cuenta:
+	•	Solo se pueden configurar los pods máximos pro nodo en clústeres nativos de VPC.
+	•	La creación de nodos está limitada pro el número de direcciones disponibles en el rango de direcciones del pod.
+	•	Tener en cuenta los pods de la carga de trabajo y los del sistema cuando se reduzca la cantidad máxima de pods por nodo.
+
+Se pueden configurar los pods máximos por nodo durante la creación de un clúster o un grupo de nodos. No se puede cambiar esta configuración tras la creación del clúster o del grupo de nodos.
+
+En caso de quedarse sin direcciones IP de pods, se pueden crear rangos de direcciones IP de pods adicionales mediante el CIDR de varios pods no contiguos.
+
+Si se crea un nuevo clúster mediante gcloud nos debemos fijar en la opción --default-max-pods-per-node. Este valor se puede configurar hasta un máximo de 256. Si se omite la opción, el valor predeterminado es de 110.
+
+https://cloud.google.com/kubernetes-engine/docs/how-to/flexible-pod-cidr?hl=es-419#cidr_ranges_for_clusters 
+Resolución de errores en GKE
+Si durante el proceso de creación de un clúster VPC-native, el clúster se queda atascado en el estado de aprovisionamiento durante un largo período de tiempo, sucede porque no hay direcciones IP suficientes en el rango de direcciones para los pods.
+
+Si debido a una brecha de seguridad (security breach), se quiere aplicar restricciones, por ejemplo, limitar la comunicación entre pods, será necesario configurar una política de red en el clúster de GKE.
+Anexo
+Redes heredadas - Legacy Network
+Como buena práctica, no se recomiendan las redes heredadas y ya no se pueden crear. Esto se debe a que muchas de las nuevas funciones de Google Cloud ya no son compatibles con ellas. En su lugar, se recomienda usar redes de VPC.
+Diferencias entre redes heredadas y redes de VPC
+Redes heredadas
+Redes de VPC
+Ya no se pueden crear y solo tenían un rango de direcciones IP globales que no se podían dividir en subredes.
+Se pueden crear y dividir en subredes.
+No se pueden crear subredes regionales.
+En cada región de Google Cloud puede tener cero o más subredes.
+Ciertas funciones de herramientas de red de Google Cloud no están disponibles
+Dispone de las herramientas de red de Google Cloud.
+
+IP forwarding - Reenvío de IP
+De forma predeterminada, el reenvío de IP está deshabilitado. Esta opción se configura a nivel de instancia. Es posible habilitarlo después de la creación de la instancia editando sus propiedades.
+
+Cloud Audit Logs
+Está diseñado para proporcionar visibilidad sobre quién hizo qué, cuando y donde para toda la actividad de los usuarios en GCP. Se puede integrar en herramientas populares de SIEM.
+Cloud Logging - Categorías de registros
+Las categorías de registro están diseñadas par ayudar a describir la información de registro disponible. Hay las siguientes categorías/tipos de registros:
+	•	Platform Logs - Registros de plataforma: son los registros que escriben los servicios de Google Cloud.
+	•	Component Logs - Registros de componentes: similares a los registros de plataforma, pero los generan componentes de software proporcionados por Google que se ejecutan en los sistemas. 
+	•	Security Logs - Registros de seguridad: ayudan a responder las preguntas “¿Quién hizo qué, dónd ey cuándo?”. Incluye:
+	•	Cloud Audit Logs.
+	•	Access Transparency.
+	•	User-written Logs - Registros escritos por usuarios: los escriben las aplicaciones y servicios personalizados. Incluye:
+	•	Ops Agent o Agent Log.
+	•	Cloud Logging API.
+	•	Cloud Logging y librerías de cliente.
+	•	Multicloud logs & Hybrid-cloud logs - Registros de múltiples nubes y registros de nubes híbridas: hacen referencia a los registros de otros proveedores de servicios en la nube.
+Health Checks - Verificaciones de estado
+Para que funcionen correctamente, se debe crear una regla de firewall de entrada (allow), de modo que el tráfico de los sistemas de sondeo de Google Cloud puedan conectarse a los  backends.
+
+Los rangos de origen de los sistemas de sondeo son los siguientes:
+
+	•	35.191.0.0/16
+	•	130.211.0.0/22
+	•	209.85.152.0/22
+	•	209.85.204.0/22
+Crear una URL firmada para un bucket
+Para poder crear una URL firmada para un bucket, debemos seguir los siguientes pasos:
+	•	Crear clave de solicitud firmada (create signed request key). El bucket necesita habilita el acceso a Cloud CDN.
+	•	Añadir la clave creada en el punto anterior en el bucket.
+	•	Dar permisos a la cuenta de servicio de Cloud CDN*. El rol a asignar a esta cuenta de servicio es objectViewer.
+	•	Generar la URL firmada. Para ello, se debe hacer uso de gcloud, debido a que esta opción no está disponible en la consola de Google Cloud. El comando a usar es gcloud compute sign-url.
+
+*La cuenta de servicio de Cloud CDN no aparece en la lista de cuentas de servicio del proyecto. Esto se debe a que la cuenta de servicio es propiedad de Cloud CDN, no del proyecto.
+
+Referencia: https://cloud.google.com/cdn/docs/using-signed-urls 
+PerKit Benchmarker
+Herramienta open-source creada por Google que hace que las tareas de rendimiento de red y de pruebas sean más fáciles y rápidas de realizar.
+
+Para más información, revisar la documentación de PerfKit Benchmarker.
+
+Documentación acerca de las mejores prácticas en el diseño de redes VPC.
+Señales sobre observabilidad - Golden Signals
+Consta de 4 señales llamadas Four Golden Signals que miden el rendimiento y la fiabilidad de los sistemas. Estas señales son:
+
+Latencia - latency: mide cuanto toma una parte particular del sistema en devolver un resultado. La latencia es importante porque afecta directamente a la experiencia del usuario. Por ejemplo, un cambio en la latencia puede indicar que están saliendo problemas. También puede ser usado para medir las mejoras de los sistemas.
+
+¿Cómo se mide la latencia? Incluye una página de carga de latencia, número de solicitudes en espera de un hilo, duración de la consulta (query duration), tiempo hasta la primera respuesta y tiempo hasta completar la devolución de datos.
+
+Tráfico - traffic: mide cuantas peticiones alcanzan el sistema. La tendencia histórica se usa para la planificación de capacidad. Es una medida clave cuando se calcula el gasto en infraestructura.
+
+¿Cómo se mide el tráfico? Incluye métricas como el número de peticiones HTTP por segundo, el número de peticiones para contenido estático versus contenido dinámico, el número de I/Os de red, el número de sesiones concurrentes, número de transacciones por segundo, número de reintentos por segundo, número de peticiones activas, número de IOPS escritos/leídos y el número de conexiones activas.
+
+Saturación - saturation: indicador de la demanda actual de los sistemas. En otras palabras, como de lleno está el servicio. Se centra en los recursos más limitados.
+
+¿Cómo se mide la saturación? Midiendo el porcentaje de utilización de memoria, porcentaje de utilización del grupo de subprocesos, porcentaje de utilización de la caché, porcentaje de utilización del disco, porcentaje de la utilización de la CPU, cuota de disco, cuota de memoria, número de conexiones disponibles y el número de usuario en el sistema.
+
+Errores - errors: son eventos que miden fallos del sistema u otras incidencias. Los errores son fallos en el programa de computación o sistema que causan un resultado incorrecto o inesperado o un comportamiento de manera no deseado. Pueden indicar incidencias en la configuración o capacidad o violaciones de objetivos de nivel de servicio.
+
+¿Cómo se miden los errores? Incluyen respuestas incorrectas o contenido incorrecto, códigos de error HTTP 400/500, número de peticiones fallidas, número de excepciones, número de seguimientos de pilas, servidores donde fallan las comprobaciones de estado o conexiones caídas.
+Vocabulario
+MTU - Maximum Transmission Unit (Unidad Máxima de Transmisión):
+TFTP - Trivial File Transfer Protocol: protocolo de transferencia muy simple, semejante a una versión básica de FTP. Se utiliza para transferir pequeños archivos en una red. Utiliza el protocolo UDP en el puerto 69. En Google Cloud se utiliza por detrás de un balanceador de cargas de red (network load balancer).
+WAN - Wide Area Network:
+SD-WAN - Software-Defined Wide Area Network:
+BGP - Border Gateway Protocol:
+TLS - Transport Layer Security
+PoP - Point of Presence
+Deployment Manager: servicio de GCP para automatizar, mediante código, el despliegue de infraestructura. Las plantillas de GCP están soportadas para hacerse con Jija2 y Python.

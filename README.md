@@ -71,6 +71,17 @@ src/
 
 ---
 
+## Guías visuales de certificación
+
+El sitio incluye dos guías visuales autocontenidas (Google Cloud **Professional Cloud Architect** y **Professional Cloud Network Engineer**), disponibles en 6 idiomas (es/ca/en/de/zh/ja) en `public/guias/<guia>/<idioma>/`.
+
+- **Landing**: `/guias/` (más `/ca/guias/` y `/en/guias/`), con enlace «Leer online» y «Descargar (HTML)» por guía e idioma. Cada página HTML es autocontenida (CSS + JS inline, sin CDN): sirve para leerla online y para descargarla y usarla sin conexión.
+- **Regenerar** (tras editar `guia_visual_pca*/sections/`, `assets/` o `i18n/<lang>.json`): `npm run guides` (`scripts/build-guides.mjs`). Aplica todas las traducciones en build — cada idioma es una página estática distinta, sin JSON de traducciones inline.
+- **Temas**: las guías comparten la clave `theme` de `localStorage` con la web; el tema elegido en la web se mantiene dentro de la guía y viceversa.
+- El build original (`build.py` de cada carpeta `guia_visual_*`) sigue funcionando para el HTML multiidioma monolítico con selector de idioma cliente; el script de Node es la variante que genera las páginas por idioma para la web.
+
+---
+
 ## Blog
 
 El blog vive en `/blog` (castellano), `/ca/blog` y `/en/blog`, con feed RSS en `/rss.xml`, `/ca/rss.xml` y `/en/rss.xml`.

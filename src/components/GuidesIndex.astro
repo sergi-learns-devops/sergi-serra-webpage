@@ -1,0 +1,248 @@
+---
+/**
+ * Landing content for the Google Cloud visual guides, shared by
+ * /guias/ (es), /ca/guias/ and /en/guias/.
+ *
+ * Each guide lives at /guias/<guide>/<lang>/ (es, ca, en, de, zh, ja) as a
+ * self-contained page built by scripts/build-guides.mjs; it can be read
+ * online or downloaded with the `download` link (offline HTML).
+ */
+import { type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  t: any;
+}
+
+const { lang, t } = Astro.props;
+
+const guides = [
+  {
+    id: "pca",
+    title: t.guides.pcaTitle,
+    desc: t.guides.pcaDesc,
+    chapters: 16,
+    icon: "🏗️",
+  },
+  {
+    id: "pne",
+    title: t.guides.pneTitle,
+    desc: t.guides.pneDesc,
+    chapters: 11,
+    icon: "🌐",
+  },
+];
+
+const langNames: Record<string, string> = {
+  es: "Español",
+  ca: "Català",
+  en: "English",
+  de: "Deutsch",
+  zh: "中文",
+  ja: "日本語",
+};
+const allLangs = Object.keys(langNames);
+---
+
+<section class="guides-index">
+  <div class="container">
+    <h1>{t.guides.title}</h1>
+    <p class="guides-index__intro">{t.guides.intro}</p>
+    <div class="guides-index__grid">
+      {
+        guides.map((g) => (
+          <article class="guide-card">
+            <div class="guide-card__head">
+              <span class="guide-card__icon" aria-hidden="true">
+                {g.icon}
+              </span>
+              <h2>{g.title}</h2>
+            </div>
+            <p class="guide-card__desc">{g.desc}</p>
+            <p class="guide-card__meta">
+              {t.guides.chapters.replace("{n}", String(g.chapters))} · {t.guides.languages.replace("{n}", String(allLangs.length))}
+            </p>
+            <div class="guide-card__actions">
+              <a class="guide-card__read" href={`/guias/${g.id}/${lang}/`}>{t.guides.read}</a>
+              <details class="guide-card__downloads">
+                <summary>{t.guides.download}</summary>
+                <div class="guide-card__dl-list">
+                  <a href={`/guias/${g.id}/${lang}/`} download>HTML</a>
+                  <a href={`/guias/${g.id}/${lang}/guia.md`} download type="text/markdown">Markdown</a>
+                  <a href={`/guias/${g.id}/${lang}/guia.pdf`} download type="application/pdf">PDF</a>
+                </div>
+              </details>
+            </div>
+            <details class="guide-card__langs">
+              <summary>{t.guides.otherLanguages}</summary>
+              <ul>
+                {allLangs.map((l) => (
+                  <li>
+                    <a href={`/guias/${g.id}/${l}/`} hreflang={l} lang={l}>
+                      {langNames[l]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </article>
+        ))
+      }
+    </div>
+    <p class="guides-index__note">{t.guides.note}</p>
+  </div>
+</section>
+
+<style>
+  .guides-index {
+    padding: var(--space-xl) 0 var(--space-2xl);
+  }
+
+  .guides-index h1 {
+    margin-bottom: var(--space-xs);
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    letter-spacing: -0.02em;
+  }
+
+  .guides-index__intro {
+    max-width: var(--max-width-prose);
+    margin-bottom: var(--space-xl);
+    color: var(--color-text-muted);
+  }
+
+  .guides-index__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: var(--space-lg);
+  }
+
+  .guide-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+
+  .guide-card__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .guide-card__icon {
+    font-size: 1.75rem;
+  }
+
+  .guide-card__head h2 {
+    font-size: 1.2rem;
+  }
+
+  .guide-card__desc {
+    color: var(--color-text-muted);
+  }
+
+  .guide-card__meta {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .guide-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+  }
+
+  .guide-card__actions a {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    font-weight: 600;
+  }
+
+  .guide-card__read {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .guide-card__read:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
+
+  .guide-card__download,
+  .guide-card__downloads {
+    background: transparent;
+    color: var(--color-text);
+  }
+
+  .guide-card__downloads summary {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .guide-card__downloads summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .guide-card__downloads[open] summary,
+  .guide-card__downloads summary:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .guide-card__dl-list {
+    display: flex;
+    gap: var(--space-xs);
+    margin-top: var(--space-xs);
+  }
+
+  .guide-card__dl-list a {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .guide-card__dl-list a:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .guide-card__langs summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+  .guide-card__langs ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .guide-card__langs a {
+    font-size: 0.85rem;
+  }
+
+  .guides-index__note {
+    margin-top: var(--space-xl);
+    max-width: var(--max-width-prose);
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+</style>

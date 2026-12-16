@@ -1,0 +1,545 @@
+<section class="chapter" id="cap-09" data-title="Análisis de datos" data-icon="📊">
+  <div class="chapter-head"><div class="chapter-num">09</div>
+    <div><h2>Análisis de datos</h2><p class="lead">Pub/Sub, Cloud Tasks, Dataproc, Dataflow, Dataprep, Datalab y Composer: cómo se mueve, transforma y orquesta el dato. En el examen, casi siempre toca elegir la herramienta correcta.</p></div></div>
+
+  <h3>Pipeline de datos: streaming y batch</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Pipeline: fuentes, Pub/Sub, Dataflow y Dataproc, destinos BigQuery, Bigtable y Cloud Storage; Composer orquesta todo">
+      <defs><marker id="ah09a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box t fill-t" x="250" y="8" width="400" height="36" rx="8"/>
+      <text x="450" y="31" text-anchor="middle">Cloud Composer (Airflow): orquesta todo el flujo</text>
+      <rect class="box fill-b" x="10" y="80" width="130" height="50" rx="8"/><text x="75" y="102" text-anchor="middle">Apps / IoT</text><text class="sm" x="75" y="118" text-anchor="middle">eventos en tiempo real</text>
+      <rect class="box fill-b" x="10" y="190" width="130" height="50" rx="8"/><text x="75" y="212" text-anchor="middle">Ficheros</text><text class="sm" x="75" y="228" text-anchor="middle">Cloud Storage (batch)</text>
+      <rect class="box y fill-y" x="200" y="80" width="130" height="50" rx="8"/><text x="265" y="102" text-anchor="middle">Pub/Sub</text><text class="sm" x="265" y="118" text-anchor="middle">global · ~100 ms</text>
+      <rect class="box g fill-g" x="400" y="80" width="150" height="50" rx="8"/><text x="475" y="102" text-anchor="middle">Dataflow</text><text class="sm" x="475" y="118" text-anchor="middle">Apache Beam · stream+batch</text>
+      <rect class="box p fill-p" x="400" y="190" width="150" height="50" rx="8"/><text x="475" y="212" text-anchor="middle">Dataproc</text><text class="sm" x="475" y="228" text-anchor="middle">Spark / Hadoop</text>
+      <rect class="box r fill-r" x="740" y="60" width="140" height="44" rx="8"/><text x="810" y="87" text-anchor="middle">BigQuery</text>
+      <rect class="box r fill-r" x="740" y="120" width="140" height="44" rx="8"/><text x="810" y="147" text-anchor="middle">Bigtable</text>
+      <rect class="box r fill-r" x="740" y="180" width="140" height="44" rx="8"/><text x="810" y="207" text-anchor="middle">Cloud Storage</text>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M140 105 L198 105"/>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M330 105 L398 105"/>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M140 215 L398 215"/>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M550 105 L738 82"/>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M550 110 L738 142"/>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M550 215 L738 202"/>
+      <path class="arr" style="marker-end:url(#ah09a)" d="M550 205 L738 90"/>
+      <text class="sm" x="450" y="275" text-anchor="middle">Dataprep (visual) y Datalab/Workbench (notebooks) se usan para explorar y preparar el dato</text>
+    </svg>
+    <figcaption>Streaming: Apps → Pub/Sub → Dataflow → BigQuery/Bigtable. Batch: Cloud Storage → Dataflow o Dataproc → destino. Composer lo orquesta.</figcaption>
+  </figure>
+
+  <h3>📨 Pub/Sub</h3>
+  <p>Recurso <b>global</b>. Permite que los servicios se comuniquen de forma <b>asíncrona</b>, con latencias de alrededor de <b>100 milisegundos</b>. Se usa en canalizaciones de integración de datos y estadísticas de transmisión (streaming) para transferir y distribuir datos.</p>
+  <p>Crea sistemas de productores de eventos y consumidores, llamados <b>publicadores</b> y <b>suscriptores</b>. Se comunican de forma asíncrona mediante transmisión de eventos, en lugar de llamadas de procedimiento remoto (RPC) síncronas.</p>
+  <div class="flow">
+    <div class="step yellow"><b>Publicador</b>publica un evento</div>
+    <div class="step"><b>Tema (topic)</b>distribuye</div>
+    <div class="step green"><b>Suscripción</b>1 por consumidor</div>
+    <div class="step green"><b>Suscriptor</b>procesa el evento</div>
+  </div>
+  <h4>Casos de uso</h4>
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">👆</span><p>Transferencia de la interacción del usuario y eventos del servidor</p></div>
+    <div class="card yellow"><span class="icon">⚡</span><p>Distribución de eventos en tiempo real</p></div>
+    <div class="card green"><span class="icon">🔁</span><p>Replicar datos entre bases de datos</p></div>
+    <div class="card purple"><span class="icon">🧵</span><p>Procesamiento y flujos de trabajo paralelos</p></div>
+    <div class="card teal"><span class="icon">🚌</span><p>Bus de eventos empresariales</p></div>
+    <div class="card red"><span class="icon">📡</span><p>Transmisión de datos desde aplicaciones, servicios o dispositivos de IoT</p></div>
+    <div class="card"><span class="icon">🗃️</span><p>Actualización de cachés distribuidas</p></div>
+    <div class="card yellow"><span class="icon">⚖️</span><p>Balanceo de cargas para la confiabilidad</p></div>
+  </div>
+  <p>Se usa para ejecutar <b>triggers de Cloud Functions</b> (hoy Cloud Run functions). Admite <b>invocación implícita</b>.</p>
+
+  <h4>Tipos de servicios de Pub/Sub</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Servicio</th><th>Cuándo</th><th>Características</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pub/Sub</b></td><td>Opción predeterminada para la mayoría de usuarios y aplicaciones</td><td>Confiabilidad y el mayor conjunto de integraciones. Garantiza <b>replicación síncrona de los datos a dos zonas, como mínimo</b>.</td></tr>
+      <tr><td><b>Pub/Sub Lite</b></td><td>Servicio de mensajería independiente creado para un <b>costo inferior</b></td><td>Menor confiabilidad. Temas <b>zonales</b> (una sola zona) o <b>regionales</b> (replican los datos en una segunda zona de forma <b>asíncrona</b>).</td></tr>
+    </tbody></table></div>
+  <div class="callout update"><p><span class="badge upd">ampliación · no verificado en el MCP</span> Pub/Sub Lite está anunciado como obsoleto por Google (apagado programado en 2026): para exámenes y diseños nuevos, usa Pub/Sub estándar. El documento original lo presenta como opción vigente.</p></div>
+
+  <h4>Comandos de Pub/Sub</h4>
+<pre class="cmd"><span class="c"># Crear un tema</span>
+gcloud pubsub topics create &lt;topic-id&gt;
+<span class="c"># Borrar un tema</span>
+gcloud pubsub topics delete &lt;topic-id&gt;
+<span class="c"># Listar temas</span>
+gcloud pubsub topics list
+<span class="c"># Crear una suscripción</span>
+gcloud pubsub subscriptions create &lt;subscription-id&gt; --topic &lt;topic-id&gt;
+<span class="c"># Enumerar suscripciones en un proyecto</span>
+gcloud pubsub subscriptions list --project=&lt;project-id&gt;
+<span class="c"># Enumerar suscripciones de un tema</span>
+gcloud pubsub topics list-subscriptions &lt;topic-id&gt;
+<span class="c"># Desconectar suscripción de un tema</span>
+gcloud pubsub topics detach-subscription &lt;subscription-id&gt;
+<span class="c"># Borrar una suscripción</span>
+gcloud pubsub subscriptions delete &lt;subscription-id&gt;</pre>
+  <div class="callout info"><p>El documento fuente escribe estos dos comandos como <code>gcloud pubsub topics list subscriptions</code> y <code>gcloud pubsub topics detach-subscriptions</code>; la sintaxis habitual de la CLI usa guiones (<code>list-subscriptions</code>, <code>detach-subscription</code>), que es lo mostrado arriba.</p></div>
+
+  <h3>✅ Cloud Tasks</h3>
+  <p>Servicio completamente administrado para administrar la <b>ejecución, despacho y entrega</b> de una gran cantidad de tareas distribuidas. Las tareas se pueden ejecutar en <b>App Engine</b> o en cualquier <b>extremo HTTP arbitrario</b>.</p>
+  <div class="grid cols-2">
+    <div class="card teal"><h4>Cloud Tasks</h4><ul><li><b>Invocación explícita</b>: el publicador posee el control total de la ejecución</li><li>Disponibilidad <b>regional</b></li></ul></div>
+    <div class="card yellow"><h4>Pub/Sub</h4><ul><li><b>Invocación implícita</b>: el publicador no sabe quién consume</li><li>Recurso <b>global</b></li></ul></div>
+  </div>
+
+  <h3>⚙️ Dataproc</h3>
+  <p>Servicio administrado de <b>Spark y Hadoop</b> para procesamientos por lotes, búsquedas, transmisiones y aprendizaje automático. Automatizando Dataproc se pueden crear clústeres, administrarlos con facilidad y <b>ahorrar dinero desactivándolos cuando no se necesiten</b>.</p>
+  <p>Ventajas únicas frente a la competencia para clústeres de <b>3 a 100 nodos</b>:</p>
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">💰</span><h4>Bajo coste</h4><p>Precio de solo 1 céntimo por vCPU en el clúster por hora. Pueden incluir instancias interrumpibles.</p></div>
+    <div class="card yellow"><span class="icon">⏱️</span><h4>Rapidez</h4><p>Inicio, escalado y cierre de clústeres en <b>90 segundos o menos</b> de promedio.</p></div>
+    <div class="card"><span class="icon">🔌</span><h4>Integrado</h4><p>BigQuery, Cloud Storage, Cloud Bigtable, Cloud Logging y Monitoring.</p></div>
+    <div class="card purple"><span class="icon">🧰</span><h4>Administrado</h4><p>Sin asistencia de un administrador o un software especial.</p></div>
+    <div class="card teal"><span class="icon">🚚</span><h4>Simple y conocido</h4><p>Fácil trasladar proyectos existentes sin volver a desarrollarlos.</p></div>
+  </div>
+  <h4>Comandos de Dataproc</h4>
+<pre class="cmd"><span class="c"># Crear y administrar clústeres de Dataproc</span>
+gcloud dataproc clusters create &lt;cluster-name&gt; --region=&lt;region&gt;
+<span class="c"># Administrar y ejecutar jobs de Dataproc</span>
+gcloud dataproc jobs
+<span class="c"># Modificar un clúster</span>
+gcloud dataproc clusters update
+<span class="c"># Borrar un clúster</span>
+gcloud dataproc clusters delete
+<span class="c"># Listar todos los clústeres</span>
+gcloud dataproc clusters list</pre>
+
+  <h3>🌊 Dataflow</h3>
+  <p>Servicio administrado que ejecuta una amplia variedad de patrones de procesamiento de datos. Basado en <b>Apache Beam</b> (código abierto; lenguajes <b>Python y Java</b>). Sirve para transformar y enriquecer datos de <b>flujo / stream</b> (tiempo real) y <b>lotes / batch</b> (histórico) con la misma confiabilidad y expresividad. Permite desarrollar <b>ETL desde cero</b> en pipelines.</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">📈</span><p>Analíticas de streaming</p></div>
+    <div class="card purple"><span class="icon">🧠</span><p>Inteligencia artificial en tiempo real</p></div>
+    <div class="card teal"><span class="icon">🌡️</span><p>Procesamiento de datos de sensores y de registros</p></div>
+  </div>
+  <h4>Comandos de Dataflow</h4>
+<pre class="cmd"><span class="c"># Administrar recursos de Dataflow</span>
+gcloud dataflow
+<span class="c"># Listar todos los jobs de Dataflow</span>
+gcloud dataflow jobs list
+<span class="c"># Ejecutar un job de Dataflow desde una ruta específica</span>
+gcloud dataflow jobs run</pre>
+
+  <h3>🧹 Dataprep</h3>
+  <p>Servicio integrado de datos inteligente <b>operado por Trifacta</b>: examina, limpia y prepara datos estructurados o no estructurados <b>de forma visual</b> para análisis, informes y aprendizaje automático. Es <b>serverless</b> y funciona a cualquier escala (sin gestionar infraestructura).</p>
+  <ul><li>Los datos a examinar deben estar en un <b>bucket de Cloud Storage</b>.</li><li>Se integra con <b>BigTable</b> y <b>BigQuery</b>.</li></ul>
+
+  <h3>📓 Datalab</h3>
+  <p>Explora, visualiza, analiza y transforma datos de forma interactiva con <b>Python y SQL</b>. Trabaja con <b>notebooks</b>.</p>
+  <div class="callout update"><p>Según la documentación citada en el original, Datalab dejó de estar disponible el <b>11 de agosto de 2022</b>; se sustituye por <b>Vertex AI Workbench</b> (y Colab Enterprise). Dataprep sigue documentado; para preparación moderna: BigQuery data preparation con Gemini y Dataform <span class="badge upd">ampliación</span>.</p></div>
+
+  <h3>🎼 Cloud Composer</h3>
+  <p>Servicio <b>totalmente gestionado de orquestación de flujos de trabajo</b> integrado en <b>Apache Airflow</b> (código abierto, opera con <b>Python</b>). Evita la sobrecarga de instalar y administrar una instancia local de Airflow.</p>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Servicio</th><th>Úsalo cuando…</th><th>Palabras clave del enunciado</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pub/Sub</b></td><td>Necesitas mensajería asíncrona desacoplada, ingesta de eventos</td><td>eventos, IoT, publicador/suscriptor, desacoplar, ~100 ms, global</td></tr>
+      <tr><td><b>Cloud Tasks</b></td><td>Quieres controlar explícitamente la ejecución de tareas hacia un endpoint HTTP/App Engine</td><td>cola de tareas, rate limiting, invocación explícita, regional</td></tr>
+      <tr><td><b>Dataproc</b></td><td>Ya tienes trabajos <b>Spark/Hadoop</b> y quieres migrarlos sin reescribir</td><td>Hadoop, Spark, migrar clúster existente, instancias interrumpibles, 90 s</td></tr>
+      <tr><td><b>Dataflow</b></td><td>Pipeline nuevo, <b>stream y batch</b> con el mismo código, serverless</td><td>Apache Beam, streaming, ETL, tiempo real, sin gestionar clústeres</td></tr>
+      <tr><td><b>Dataprep</b></td><td>Limpiar datos <b>visualmente</b> sin código</td><td>Trifacta, preparar, limpiar, wrangling</td></tr>
+      <tr><td><b>Composer</b></td><td>Orquestar flujos con dependencias entre servicios</td><td>Airflow, DAG, workflow, programar pipelines</td></tr>
+      <tr><td><b>Datalab / Workbench</b></td><td>Exploración interactiva con notebooks</td><td>notebook, Python, SQL</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>«Migrar Hadoop/Spark on-premise con el mínimo cambio» → <b>Dataproc</b>. «Procesar streaming y batch con un único modelo, sin gestionar infraestructura» → <b>Dataflow</b>. «Orquestar varios jobs con dependencias» → <b>Composer</b>. «Desacoplar productores y consumidores» → <b>Pub/Sub</b>; «yo decido cuándo y cómo se ejecuta cada tarea» → <b>Cloud Tasks</b>.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Tienes cientos de jobs Spark en un clúster Hadoop on-premise y quieres migrar con el mínimo esfuerzo y ahorrar apagando clústeres inactivos. ¿Qué servicio eliges?</summary><p><b>Dataproc</b>: Spark/Hadoop administrado, sin reescribir proyectos, clústeres que arrancan en ~90 s y pueden apagarse cuando no se usan; admite instancias interrumpibles.</p></details>
+  <details class="qa"><summary>Necesitas un pipeline que procese eventos de sensores IoT en tiempo real y también reprocese datos históricos con la misma lógica. ¿Arquitectura?</summary><p>Dispositivos → <b>Pub/Sub</b> → <b>Dataflow</b> (Apache Beam permite el mismo código para stream y batch) → BigQuery/Bigtable.</p></details>
+  <details class="qa"><summary>Una aplicación debe enviar tareas a un endpoint HTTP controlando la cadencia y reintentos desde el emisor. ¿Pub/Sub o Cloud Tasks?</summary><p><b>Cloud Tasks</b>: invocación explícita; el publicador tiene control total de la ejecución. Pub/Sub es de invocación implícita.</p></details>
+  <details class="qa"><summary>Un equipo de analistas sin programación debe limpiar ficheros CSV de Cloud Storage antes de cargarlos en BigQuery. ¿Qué usarías?</summary><p><b>Dataprep</b> (Trifacta): preparación visual, serverless; requiere los datos en un bucket de Cloud Storage y se integra con BigQuery.</p></details>
+</section>
+
+<section class="chapter" id="cap-10" data-title="Repos y CI/CD" data-icon="🔁">
+  <div class="chapter-head"><div class="chapter-num">10</div>
+    <div><h2>Repositorios y CI/CD</h2><p class="lead">Del commit al contenedor desplegado: Source Repositories, Cloud Build, Artifact Registry y Container Registry (más Cloud Deploy como ampliación).</p></div></div>
+
+  <h3>Flujo CI/CD en Google Cloud</h3>
+  <div class="flow">
+    <div class="step"><b>1. Repositorio</b>push / cambio de código</div>
+    <div class="step yellow"><b>2. Trigger</b>Cloud Build detecta el evento</div>
+    <div class="step green"><b>3. Cloud Build</b>test + build del contenedor</div>
+    <div class="step purple"><b>4. Artifact Registry</b>almacena la imagen</div>
+    <div class="step red"><b>5. Despliegue</b>GKE / Cloud Run / GCE / GAE (Cloud Deploy)</div>
+  </div>
+  <figure class="diagram">
+    <svg viewBox="0 0 900 190" role="img" aria-label="Flujo CI/CD: repositorio, Cloud Build, Artifact Registry, Binary Authorization y despliegue a GKE o Cloud Run">
+      <defs><marker id="ah10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="60" width="140" height="56" rx="8"/><text x="80" y="85" text-anchor="middle">Repositorio Git</text><text class="sm" x="80" y="102" text-anchor="middle">CSR / GitHub / BitBucket</text>
+      <rect class="box y fill-y" x="190" y="60" width="140" height="56" rx="8"/><text x="260" y="85" text-anchor="middle">Cloud Build</text><text class="sm" x="260" y="102" text-anchor="middle">trigger + YAML/JSON</text>
+      <rect class="box p fill-p" x="370" y="60" width="140" height="56" rx="8"/><text x="440" y="85" text-anchor="middle">Artifact Registry</text><text class="sm" x="440" y="102" text-anchor="middle">+ Container Analysis</text>
+      <rect class="box r fill-r" x="550" y="60" width="140" height="56" rx="8"/><text x="620" y="85" text-anchor="middle">Binary Auth.</text><text class="sm" x="620" y="102" text-anchor="middle">política de despliegue</text>
+      <rect class="box g fill-g" x="730" y="20" width="150" height="50" rx="8"/><text x="805" y="50" text-anchor="middle">GKE</text>
+      <rect class="box g fill-g" x="730" y="110" width="150" height="50" rx="8"/><text x="805" y="140" text-anchor="middle">Cloud Run / GCE / GAE</text>
+      <path class="arr" style="marker-end:url(#ah10a)" d="M150 88 L188 88"/>
+      <path class="arr" style="marker-end:url(#ah10a)" d="M330 88 L368 88"/>
+      <path class="arr" style="marker-end:url(#ah10a)" d="M510 88 L548 88"/>
+      <path class="arr" style="marker-end:url(#ah10a)" d="M690 80 L728 52"/>
+      <path class="arr" style="marker-end:url(#ah10a)" d="M690 96 L728 130"/>
+    </svg>
+    <figcaption>Pipeline típico: cambio de código → trigger → build/test → imagen en Artifact Registry → política Binary Authorization → entorno de ejecución.</figcaption>
+  </figure>
+
+  <h3>📁 Cloud Source Repositories</h3>
+  <p>Repositorios <b>privados completos de Git</b> alojados en GCP, para desarrollo colaborativo con control de versiones. Usa los <b>mismos comandos de Git</b> y <b>permisos de Cloud Storage</b>. Puedes crear varios repositorios en un mismo proyecto y <b>conectar un repositorio existente de GitHub o BitBucket</b>.</p>
+  <div class="callout update"><p><b>Cloud Source Repositories está en End of Sale</b>: no está disponible para nuevos clientes (apagado futuro anunciado con al menos 1 año de aviso). Alternativas: <b>Secure Source Manager</b>, o GitHub/GitLab/Bitbucket vía Developer Connect / Cloud Build repositories.</p></div>
+
+  <h3>🏗️ Cloud Build</h3>
+  <p>Plataforma <b>sin servidores</b> de CI/CD. Ejecuta compilaciones en Google Cloud: importa código fuente desde varios repositorios o espacios de Cloud Storage, ejecuta la compilación según especificaciones y produce artefactos como <b>contenedores Docker o archivos Java</b>.</p>
+  <h4>Ciclo de vida de una compilación</h4>
+  <div class="flow v">
+    <div class="step"><b>Preparar</b>código de la aplicación y todo lo necesario</div>
+    <div class="step"><b>Configurar</b>archivo de configuración en YAML o JSON con instrucciones para Cloud Build</div>
+    <div class="step yellow"><b>Enviar</b>la compilación a Cloud Build</div>
+    <div class="step green"><b>Ejecutar</b>Cloud Build ejecuta según la configuración</div>
+    <div class="step purple"><b>Publicar</b>si corresponde, los artefactos se envían a Artifact Registry</div>
+  </div>
+  <h4>Cloud Build Triggers (Activadores)</h4>
+  <p>Habilitan la <b>automatización de CI/CD</b>. Escuchan eventos entrantes (p. ej. una nueva confirmación/commit en un repositorio) y ejecutan automáticamente una compilación; también si hay cambios en el repositorio o código fuente.</p>
+  <div class="callout info"><p><b>Trigger</b>: cambio en código/repositorio → activa acciones → <b>testear el código, construir el contenedor y almacenarlo</b> en el registro (en el fuente, Container Registry; hoy Artifact Registry).</p></div>
+
+  <h3>📦 Artifact Registry</h3>
+  <p>Una única ubicación para almacenar y administrar <b>paquetes e imágenes de contenedor Docker</b>.</p>
+  <div class="grid cols-3">
+    <div class="card"><h4>Integración</h4><ul><li>Servicios CI/CD de Google Cloud o herramientas existentes</li><li>Almacena artefactos de Cloud Build</li><li>Despliega en GKE, Cloud Run, GCE y App Engine Flexible</li></ul></div>
+    <div class="card red"><h4>Seguridad</h4><ul><li>IAM: credenciales y control de acceso coherentes</li><li>Protege la cadena de suministro de software</li><li>Container Analysis: metadatos y vulnerabilidades</li><li>Autorización binaria: políticas de implementación</li><li>Perímetro de seguridad con VPC Service Controls</li></ul></div>
+    <div class="card green"><h4>Organización</h4><ul><li>Varios repositorios regionales en un único proyecto de GCP</li><li>Almacena también las dependencias de confianza usadas en despliegues y compilaciones</li></ul></div>
+  </div>
+  <p>Se integra con Cloud Build y otros sistemas de CI/CD. <b>Amplía las capacidades de Container Registry y es el registro de contenedores recomendado</b> para Google Cloud.</p>
+
+  <h3>🗂️ Container Registry</h3>
+  <p>Registro privado de imágenes de contenedor que admite los formatos <b>Docker Image Manifest V2 y OCI</b>. Ofrece un <b>subconjunto</b> de características de Artifact Registry.</p>
+  <p>Nota del original (21/2/2023): el servicio aún estaba disponible y compatible con la API de Google Enterprise; las nuevas funciones solo en Artifact Registry y solo recibiría correcciones de seguridad críticas. Se recomienda consultar la documentación de transición.</p>
+  <div class="callout update"><p><b>Container Registry está obsoleto</b>: deprecado el 15-may-2023 y cierre de escritura desde el <b>18-mar-2025</b>. Reemplazo: <b>Artifact Registry</b>. En el examen actual, cualquier respuesta con registro de imágenes → Artifact Registry.</p></div>
+
+  <h3>🚀 Ampliación: Cloud Deploy</h3>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> <b>Cloud Deploy</b> es el servicio gestionado de <b>entrega continua (CD)</b> hacia GKE, Cloud Run y otros destinos: define una <i>pipeline de entrega</i> con etapas (dev → test → producción), promociones y aprobaciones, y soporta estrategias como canary. Cloud Build hace la <b>C</b>I; Cloud Deploy hace la <b>C</b>D. Binary Authorization puede exigir políticas en el despliegue (ver capítulo 13).</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad</th><th>Servicio</th></tr></thead>
+    <tbody>
+      <tr><td>Repositorio Git privado en GCP (histórico; End of Sale)</td><td>Cloud Source Repositories → alternativa Secure Source Manager / GitHub</td></tr>
+      <tr><td>Compilar, testear y construir imágenes automáticamente al hacer commit</td><td>Cloud Build + Triggers</td></tr>
+      <tr><td>Almacenar imágenes Docker y paquetes (Maven, npm…) con IAM y escaneo</td><td>Artifact Registry</td></tr>
+      <tr><td>Promover releases entre entornos con aprobaciones</td><td>Cloud Deploy <span class="badge upd">ampliación</span></td></tr>
+      <tr><td>Bloquear imágenes no firmadas/no aprobadas</td><td>Binary Authorization</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>«Automatizar tests y build al hacer push» → <b>Cloud Build trigger</b>. «Registro de contenedores recomendado» → <b>Artifact Registry</b> (no Container Registry). «Solo desplegar imágenes verificadas» → <b>Binary Authorization</b>. «Servicio serverless de CI/CD» → Cloud Build.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Quieres que cada commit a la rama principal lance tests, construya la imagen y la guarde. ¿Qué configuras?</summary><p>Un <b>Cloud Build trigger</b> sobre el repositorio con un fichero de configuración YAML/JSON; la imagen resultante se publica en <b>Artifact Registry</b>.</p></details>
+  <details class="qa"><summary>Tu empresa usaba Container Registry y debe cumplir con la recomendación actual de Google. ¿Qué haces?</summary><p>Migrar a <b>Artifact Registry</b>: es el registro recomendado, amplía Container Registry y admite IAM, Container Analysis, Binary Authorization y VPC Service Controls.</p></details>
+  <details class="qa"><summary>Ya tienes el código en GitHub. ¿Necesitas migrarlo a Cloud Source Repositories para usar Cloud Build?</summary><p>No: Cloud Build puede importar código desde varios repositorios y Cloud Source Repositories permite conectar GitHub/BitBucket. Además CSR está en End of Sale.</p></details>
+  <details class="qa"><summary>¿Qué servicio permite impedir que se despliegue en GKE una imagen que no ha pasado por el pipeline de CI?</summary><p><b>Binary Authorization</b>: aplica una política que permite o bloquea la implementación según atestaciones/política.</p></details>
+</section>
+
+<section class="chapter" id="cap-11" data-title="IA/ML y APIs" data-icon="🤖">
+  <div class="chapter-head"><div class="chapter-num">11</div>
+    <div><h2>IA/ML y APIs</h2><p class="lead">Productos de IA para científicos de datos y desarrolladores, y gestión de APIs con Cloud Endpoints. Se complementa con Vertex AI, Gemini y Apigee como ampliación.</p></div></div>
+
+  <h3>Productos de IA disponibles en Google Cloud</h3>
+  <div class="grid cols-2">
+    <div class="card purple"><span class="icon">🔬</span><h4>IA para científicos de datos</h4><ul><li><b>Vertex AI</b> / <b>Explainable AI</b></li><li><b>Vertex AI Workbench</b></li></ul></div>
+    <div class="card teal"><span class="icon">🧑‍💻</span><h4>IA para desarrolladores</h4><ul><li>AutoML</li><li>API de Cloud (Reference)</li><li>Cloud Natural Language</li><li>Dialogflow</li><li>Vision AI</li></ul></div>
+  </div>
+
+  <h3>🔍 Explainable AI</h3>
+  <p>Herramienta y frameworks para <b>interpretar y comprender modelos de aprendizaje automático</b>. Ayuda a entender los resultados del modelo en tareas de <b>regresión y clasificación</b>.</p>
+  <h3>👁️ Vision AI</h3>
+  <p>Extrae información valiosa de imágenes con <b>AutoML Vision</b> o usa <b>modelos preentrenados de la API de Vision</b> para detectar emociones, interpretar texto y más.</p>
+
+  <h3>🔌 API en Google Cloud</h3>
+  <ul>
+    <li>Las API de Google usan un <b>esquema de control de versiones</b> para evitar cambios rotundos (breaking changes).</li>
+    <li>Las interfaces deben proporcionar un <b>número de versión principal</b>. Si una API ingresa un cambio rotundo, debe <b>aumentar su versión</b> para que el código no falle de repente.</li>
+    <li>Una nueva versión principal <b>no debe depender de una versión principal anterior</b> de la misma API. Una API puede depender de otras API; una versión <b>estable</b> debe depender solo de versiones <b>estables</b> de otras API.</li>
+  </ul>
+
+  <h3>🛡️ Cloud Endpoints</h3>
+  <p>Sistema de administración de API que ayuda a <b>proteger, supervisar, analizar y establecer cuotas</b> en las API usando la misma infraestructura que Google usa para las suyas. Tras implementar una API, se puede usar el <b>Portal de Cloud Endpoints</b> para crear un portal para desarrolladores.</p>
+  <div class="flow">
+    <div class="step"><b>Cliente</b>app / desarrollador</div>
+    <div class="step yellow"><b>Cloud Endpoints</b>autenticación · cuotas · monitorización</div>
+    <div class="step green"><b>Tu API</b>backend alojado</div>
+  </div>
+  <p>Tres opciones según dónde esté alojada la API y el protocolo de comunicaciones:</p>
+  <div class="grid cols-3">
+    <div class="card"><h4>Cloud Endpoints para OpenAPI</h4><p>APIs REST descritas con OpenAPI (el original lo escribe «OpenAI»; es un error tipográfico).</p></div>
+    <div class="card purple"><h4>Cloud Endpoints para gRPC</h4><p>APIs con protocolo gRPC.</p></div>
+    <div class="card teal"><h4>Cloud Endpoints para el entorno estándar de App Engine</h4><p>APIs alojadas en App Engine standard.</p></div>
+  </div>
+
+  <h3>✨ Ampliación: Vertex AI, Gemini y Apigee</h3>
+  <div class="grid cols-3">
+    <div class="card purple"><span class="badge upd">ampliación</span><h4>Vertex AI</h4><p>Plataforma unificada de ML/IA: entrenamiento, AutoML, despliegue de modelos, Workbench, Explainable AI y Model Garden.</p></div>
+    <div class="card yellow"><span class="badge upd">ampliación</span><h4>Gemini</h4><p>Familia de modelos generativos de Google, accesibles desde Vertex AI para texto, imagen y multimodal (IA generativa).</p></div>
+    <div class="card red"><span class="badge upd">ampliación</span><h4>Apigee</h4><p>Gestión de API de nivel empresarial (portal, monetización, políticas avanzadas, análisis). Cloud Endpoints es la opción ligera para proteger y medir APIs propias.</p></div>
+  </div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Conocimiento general del examen, no extraído del documento original: si el enunciado habla de <b>IA generativa gestionada</b> → Vertex AI/Gemini; de <b>gestión de APIs con monetización y portal empresarial</b> → Apigee.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad</th><th>Producto</th></tr></thead>
+    <tbody>
+      <tr><td>Entender por qué un modelo da cierta predicción</td><td>Explainable AI</td></tr>
+      <tr><td>Detectar objetos, texto o emociones en imágenes</td><td>Vision AI (API de Vision preentrenada o AutoML Vision con datos propios)</td></tr>
+      <tr><td>Chatbots/agentes conversacionales</td><td>Dialogflow</td></tr>
+      <tr><td>Análisis de texto, sentimiento, entidades</td><td>Cloud Natural Language</td></tr>
+      <tr><td>Entrenar modelos sin experiencia en ML</td><td>AutoML</td></tr>
+      <tr><td>Autenticar, aplicar cuotas y monitorizar tu API (OpenAPI/gRPC/GAE)</td><td>Cloud Endpoints</td></tr>
+      <tr><td>Programa de APIs empresarial con portal, monetización y análisis avanzados</td><td>Apigee <span class="badge upd">ampliación</span></td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>«Modelo de caja negra, el regulador pide justificar las decisiones» → <b>Explainable AI</b>. «Proteger y limitar el uso de una API propia en GKE/GAE» → <b>Cloud Endpoints</b>. «Evitar romper clientes al cambiar una API» → <b>versión principal nueva</b> sin depender de la anterior.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Una aseguradora debe justificar a los reguladores por qué su modelo de clasificación rechaza ciertas solicitudes. ¿Qué herramienta usas?</summary><p><b>Explainable AI</b>: ayuda a interpretar y comprender los resultados de modelos de regresión y clasificación.</p></details>
+  <details class="qa"><summary>Quieres detectar texto y emociones en fotos sin entrenar ningún modelo. ¿Qué eliges?</summary><p>Los <b>modelos preentrenados de la API de Vision</b> (Vision AI). AutoML Vision solo si necesitas un modelo entrenado con tus propias imágenes.</p></details>
+  <details class="qa"><summary>Quieres proteger, supervisar y poner cuotas a una API gRPC alojada en GKE. ¿Qué servicio?</summary><p><b>Cloud Endpoints para gRPC</b>; permite además un portal de desarrolladores.</p></details>
+  <details class="qa"><summary>Vas a introducir un cambio incompatible en una API pública. ¿Cómo evitas que los clientes fallen?</summary><p>Publica una <b>nueva versión principal</b> (la versión antigua sigue activa). La nueva no debe depender de la antigua, y una versión estable solo debe depender de versiones estables de otras API.</p></details>
+</section>
+
+<section class="chapter" id="cap-12" data-title="Despliegue y pruebas" data-icon="🚦">
+  <div class="chapter-head"><div class="chapter-num">12</div>
+    <div><h2>Estrategias de despliegue y pruebas</h2><p class="lead">Cómo lanzar una versión nueva con el menor riesgo (recreate, rolling, blue/green) y cómo probarla con usuarios reales (canary, A/B, shadow).</p></div></div>
+
+  <h3>Estrategias de implementación de software</h3>
+  <div class="grid cols-3">
+    <div class="card red"><span class="icon">♻️</span><h4>Recreate (recreación)</h4><p>Finalizas la versión actual de la aplicación y lanzas la nueva.</p></div>
+    <div class="card yellow"><span class="icon">🔄</span><h4>Rolling update (actualización continua)</h4><p>Sustituyes la versión actual lanzando de forma <b>gradual</b> la nueva.</p></div>
+    <div class="card green"><span class="icon">🔵🟢</span><h4>Blue-Green (azul-verde)</h4><p>Lanzas la versión nueva <b>junto a</b> la actual. Tras las pruebas necesarias, <b>se cambia el tráfico</b> a la nueva.</p></div>
+  </div>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Recreate: v1 se apaga y arranca v2. Rolling: instancias cambian de v1 a v2 una a una. Blue/green: dos entornos y el tráfico se conmuta">
+      <defs><marker id="ah12a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <text x="10" y="20">Recreate</text>
+      <rect class="box r fill-r" x="10" y="30" width="90" height="34" rx="6"/><text x="55" y="52" text-anchor="middle">v1 (se apaga)</text>
+      <text class="sm" x="140" y="52">tiempo de inactividad</text>
+      <rect class="box g fill-g" x="290" y="30" width="90" height="34" rx="6"/><text x="335" y="52" text-anchor="middle">v2 arranca</text>
+      <path class="arr" style="marker-end:url(#ah12a)" d="M100 47 L130 47"/><path class="arr" style="marker-end:url(#ah12a)" d="M260 47 L288 47"/>
+      <text x="10" y="102">Rolling update</text>
+      <rect class="box fill-r" x="10" y="112" width="60" height="30" rx="6"/><text x="40" y="132" text-anchor="middle">v1</text>
+      <rect class="box fill-r" x="80" y="112" width="60" height="30" rx="6"/><text x="110" y="132" text-anchor="middle">v1</text>
+      <rect class="box fill-r" x="150" y="112" width="60" height="30" rx="6"/><text x="180" y="132" text-anchor="middle">v1</text>
+      <path class="arr" style="marker-end:url(#ah12a)" d="M225 127 L255 127"/>
+      <rect class="box g fill-g" x="270" y="112" width="60" height="30" rx="6"/><text x="300" y="132" text-anchor="middle">v2</text>
+      <rect class="box fill-r" x="340" y="112" width="60" height="30" rx="6"/><text x="370" y="132" text-anchor="middle">v1</text>
+      <rect class="box fill-r" x="410" y="112" width="60" height="30" rx="6"/><text x="440" y="132" text-anchor="middle">v1</text>
+      <path class="arr" style="marker-end:url(#ah12a)" d="M485 127 L515 127"/>
+      <rect class="box g fill-g" x="530" y="112" width="60" height="30" rx="6"/><text x="560" y="132" text-anchor="middle">v2</text>
+      <rect class="box g fill-g" x="600" y="112" width="60" height="30" rx="6"/><text x="630" y="132" text-anchor="middle">v2</text>
+      <rect class="box g fill-g" x="670" y="112" width="60" height="30" rx="6"/><text x="700" y="132" text-anchor="middle">v2</text>
+      <text x="10" y="182">Blue-Green</text>
+      <rect class="box fill-b" x="10" y="192" width="80" height="40" rx="6"/><text x="50" y="217" text-anchor="middle">Tráfico</text>
+      <rect class="box fill-b" x="260" y="190" width="150" height="20" rx="6"/><text x="335" y="205" text-anchor="middle">Azul = v1 (actual)</text>
+      <rect class="box g fill-g" x="260" y="216" width="150" height="20" rx="6"/><text x="335" y="231" text-anchor="middle">Verde = v2 (nueva)</text>
+      <path class="arr" style="marker-end:url(#ah12a)" d="M90 205 L258 200"/>
+      <path class="line" style="stroke-dasharray:6 4;marker-end:url(#ah12a)" d="M90 215 L258 226"/>
+      <text class="sm" x="430" y="222">tras probar v2, se conmuta todo el tráfico a verde (rollback = volver a azul)</text>
+    </svg>
+    <figcaption>Recreate = parada; Rolling = gradual; Blue/Green = dos entornos y conmutación de tráfico.</figcaption>
+  </figure>
+
+  <h3>Estrategias de prueba de aplicaciones</h3>
+  <div class="grid cols-3">
+    <div class="card yellow"><span class="icon">🐤</span><h4>Canary</h4><p>Lanzamiento <b>parcial</b> de la nueva versión a un <b>subconjunto de usuarios</b> para evaluar su rendimiento frente a la implementación de referencia.</p></div>
+    <div class="card purple"><span class="icon">🧪</span><h4>A/B</h4><p>Lanzas la nueva versión a un subconjunto de usuarios <b>definidos por condiciones específicas</b> (p. ej. geolocalización) para probar una teoría o hipótesis.</p></div>
+    <div class="card teal"><span class="icon">👥</span><h4>Shadow (paralela)</h4><p>Pruebas la versión nueva <b>duplicando el tráfico</b> de la actual, <b>sin afectar</b> las solicitudes del usuario.</p></div>
+  </div>
+  <figure class="diagram">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Canary: 90% a v1 y 10% a v2. Shadow: el tráfico va a v1 y se duplica a v2 sin que responda al usuario">
+      <defs><marker id="ah12b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <text x="10" y="20">Canary</text>
+      <rect class="box fill-b" x="10" y="40" width="100" height="50" rx="8"/><text x="60" y="70" text-anchor="middle">Usuarios</text>
+      <rect class="box fill-b" x="260" y="30" width="170" height="34" rx="8"/><text x="345" y="52" text-anchor="middle">v1 (referencia)</text>
+      <rect class="box y fill-y" x="260" y="76" width="170" height="34" rx="8"/><text x="345" y="98" text-anchor="middle">v2 (canary)</text>
+      <path class="arr" style="marker-end:url(#ah12b)" d="M110 55 L258 47"/><path class="arr" style="marker-end:url(#ah12b)" d="M110 75 L258 93"/>
+      <text class="sm" x="150" y="40">mayoría del tráfico</text><text class="sm" x="150" y="112">pequeño porcentaje</text>
+      <text class="sm" x="450" y="70">se compara rendimiento v2 vs v1; si va bien, se amplía</text>
+      <text x="10" y="150">Shadow</text>
+      <rect class="box fill-b" x="10" y="165" width="100" height="50" rx="8"/><text x="60" y="195" text-anchor="middle">Usuarios</text>
+      <rect class="box fill-b" x="260" y="160" width="170" height="30" rx="8"/><text x="345" y="180" text-anchor="middle">v1 responde</text>
+      <rect class="box p fill-p" x="260" y="198" width="170" height="30" rx="8"/><text x="345" y="218" text-anchor="middle">v2 (copia)</text>
+      <path class="arr" style="marker-end:url(#ah12b)" d="M110 185 L258 175"/>
+      <path class="line" style="stroke-dasharray:6 4;marker-end:url(#ah12b)" d="M110 200 L258 213"/>
+      <text class="sm" x="450" y="205">v2 recibe tráfico duplicado, su respuesta se descarta</text>
+    </svg>
+    <figcaption>Canary expone a usuarios reales a un % pequeño. Shadow no expone a nadie: solo copia el tráfico.</figcaption>
+  </figure>
+
+  <h3>Comparativa</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Estrategia</th><th>Tipo</th><th>Riesgo para el usuario</th><th>Rollback</th><th>Coste de recursos</th></tr></thead>
+    <tbody>
+      <tr><td>Recreate</td><td>Despliegue</td><td>Alto (hay parada)</td><td>Redesplegar la anterior</td><td>Bajo</td></tr>
+      <tr><td>Rolling update</td><td>Despliegue</td><td>Medio (conviven versiones)</td><td>Gradual/lento</td><td>Bajo-medio</td></tr>
+      <tr><td>Blue-Green</td><td>Despliegue</td><td>Bajo</td><td>Inmediato (conmutar tráfico)</td><td>Alto (doble entorno)</td></tr>
+      <tr><td>Canary</td><td>Prueba</td><td>Bajo (subconjunto)</td><td>Retirar el canary</td><td>Medio</td></tr>
+      <tr><td>A/B</td><td>Prueba</td><td>Controlado por condición</td><td>Retirar la variante</td><td>Medio</td></tr>
+      <tr><td>Shadow</td><td>Prueba</td><td>Ninguno (no responde)</td><td>No aplica</td><td>Medio-alto (duplica carga)</td></tr>
+    </tbody></table></div>
+
+  <div class="callout update"><p><span class="badge upd">ampliación</span> En GCP puedes implementarlas con: <b>MIG</b> (actualización continua), <b>App Engine/Cloud Run</b> (división de tráfico por versión/revisión), <b>GKE</b> (Deployments) y <b>Cloud Deploy</b> (canary/blue-green gestionados).</p></div>
+  <div class="callout exam"><p>«Cero tiempo de inactividad y rollback instantáneo» → <b>blue/green</b>. «Probar con un pequeño porcentaje de usuarios reales» → <b>canary</b>. «Probar con carga real sin impactar a los usuarios» → <b>shadow</b>. «Contrastar una hipótesis por segmento (geolocalización)» → <b>A/B</b>. «Aceptable parar la aplicación» → recreate.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Una empresa quiere validar una nueva versión con carga real de producción sin que ningún usuario reciba su respuesta. ¿Qué estrategia?</summary><p><b>Shadow test</b>: se duplica el tráfico de la versión actual hacia la nueva sin afectar las solicitudes del usuario.</p></details>
+  <details class="qa"><summary>Necesitas poder volver atrás al instante si la nueva versión falla, y se acepta duplicar el coste de infraestructura temporalmente. ¿Qué eliges?</summary><p><b>Blue-Green</b>: ambas versiones conviven y el cambio es una conmutación de tráfico (el rollback es volver al entorno anterior).</p></details>
+  <details class="qa"><summary>Quieres lanzar la versión a un 5 % de usuarios y comparar su rendimiento con la actual antes de ampliar. ¿Cómo se llama?</summary><p><b>Canary test</b>: lanzamiento parcial a un subconjunto de usuarios frente a una implementación de referencia.</p></details>
+  <details class="qa"><summary>Marketing quiere probar una hipótesis solo con usuarios de un país concreto. ¿Qué prueba?</summary><p><b>A/B test</b>: subconjunto de usuarios definido por condiciones específicas, como la geolocalización.</p></details>
+</section>
+
+<section class="chapter" id="cap-13" data-title="Anexo, SRE y buenas prácticas" data-icon="📎">
+  <div class="chapter-head"><div class="chapter-num">13</div>
+    <div><h2>Anexo, SRE y buenas prácticas</h2><p class="lead">Glosario, comandos de Cloud Shell, URLs firmadas, Filestore, Cloud Service Mesh, Binary Authorization, Recommender, Golden Signals y SLI/SLO/SLA.</p></div></div>
+
+  <h3>Conceptos y siglas</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Término</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><b>PCI DSS</b></td><td>Payment Card Industry Data Security Standard: estándar de seguridad de datos para la industria de tarjetas de pago, desarrollado por un comité de las compañías de tarjetas más importantes.</td></tr>
+      <tr><td><b>HIPAA</b></td><td>Serie de estándares normativos federales que esbozan el uso y divulgación de la información médica protegida en EE. UU.</td></tr>
+      <tr><td><b>OAuth 2.0</b></td><td>Protocolo estándar de la industria para la autorización delegada, para que terceros puedan invocar API u otros servicios.</td></tr>
+      <tr><td><b>DLP</b></td><td>Data Loss Prevention: limpieza/saneamiento de datos (data sanitization) → <i>de-identify the data with Cloud Data Loss Prevention API</i>.</td></tr>
+      <tr><td><b>Sustained Use Discounts</b></td><td>Descuentos por uso sostenido.</td></tr>
+      <tr><td><b>Committed Use Discounts</b></td><td>Descuento por uso comprometido.</td></tr>
+      <tr><td><b>Post Mortem</b></td><td>Análisis para entender qué ha fallado o ha podido salir mal. Siempre incluye un análisis de logs (registros).</td></tr>
+      <tr><td><b>COTS</b></td><td>Commercial Off-The-Shelf: investigación para decidir entre <b>construir frente a comprar</b> una solución.</td></tr>
+      <tr><td><b>ETL</b></td><td>Extract, Transform and Load: integración de datos que mezcla datos de múltiples fuentes, a menudo para construir un almacén de datos: se extraen del origen, se transforman a un formato almacenable y se cargan en un data warehouse u otro sistema.</td></tr>
+      <tr><td><b>ACPI</b></td><td>Advanced Configuration and Power Interface: estándar que controla el funcionamiento de la BIOS y ofrece gestión avanzada y ahorro de energía.</td></tr>
+      <tr><td><b>CSP</b></td><td>Cloud Services Platform: empresas que instalan nubes públicas, privadas u ofrecen elementos de Cloud Computing bajo demanda, ayudando a reducir costes.</td></tr>
+      <tr><td><b>BGP</b></td><td>Border Gateway Protocol (Protocolo de Puerta de Enlace Fronteriza).</td></tr>
+      <tr><td><b>Mapa de URL</b></td><td>= URL Map.</td></tr>
+      <tr><td><b>NEG</b></td><td>Network Endpoint Group (grupo de extremos de red): objeto de configuración que especifica un grupo de extremos o servicios de backend. Caso práctico: implementación de servicios de contenedores; distribuir tráfico de forma detallada a apps en instancias de backend; backends de algunos balanceadores de carga y de <b>Traffic Director</b>. Más información: <a href="https://cloud.google.com/load-balancing/docs/negs">cloud.google.com/load-balancing/docs/negs</a>.</td></tr>
+    </tbody></table></div>
+
+  <h3>Escalamiento vertical vs horizontal</h3>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">⬆️</span><h4>Vertical (hacia arriba)</h4><p>Aumentar el hardware por uno más potente: más almacenamiento, memoria, procesador, etc.</p></div>
+    <div class="card green"><span class="icon">↔️</span><h4>Horizontal</h4><p>Unir varios servidores o nodos para trabajar como uno (clúster); la carga se reparte. Cuando el rendimiento se ve afectado se añaden nodos. Requiere un servidor primario/master que administre el clúster; el resto son esclavos o workers.</p></div>
+  </div>
+
+  <h3>🧯 Resiliencia: ingeniería del caos</h3>
+  <p>Para poner a prueba la resiliencia de la arquitectura, <b>valida y documenta el comportamiento de cada etapa</b> cuando:</p>
+  <div class="grid cols-4">
+    <div class="card red"><p>Presenta <b>errores intermitentes</b></p></div>
+    <div class="card yellow"><p><b>Bloquea el acceso</b> a las dependencias del servicio</p></div>
+    <div class="card purple"><p><b>Bloquea todas las comunicaciones</b> de red</p></div>
+    <div class="card teal"><p><b>Finaliza los hosts</b></p></div>
+  </div>
+  <p>En resumen: introducir <b>«caos»</b> en el sistema para provocar una finalización aleatoria de los recursos.</p>
+
+  <h3>🖥️ Comandos de Cloud Shell</h3>
+  <div class="callout tip"><p>Para instalar una herramienta en Cloud Shell y que esté disponible en todas las sesiones, instálala en <code>~/bin</code>.</p></div>
+<pre class="cmd"><span class="c"># Inicializar las herramientas de CLI</span>
+gcloud init
+<span class="c"># Listar las cuentas activas</span>
+gcloud auth list
+<span class="c"># Generar un token de acceso para la cuenta</span>
+gcloud auth print-access-token
+<span class="c"># Cambiar a un proyecto distinto al actual</span>
+gcloud config set project &lt;project_id&gt;
+<span class="c"># Configurar una región predeterminada</span>
+gcloud config set compute/region &lt;region&gt;
+<span class="c"># Ver configuración de región en un proyecto</span>
+gcloud config get-value compute/region
+<span class="c"># Configurar una zona predeterminada</span>
+gcloud config set compute/zone &lt;zone&gt;
+<span class="c"># Ver configuración de zona en un proyecto</span>
+gcloud config get-value compute/zone
+<span class="c"># Mostrar metadata/información para un rol</span>
+gcloud iam roles describe
+<span class="c"># Crear una nueva configuración de Google Cloud</span>
+gcloud config configurations create &lt;new-config&gt;
+<span class="c"># Listar todas las configuraciones disponibles</span>
+gcloud config configurations list
+<span class="c"># Activar una configuración específica</span>
+gcloud config configurations activate &lt;config-name&gt;
+<span class="c"># Borrar una configuración específica</span>
+gcloud config configurations delete &lt;config-name&gt;</pre>
+
+  <h3>🔏 Firmar URL en Cloud Storage desde Cloud Shell</h3>
+  <p>Para dotar de seguridad a los objetos de un bucket se puede <b>firmar la URL</b>:</p>
+  <div class="flow">
+    <div class="step"><b>1</b>Crear una cuenta de servicio y generar una clave en formato JSON</div>
+    <div class="step green"><b>2</b>Asignarle el rol de <b>Viewer</b> dentro de Cloud Storage</div>
+    <div class="step yellow"><b>3</b>Ejecutar el comando desde Cloud Shell</div>
+  </div>
+<pre class="cmd"><span class="c"># Comando del documento original; -d indica cuánto tiempo estará disponible la URL firmada</span>
+gsutil signurl -d &lt;duración&gt; &lt;ubicación_fichero_json&gt; gs://&lt;nombre_bucket&gt;/&lt;objeto&gt;
+<span class="c"># Equivalente con gcloud storage</span>
+gcloud storage sign-url --duration=&lt;duración&gt; --private-key-file=&lt;ubicación_fichero_json&gt; gs://&lt;nombre_bucket&gt;/&lt;objeto&gt;</pre>
+  <div class="callout update"><p><code>gsutil</code> es legado: se recomienda <b>gcloud storage</b>, y tras marzo de 2027 gsutil dejará de venir incluido en la gcloud CLI (solo PyPI). El equivalente de <code>signurl</code> es <code>gcloud storage sign-url</code> (opciones de duración y clave según la versión de gcloud; comprueba <code>--help</code>).</p></div>
+
+  <h3>🗄️ Montar una instancia de Filestore en una instancia de GCE</h3>
+  <p>Con una instancia de Filestore se puede dar acceso al servidor de archivos a servidores Linux. Antes hay que tener la utilidad de NFS:</p>
+<pre class="cmd"><span class="c"># Instalar el cliente NFS</span>
+sudo apt-get install nfs-common
+<span class="c"># Montar la instancia de Filestore</span>
+sudo mount &lt;punto_activación&gt; &lt;directorio_montaje&gt;</pre>
+
+  <h3>🕸️ Anthos Service Mesh → Cloud Service Mesh</h3>
+  <p>Malla de servicios <b>totalmente gestionada basada en Istio</b>. Sus páginas en Google Cloud ofrecen métricas, diagramas y gráficas para observar el comportamiento: supervisar el estado general de los servicios, o desglosar un servicio para establecer un <b>SLO</b> o solucionar problemas.</p>
+  <div class="callout update"><p>Anthos se rebautizó <b>GKE Enterprise</b>; sus capacidades se han integrado en GKE estándar o como productos separados (Config Sync, Policy Controller, Cloud Service Mesh, Google Distributed Cloud). Usa el término <b>Cloud Service Mesh</b> para «Anthos Service Mesh».</p></div>
+
+  <h3>🔐 Autorización binaria (Binary Authorization)</h3>
+  <p>Seguridad de la <b>cadena de suministro de software</b> para aplicaciones basadas en contenedores. Permite configurar una <b>política</b> que se aplica al intentar implementar una imagen en las plataformas compatibles; <b>permite o bloquea</b> el despliegue según la política. Integraciones citadas:</p>
+  <ul><li>Artifact Registry / Container Registry</li><li>Container Analysis</li><li>Google Cloud Deploy</li></ul>
+  <div class="flow">
+    <div class="step"><b>Pruebas</b>clúster de test</div>
+    <div class="step yellow"><b>Etapas de prueba</b>staging</div>
+    <div class="step green"><b>Producción</b>solo imágenes que cumplen la política</div>
+  </div>
+  <p>En desarrollo basado en contenedores las imágenes se pueden implementar en una <b>sucesión de clústeres</b> (pruebas, etapas de prueba, actualización).</p>
+
+  <h3>💡 Recommender (Recomendador)</h3>
+  <p>Servicio que proporciona <b>recomendaciones y estadísticas</b> para usar los recursos de Google Cloud. Son <b>por producto o servicio</b> y se generan con <b>métodos heurísticos, aprendizaje automático y el uso actual</b> de recursos. Ejemplo: el recomendador de <b>redimensionamiento de instancias de VM</b>, cuyas recomendaciones aparecen <b>24 horas después de la creación</b>.</p>
+
+  <h3>🌟 Señales de observabilidad: Four Golden Signals</h3>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">⏳</span><h4>Latencia (latency)</h4><p>Cuánto tarda una parte del sistema en devolver un resultado. Afecta directamente a la experiencia del usuario; un cambio puede indicar problemas o medir mejoras.</p><p><b>Cómo se mide:</b> página de carga, número de solicitudes en espera de un hilo, duración de la consulta (query duration), tiempo hasta la primera respuesta y hasta completar la devolución de datos.</p></div>
+    <div class="card green"><span class="icon">🚗</span><h4>Tráfico (traffic)</h4><p>Cuántas peticiones alcanzan el sistema. La tendencia histórica sirve para planificar capacidad; clave al calcular el gasto en infraestructura.</p><p><b>Cómo se mide:</b> HTTP req/s, estático vs dinámico, I/O de red, sesiones concurrentes, transacciones/s, reintentos/s, peticiones activas, IOPS escritos/leídos y conexiones activas.</p></div>
+    <div class="card yellow"><span class="icon">🧪</span><h4>Saturación (saturation)</h4><p>Demanda actual: cómo de lleno está el servicio. Se centra en los recursos más limitados.</p><p><b>Cómo se mide:</b> % de memoria, de grupo de subprocesos, de caché, de disco y de CPU; cuota de disco y de memoria; conexiones disponibles; número de usuarios en el sistema.</p></div>
+    <div class="card red"><span class="icon">🚨</span><h4>Errores (errors)</h4><p>Eventos que miden fallos del sistema u otras incidencias que causan un resultado incorrecto o inesperado. Pueden indicar problemas de configuración o capacidad, o violaciones de SLO.</p><p><b>Cómo se mide:</b> respuestas o contenido incorrectos, códigos HTTP 400/500, peticiones fallidas, excepciones, stack traces, servidores con health checks fallidos y conexiones caídas.</p></div>
+  </div>
+  <div class="callout info"><p>Marca vigente de observabilidad: <b>Google Cloud Observability</b> (Cloud Monitoring, Cloud Logging con Log Analytics, Cloud Trace, Error Reporting, Cloud Profiler, Managed Service for Prometheus, Ops Agent con receptor OTLP/OpenTelemetry).</p></div>
+
+  <h3>📏 Niveles de servicio: SLI, SLO, SLA</h3>
+  <div class="flow">
+    <div class="step"><b>SLI</b>Service Level Indicator: métrica de monitoreo cuidadosamente elegida que mide un aspecto de la confiabilidad</div>
+    <div class="step yellow"><b>SLO</b>Service Level Objective: SLI + objetivo de confiabilidad. Preferiblemente <b>S.M.A.R.T.</b></div>
+    <div class="step red"><b>SLA</b>Service Level Agreement: compromiso con clientes sobre el tiempo máximo de caída, y qué ocurre si se incumple</div>
+  </div>
+  <ul>
+    <li><b>S.M.A.R.T.</b> = Specific, Measurable, Achievable, Relevant, Time-Bound. Los SLO deben ser específicos y basados en indicadores medibles y realizables.</li>
+    <li><b>SLA</b>: describe el nivel mínimo de servicio prometido y las consecuencias de romper la promesa.</li>
+  </ul>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> <b>Presupuesto de errores (error budget)</b> = 100 % − SLO. Por ejemplo, un SLO del 99,9 % deja un 0,1 % de indisponibilidad «permitida». Mientras quede presupuesto se pueden lanzar cambios; si se agota, se prioriza la fiabilidad sobre las funcionalidades nuevas. El SLO interno debe ser más estricto que el SLA contractual.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Escenario</th><th>Herramienta / concepto</th></tr></thead>
+    <tbody>
+      <tr><td>Compartir un objeto privado temporalmente</td><td>URL firmada (service account con JSON + rol Viewer)</td></tr>
+      <tr><td>Compartir sistema de archivos entre VMs Linux</td><td>Filestore + <code>nfs-common</code> + <code>mount</code></td></tr>
+      <tr><td>Observar, asegurar y gestionar tráfico entre microservicios</td><td>Cloud Service Mesh (antes Anthos Service Mesh; basado en Istio)</td></tr>
+      <tr><td>Impedir imágenes no autorizadas</td><td>Binary Authorization</td></tr>
+      <tr><td>Reducir costes de VMs sobredimensionadas</td><td>Recommender (redimensionamiento)</td></tr>
+      <tr><td>Anonimizar datos sensibles</td><td>Cloud DLP API (de-identify)</td></tr>
+      <tr><td>Validar resiliencia</td><td>Ingeniería del caos: fallos intermitentes, bloqueos, terminar hosts</td></tr>
+      <tr><td>Medir salud del servicio</td><td>Golden Signals; SLI → SLO → SLA</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>«Objetivo medible de fiabilidad interno» → <b>SLO</b>. «Compromiso contractual con penalización» → <b>SLA</b>. «Métrica que mide el aspecto» → <b>SLI</b>. Los cuatro Golden Signals: <b>latencia, tráfico, errores, saturación</b>. «Permitir o bloquear despliegue de imágenes según política» → <b>Binary Authorization</b>. Las recomendaciones de redimensionamiento de VM aparecen 24 h tras la creación.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Un cliente externo debe descargar un fichero privado durante 1 hora sin cuenta de Google. ¿Cómo?</summary><p>Con una <b>URL firmada</b>: cuenta de servicio con clave JSON y rol Viewer en Cloud Storage, y el parámetro de duración (<code>-d</code> en <code>gsutil signurl</code>; hoy <code>gcloud storage sign-url</code>).</p></details>
+  <details class="qa"><summary>Qué distingue un SLO de un SLA y cuándo se agota el presupuesto de errores, ¿qué se hace?</summary><p>El SLO es el objetivo interno (SLI + objetivo, S.M.A.R.T.); el SLA es el compromiso con el cliente y sus consecuencias. Si se agota el presupuesto de errores (SLO %, ampliación), se frenan los cambios y se prioriza la fiabilidad.</p></details>
+  <details class="qa"><summary>El equipo de seguridad exige que solo se desplieguen en GKE imágenes que hayan pasado por el pipeline. ¿Qué servicio usas?</summary><p><b>Binary Authorization</b>, con política aplicada al desplegar y atestaciones; integrado con Artifact Registry, Container Analysis y Cloud Deploy.</p></details>
+  <details class="qa"><summary>¿Cuáles son las cuatro señales doradas y cuál usarías para planificar capacidad?</summary><p>Latencia, tráfico, saturación y errores. Para planificar capacidad se usa la tendencia histórica del <b>tráfico</b> (y la saturación de los recursos más limitados).</p></details>
+  <details class="qa"><summary>Quieres montar una unidad Filestore en una VM Linux de Compute Engine. ¿Qué pasos?</summary><p>Instalar el cliente NFS (<code>sudo apt-get install nfs-common</code>) y ejecutar <code>sudo mount &lt;punto_activación&gt; &lt;directorio_montaje&gt;</code>.</p></details>
+</section>

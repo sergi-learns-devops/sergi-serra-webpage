@@ -1,0 +1,76 @@
+<section class="chapter" id="cap-10" data-title="Chuleta final" data-icon="🧠">
+  <div class="chapter-head"><div class="chapter-num">10</div>
+    <div><h2>Chuleta final: decisiones de red rápidas</h2><p class="lead">Repaso de última hora: palabras clave del enunciado → decisión de red.</p></div></div>
+
+  <h3>Palabras clave → servicio</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Piensa en…</th><th>Cap.</th></tr></thead>
+    <tbody>
+      <tr><td>Resolver nombres on-prem desde la VPC</td><td>Zona de reenvío de Cloud DNS</td><td>02</td></tr>
+      <tr><td>Resolver nombres de la VPC desde on-prem</td><td>Política de servidor DNS entrante</td><td>02</td></tr>
+      <tr><td>Varias VPC deben consultar los mismos servidores on-prem</td><td>Zona de peering de DNS (no hay reenvío transitivo)</td><td>02</td></tr>
+      <tr><td>Mismo nombre, respuesta distinta dentro y fuera</td><td>Split horizon DNS</td><td>02</td></tr>
+      <tr><td>HTTP/S global con una sola IP anycast y URL map</td><td>Application Load Balancer global externo</td><td>03</td></tr>
+      <tr><td>TCP con terminación en el borde y SSL offload</td><td>Proxy Network Load Balancer</td><td>03</td></tr>
+      <tr><td>Conservar IP de origen, UDP o protocolos no TCP</td><td>Passthrough Network Load Balancer</td><td>03</td></tr>
+      <tr><td>La misma sesión siempre al mismo backend</td><td>Afinidad de sesión (cookie / IP de cliente)</td><td>03</td></tr>
+      <tr><td>Ancho de banda alto y latencia predecible hacia on-prem</td><td>Dedicated Interconnect</td><td>04</td></tr>
+      <tr><td>Sin presencia en una colocation de Google</td><td>Partner Interconnect (L2 o L3)</td><td>04</td></tr>
+      <tr><td>Cifrado por IPsec sobre Internet con SLA 99,99 %</td><td>HA VPN (2 túneles/interfaz)</td><td>04</td></tr>
+      <tr><td>Rutas dinámicas entre VPC y on-prem</td><td>Cloud Router (BGP)</td><td>04</td></tr>
+      <tr><td>Filtrado por FQDN, geolocalización o amenazas</td><td>Cloud NGFW Standard</td><td>05</td></tr>
+      <tr><td>Prevención de intrusiones, filtrado de URL, inspección TLS</td><td>Cloud NGFW Enterprise</td><td>05</td></tr>
+      <tr><td>Solo detectar amenazas (sin bloquear)</td><td>Cloud IDS</td><td>01</td></tr>
+      <tr><td>Evitar exfiltración desde servicios gestionados</td><td>VPC Service Controls</td><td>05</td></tr>
+      <tr><td>WAF y mitigación DDoS en el borde</td><td>Cloud Armor (Enterprise para protección avanzada)</td><td>05</td></tr>
+      <tr><td>VMs sin IP pública con salida a Internet</td><td>Cloud NAT</td><td>06</td></tr>
+      <tr><td>Conectar muchas VPC y sedes en hub-and-spoke</td><td>Network Connectivity Center</td><td>06</td></tr>
+      <tr><td>Cachear contenido estático cerca del usuario</td><td>Cloud CDN</td><td>06</td></tr>
+      <tr><td>Verificar si A llega a B y por qué no</td><td>Connectivity Tests (Network Intelligence Center)</td><td>07</td></tr>
+      <tr><td>Reglas de firewall sin uso o demasiado permisivas</td><td>Firewall Insights</td><td>07</td></tr>
+      <tr><td>Pods con IPs enrutables de la VPC</td><td>Clúster GKE nativo de VPC (alias IP)</td><td>08</td></tr>
+    </tbody></table></div>
+
+  <h3>Árbol de diagnóstico por capas</h3>
+  <div class="flow v">
+    <div class="step"><b>1 · ¿Hay ruta?</b>Connectivity Tests, tabla de rutas, Cloud Router y anuncios BGP</div>
+    <div class="step green"><b>2 · ¿Lo permite el firewall?</b>Políticas, reglas implícitas, Firewall Insights, registro de reglas</div>
+    <div class="step yellow"><b>3 · ¿Resuelve el nombre?</b>Zonas, reenvío, peering, metadatos 169.254.169.254</div>
+    <div class="step red"><b>4 · ¿Está sano el backend?</b>Health checks, logs del balanceador, afinidad y capacidad</div>
+    <div class="step purple"><b>5 · ¿Es la red o la aplicación?</b>Performance Dashboard, Monitoring, Trace, Golden Signals</div>
+  </div>
+
+  <h3>Reglas de oro</h3>
+  <div class="grid cols-3">
+    <div class="card red"><h4>🛡️ Seguridad</h4><ul><li>Prefiere políticas de firewall a reglas de VPC.</li><li>Etiquetas seguras en lugar de IPs fijas.</li><li>Prueba VPC-SC en modo dry run antes de aplicar.</li></ul></div>
+    <div class="card green"><h4>🧱 Disponibilidad</h4><ul><li>Dos túneles por interfaz en HA VPN.</li><li>Cuatro conexiones para el 99,99 % de Interconnect.</li><li>Balanceadores globales frente a fallos regionales.</li></ul></div>
+    <div class="card yellow"><h4>💰 Costes y rendimiento</h4><ul><li>Premium Tier para el mejor rendimiento global.</li><li>Cloud CDN para reducir salida y latencia.</li><li>Dimensiona rangos IP de subred, pods y NAT con holgura.</li></ul></div>
+  </div>
+
+  <h3>Cambios respecto a los apuntes originales</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Apuntes</th><th>Hoy</th></tr></thead>
+    <tbody>
+      <tr><td>Cloud Armor Managed Protection Plus</td><td>Cloud Armor Enterprise (Annual o Paygo)</td></tr>
+      <tr><td>Traffic Director / Anthos Service Mesh</td><td>Cloud Service Mesh</td></tr>
+      <tr><td>Reglas de firewall de VPC</td><td>Cloud NGFW (Essentials, Standard, Enterprise) con políticas jerárquicas y de red</td></tr>
+      <tr><td>HTTP(S) LB, TCP/SSL proxy, LB interno</td><td>Application, Proxy Network y Passthrough Network Load Balancer</td></tr>
+      <tr><td>NCC con dos tipos de radios</td><td>Radios VPC, VPC de productor, NCC Gateway e híbridos</td></tr>
+      <tr><td>Afinidad: IP de cliente, cookie generada…</td><td>Se añade STRONG_COOKIE_AFFINITY; el balanceador clásico solo admite tres opciones</td></tr>
+      <tr><td>Deployment Manager</td><td>Infrastructure Manager (Terraform)</td></tr>
+    </tbody></table></div>
+
+  <h3>Autoevaluación final</h3>
+  <details class="qa"><summary>Dos VPC necesitan resolver los nombres de un DNS on-prem conectado solo a la primera. ¿Cómo?</summary><p>Zona de <b>reenvío</b> autorizada en la VPC que tiene la conexión y una zona de <b>peering</b> en la segunda que apunta a la primera: Cloud DNS no enruta de forma transitiva hacia destinos de reenvío.</p></details>
+  <details class="qa"><summary>Necesitas 99,99 % de disponibilidad con Dedicated Interconnect en una región. ¿Qué mínimo despliegas?</summary><p><b>Cuatro conexiones</b> repartidas en dos combinaciones de instalación y dominio de disponibilidad de borde dentro de un mismo metro, con cuatro adjuntos VLAN.</p></details>
+  <details class="qa"><summary>El proveedor de Partner Interconnect gestiona BGP por ti. ¿Qué tipo es y qué limitación tiene?</summary><p><b>Capa 3</b>. Puedes pre-activar el adjunto, pero no se pasan valores MED, así que no priorizas rutas con ellos.</p></details>
+  <details class="qa"><summary>Quieres bloquear malware y filtrar URL completas en tráfico de salida de VMs.</summary><p><b>Cloud NGFW Enterprise</b> (IDPS, sandbox antimalware, filtrado de URL con inspección TLS). Cloud IDS por sí solo solo detecta.</p></details>
+  <details class="qa"><summary>Una app tras un balanceador clásico necesita afinidad por cabecera. ¿Es posible?</summary><p>No: el Application LB clásico solo admite <b>NONE, CLIENT_IP y GENERATED_COOKIE</b>. La afinidad por cabecera exige un Application LB global o regional moderno.</p></details>
+
+  <h3>Fuentes y siguientes pasos</h3>
+  <ul>
+    <li><a href="https://cloud.google.com/learn/certification/guides/cloud-network-engineer">Guía oficial del examen PCNE</a></li>
+    <li><a href="https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer">Elegir un balanceador de carga</a> · <a href="https://docs.cloud.google.com/firewall/docs/about-firewalls">Cloud NGFW</a></li>
+    <li><a href="https://docs.cloud.google.com/network-intelligence-center/docs/overview">Network Intelligence Center</a> · <a href="https://docs.cloud.google.com/network-connectivity/docs/interconnect/sla">SLA de Cloud Interconnect</a></li>
+  </ul>
+</section>

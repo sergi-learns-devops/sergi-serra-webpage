@@ -1,0 +1,320 @@
+<section class="chapter" id="cap-04" data-title="Bases de datos" data-icon="🗄️">
+  <div class="chapter-head"><div class="chapter-num">04</div>
+    <div><h2>Bases de datos en Google Cloud</h2><p class="lead">Servicios gestionados para datos que no van en buckets: elegir bien entre Cloud SQL, Spanner, Bigtable, Firestore, Memorystore y BigQuery es una de las decisiones más frecuentes del examen PCA.</p></div></div>
+
+  <p>Las bases de datos se usan como estructura para los datos que no se almacenan en buckets (cestas). GCP ofrece un servicio <b>gestionado</b> para cada tipo de carga.</p>
+
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🏦</span><h4>OLTP</h4><p>On-Line Transaction Processing.</p><p><span class="badge">Cloud SQL</span><span class="badge">Cloud Spanner</span></p></div>
+    <div class="card green"><span class="icon">📊</span><h4>OLAP</h4><p>On-Line Analytical Processing.</p><p><span class="badge green">BigQuery</span></p></div>
+    <div class="card yellow"><span class="icon">📦</span><h4>NoSQL</h4><p>Documentos, clave-valor.</p><p><span class="badge yellow">Firestore</span><span class="badge yellow">Cloud Bigtable</span></p></div>
+  </div>
+
+  <h3>Solución Bare Metal para Oracle</h3>
+  <p>Base de datos de tipo <b>relacional</b> para migrar cargas de trabajo de Oracle a GCP mediante <b>lift-and-shift</b>. Infraestructura fiable, certificada, segura, de alto rendimiento y totalmente gestionada en una red de baja latencia.</p>
+  <div class="grid cols-2">
+    <div class="card purple"><h4>Se usa para</h4><ul><li>Aplicaciones antiguas (legacy).</li><li>Retirada de centros de datos.</li></ul></div>
+    <div class="card purple"><h4>Idea clave</h4><p>Oracle no se rediseña: se traslada tal cual, sin refactorizar.</p></div>
+  </div>
+
+  <h3>Cloud SQL</h3>
+  <p>Servicio de bases de datos <b>completamente administrado</b> para configurar, mantener y administrar bases de datos relacionales en GCP. Buena opción para bases de datos que se ejecutan en <b>un solo servidor</b>; el usuario escoge el tipo de máquina y de disco.</p>
+
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🐬</span><h4>MySQL</h4><p>Versiones 5.6, <b>5.7 (predeterminada)</b> y 8.0.</p></div>
+    <div class="card teal"><span class="icon">🐘</span><h4>PostgreSQL</h4><p>Versiones 9.6, 10, 11, 12, <b>13 (predeterminada)</b> y 14.</p></div>
+    <div class="card red"><span class="icon">🪟</span><h4>SQL Server</h4><p>Versiones 2017 y 2019 (Web, Express, Enterprise y Standard).</p></div>
+  </div>
+
+  <h4>Capacidades y límites (escalado vertical)</h4>
+  <div class="grid cols-4">
+    <div class="card"><h4>96</h4><p>núcleos de CPU</p></div>
+    <div class="card"><h4>624+ GB</h4><p>de RAM</p></div>
+    <div class="card"><h4>40 000</h4><p>IOPS</p></div>
+    <div class="card"><h4>30 TB</h4><p>de almacenamiento</p></div>
+  </div>
+  <ul>
+    <li>Cifrado automático de datos.</li>
+    <li>Escalabilidad <b>vertical</b> perfecta a medida que aumentan los datos.</li>
+    <li>Réplicas de lectura y compatibilidad entre regiones.</li>
+  </ul>
+  <p><b>Se usa para:</b> <span class="badge">ERP</span><span class="badge">CRM</span><span class="badge">Comercio electrónico y Web</span><span class="badge">Aplicaciones SaaS</span></p>
+
+  <p>Conexión a una base de datos:</p>
+  <pre class="cmd"><span class="c"># Conectar a una instancia de Cloud SQL</span>
+gcloud sql connect &lt;mi_instancia&gt; --user=root</pre>
+
+  <h4>¿Qué es una instancia de Cloud SQL?</h4>
+  <p>Cada instancia de Cloud SQL funciona con una instancia (VM) de Google Cloud. La base de datos se almacena en un <b>disco persistente</b> y se dispone de una <b>dirección IP estática</b> para garantizar una conexión persistente entre la aplicación y la instancia.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 860 330" role="img" aria-label="Esquema de una instancia de Cloud SQL con alta disponibilidad: instancia principal en la zona A y réplica de failover en la zona B de la misma región, cada una con disco persistente, y réplicas de lectura">
+      <defs><marker id="ah04a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="10" width="840" height="310" rx="14" style="stroke-dasharray:6 4"/>
+      <text x="26" y="34">Región</text>
+      <rect class="box g fill-g" x="40" y="60" width="300" height="170" rx="12"/>
+      <text x="56" y="84">Zona principal (primary)</text>
+      <rect class="box" x="70" y="100" width="240" height="50" rx="8"/>
+      <text x="100" y="130">Instancia Cloud SQL (VM)</text>
+      <rect class="box t" x="70" y="170" width="240" height="44" rx="8"/>
+      <text x="100" y="197">Disco persistente</text>
+      <rect class="box y fill-y" x="520" y="60" width="300" height="170" rx="12"/>
+      <text x="536" y="84">Zona secundaria (distinta)</text>
+      <rect class="box" x="550" y="100" width="240" height="50" rx="8"/>
+      <text x="580" y="130">Failover replica (en espera)</text>
+      <rect class="box t" x="550" y="170" width="240" height="44" rx="8"/>
+      <text x="580" y="197">Disco persistente</text>
+      <path class="arr" d="M312,125 L548,125" style="marker-end:url(#ah04a);marker-start:url(#ah04a)"/>
+      <text class="sm" x="360" y="116">replicación síncrona (HA)</text>
+      <rect class="box p fill-p" x="300" y="255" width="260" height="46" rx="8"/>
+      <text x="330" y="283">Réplicas de lectura / otra región</text>
+      <path class="arr" d="M190,230 L190,278 L298,278" style="marker-end:url(#ah04a)"/>
+      <text class="sm" x="40" y="252">IP estática</text>
+    </svg>
+    <figcaption>HA: VM en espera en otra zona, misma región y configuración idéntica. Las réplicas de lectura escalan lecturas.</figcaption>
+  </figure>
+
+  <h4>Alta disponibilidad (HA)</h4>
+  <p>La opción de <b>HA</b> proporciona una VM en espera en <b>otra zona</b> con una configuración idéntica a la original. Al configurarla puedes seleccionar una zona principal y una secundaria.</p>
+  <ul>
+    <li>Zonas predeterminadas: <code>ANY</code> en la zona principal y <code>ANY</code> (diferente de la primaria) para la secundaria.</li>
+    <li>Si se especifican zonas principal y secundaria, deben ser <b>distintas</b>.</li>
+    <li>Al habilitar HA se necesita una segunda instancia configurada como <b>failover replica</b> en la <b>misma región</b>, pero en una <b>zona diferente</b>.</li>
+  </ul>
+
+  <h4>Copias de seguridad y recuperación</h4>
+  <p>Cloud SQL permite copias de seguridad automatizadas y <b>recuperación en un momento dado</b> (Point-in-time recovery, PITR). Para PITR hay que activar en la instancia:</p>
+  <div class="flow">
+    <div class="step green"><b>1. Backups automáticos</b>automatic backup</div>
+    <div class="step green"><b>2. Registro binario</b>binary log (binary registry)</div>
+    <div class="step purple"><b>3. PITR</b>recuperación a un momento dado</div>
+  </div>
+
+  <h4>SQL Server en varias zonas</h4>
+  <p>Dentro de Cloud SQL se pueden crear instancias de MS SQL Server. Para una solución de alta disponibilidad en varias zonas se debe usar:</p>
+  <ul><li>Windows Server Failover Clustering.</li><li>SQL Server AlwaysOn Availability Groups.</li></ul>
+
+  <div class="callout exam"><p>Si el enunciado dice «base de datos relacional en <b>una sola región</b>, MySQL/PostgreSQL/SQL Server, mínimo cambio» → <b>Cloud SQL</b>. HA = failover replica en <b>otra zona de la misma región</b>; protección ante fallo de región = réplica entre regiones. PITR exige backups automáticos + registro binario.</p></div>
+
+  <h3>Cloud Spanner</h3>
+  <p>Base de datos <b>relacional</b> completamente administrada con <b>escalamiento ilimitado</b>, <b>coherencia sólida</b> y disponibilidad de hasta <b>99,999 %</b>. Soporta escalabilidad <b>horizontal</b> a través de regiones.</p>
+  <div class="grid cols-3">
+    <div class="card green"><h4>Rendimiento</h4><ul><li>Hasta <b>2000 QPS</b> por nodo.</li><li>Fragmenta (sharding) automáticamente según número de solicitudes y tamaño de datos.</li></ul></div>
+    <div class="card red"><h4>Seguridad</h4><ul><li>Datos cifrados en reposo y en tránsito.</li><li>Integrado con Cloud Identity para cuentas de usuario en aplicaciones.</li><li>Cloud Identity + IAM controlan las autorizaciones sobre recursos de Spanner.</li></ul></div>
+    <div class="card purple"><h4>Se usa para</h4><ul><li>Videojuegos.</li><li>Registro financiero global.</li><li>Cadena de suministro / inventarios.</li><li>Aplicaciones logísticas que necesitan información precisa.</li></ul></div>
+  </div>
+  <div class="callout exam"><p>«Transacciones globales», «coherencia fuerte multi-región», «escala horizontal relacional», «99,999 %» → <b>Cloud Spanner</b>. Cloud SQL escala solo en vertical.</p></div>
+
+  <h3>Cloud Bigtable</h3>
+  <p>Base de datos <b>NoSQL</b> escalable y totalmente gestionada, de tipo <b>clave-valor</b>, para grandes cargas analíticas y operativas, con disponibilidad de hasta <b>99,999 %</b>.</p>
+  <ul>
+    <li>Escala hasta <b>miles de millones de filas</b> y <b>miles de columnas</b>: terabytes o incluso petabytes.</li>
+    <li>Ideal para grandes cantidades de datos con una sola clave y latencia muy baja.</li>
+    <li>Alto rendimiento de lectura y escritura con latencia <b>inferior a 10 ms</b>.</li>
+    <li>Se integra con herramientas Big Data: <b>Hadoop, Dataflow y Dataproc</b>.</li>
+    <li>Interacción por línea de comandos con <code>cbt</code>.</li>
+  </ul>
+  <pre class="cmd"><span class="c"># Herramienta de línea de comandos de Bigtable</span>
+cbt ls</pre>
+  <p><b>Se usa para:</b> <span class="badge yellow">Análisis de datos financiero</span><span class="badge yellow">IoT</span><span class="badge yellow">Datos de marketing</span><span class="badge yellow">Datos de grafos</span><span class="badge yellow">Series temporales</span></p>
+
+  <h4>Tipos de datos admitidos</h4>
+  <p>Trata <b>todos los datos como strings de bytes sin procesar</b>. Solo intenta determinar el tipo cuando quiere aumentar (incrementar) operaciones: debe ser un <b>entero de 64 bits</b> codificado como valor <b>big-endian de 8 bytes</b>.</p>
+
+  <h4>Visualización y operación</h4>
+  <p>Bigtable <b>no</b> se puede usar directamente con Data Studio; la única vía es mediante BigQuery:</p>
+  <div class="flow">
+    <div class="step red"><b>Bigtable → Data Studio</b>❌ no directo</div>
+    <div class="step green"><b>Bigtable → BigQuery → Data Studio</b>✅ correcto</div>
+  </div>
+  <p>Para <b>minimizar la carga operacional</b>, crear un <b>clúster múltiple</b> en la instancia de Bigtable y usar la <b>replicación de Bigtable</b> para sincronizar los clústeres.</p>
+  <div class="callout exam"><p>«Millones de eventos IoT / series temporales / latencia &lt; 10 ms / clave única» → <b>Bigtable</b>. «Alta disponibilidad con poco mantenimiento» → instancia con varios clústeres y replicación.</p></div>
+
+  <h3>Firestore</h3>
+  <p>Anteriormente conocido como <b>Cloud Datastore</b>. Base de datos de <b>documentos NoSQL</b>, <b>serverless</b> y totalmente gestionada, con ajuste de escala automático, alto rendimiento y facilidad para el desarrollo de aplicaciones.</p>
+  <p><b>Se usa para:</b> <span class="badge teal">Apps móviles, web e IoT</span><span class="badge teal">Sincronización en tiempo real</span><span class="badge teal">Sincronización sin conexión</span></p>
+  <ul>
+    <li>Dispone de un <b>emulador</b> para emular localmente el entorno de producción, útil para desarrollar y probar en local.</li>
+    <li>Si faltan índices, hay que crearlos de nuevo:</li>
+  </ul>
+  <pre class="cmd"><span class="c"># Crear índices a partir de un fichero YAML</span>
+gcloud datastore indexes create &lt;index-file.yaml&gt;</pre>
+  <div class="callout tip"><p>Best practice de Firestore: usa <b>operaciones por lotes</b> (batch) en lugar de individuales para lecturas, escrituras y eliminaciones: realizan varias operaciones con la misma sobrecarga que una sola.</p></div>
+
+  <h3>Memorystore</h3>
+  <p>Servicio administrado para <b>Redis</b> y <b>Memcached</b>: datos en <b>memoria</b> en nodos personalizables. Alta disponibilidad, <b>SLA del 99,9 %</b> y solución de base de datos segura.</p>
+  <div class="grid cols-2">
+    <div class="card red"><h4>Capacidad</h4><ul><li>Escalado de instancias hasta <b>300 GB</b>.</li><li>Hasta <b>12 Gbps</b> de capacidad de procesamiento de red.</li></ul></div>
+    <div class="card red"><h4>Se usa para</h4><ul><li>Almacenamiento en caché.</li><li>Videojuegos y marcadores de juegos.</li><li>Chats de redes sociales o feeds de noticias.</li></ul></div>
+  </div>
+  <h4>Memorystore para Memcached: niveles de servicio</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nivel</th><th>Coste</th><th>Capacidad</th></tr></thead>
+    <tbody>
+      <tr><td><b>Compartido</b> (por defecto)</td><td>Gratuito</td><td>Caché «mejor esfuerzo» (best effort)</td></tr>
+      <tr><td><b>Dedicado</b></td><td>Por GB por hora de tamaño de caché</td><td>Capacidad fija asignada exclusivamente a la aplicación</td></tr>
+    </tbody></table></div>
+  <p>Patrón de caché: guardar el resultado en una <b>sola clave</b> para que las consultas se sirvan de la caché y no de la BBDD directamente. Se recomienda el <b>nivel dedicado</b> y crear la clave a partir del <b>hash de la consulta</b>.</p>
+  <div class="callout exam"><p>«Reducir la carga de lectura de la BBDD», «caché», «latencia sub-milisegundo», «marcadores de juego» → <b>Memorystore</b>.</p></div>
+
+  <h3>Firebase</h3>
+  <p>Base de datos <b>NoSQL</b> de sincronización en <b>tiempo real</b> que almacena datos como <b>documentos JSON</b>. Permite almacenar, sincronizar y buscar datos de la app a escala global. Arquitectura <b>serverless</b>.</p>
+  <p><b>Se usa para:</b> <span class="badge purple">Apps de chat y mensajería</span><span class="badge purple">Optimización de anuncios según comportamiento del usuario</span><span class="badge purple">Inicios de sesión móviles</span></p>
+  <h4>Otras bases NoSQL disponibles en GCP</h4>
+  <div class="grid cols-2">
+    <div class="card teal"><h4>MongoDB Atlas</h4><p>Servicio de bases de datos mundiales en la nube para aplicaciones modernas.</p></div>
+    <div class="card teal"><h4>Google Cloud Partners</h4><p>Soluciones gestionadas de partners de código abierto: MongoDB, Datastax, Redis Labs y Neo4j.</p></div>
+  </div>
+
+  <h3>BigQuery</h3>
+  <p><b>Almacén de datos empresarial</b> completamente administrado, <b>serverless</b> y con aprendizaje automático integrado. Permite consultas SQL sobre grandes volúmenes sin administrar infraestructura: <b>terabytes en segundos y petabytes en minutos</b>. Separa el motor de procesamiento del almacenamiento (más flexibilidad). Durabilidad anual diseñada del <b>99,999999999 % (11 nueves)</b>.</p>
+  <pre class="cmd"><span class="c"># BigQuery usa su propia CLI: bq (no gcloud)</span>
+bq head &lt;dataset.tabla&gt;
+bq query --dry-run 'SELECT ...'</pre>
+
+  <h4>Roles IAM predefinidos</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rol</th><th>Permite</th></tr></thead>
+    <tbody>
+      <tr><td><code>dataViewer</code></td><td>Listar proyectos y tablas; obtener datos de tabla y metadatos. Permite realizar query.</td></tr>
+      <tr><td><code>dataEditor</code></td><td>Lo mismo que dataViewer + crear y modificar tablas y conjuntos de datos (datasets).</td></tr>
+      <tr><td><code>dataOwner</code></td><td>Similar a dataEditor, pero también crear, modificar y eliminar conjuntos de datos.</td></tr>
+      <tr><td><code>metadataViewer</code></td><td>Listar tablas, proyectos y conjuntos de datos.</td></tr>
+      <tr><td><code>user</code></td><td>Listar proyectos y tablas, ver metadatos, crear conjuntos de datos y crear trabajos (jobs).</td></tr>
+      <tr><td><code>jobUser</code></td><td>Listar proyectos y crear trabajos (jobs) y consultas (queries).</td></tr>
+      <tr><td><code>admin</code></td><td>Todas las operaciones en recursos de BigQuery.</td></tr>
+    </tbody></table></div>
+
+  <h4>Costes y buenas prácticas</h4>
+  <ul>
+    <li>Se factura por <b>información almacenada</b> y por <b>datos escaneados</b> al responder consultas.</li>
+    <li>Para evitar sobrecostes, optimiza las consultas para que devuelvan solo la información necesaria.</li>
+    <li>Para ver la estructura o un ejemplo de datos: <b>vista preliminar</b> (Preview) o <code>bq head</code> (sin coste de consulta).</li>
+    <li><code>--dry-run</code> devuelve una estimación del número de bytes leídos si la consulta se ejecutara.</li>
+  </ul>
+  <div class="callout tip"><p>Nunca uses <code>SELECT *</code> para «mirar» una tabla: usa Preview, <code>bq head</code> o <code>--dry-run</code>.</p></div>
+
+  <h4>Carga de datos, vistas y particiones</h4>
+  <ul>
+    <li>Formatos de carga: <b>CSV, JSON, Avro, ORC y Parquet</b>.</li>
+    <li>Carga de ficheros locales: límite de <b>10 MB</b> o <b>16 000 filas</b>; para superarlo, usar la línea de comandos.</li>
+    <li>Crear una vista requiere el permiso <code>bigquery.datasets.create</code>.</li>
+    <li>Crear tablas particionadas requiere: <code>bigquery.tables.create</code>, <code>bigquery.tables.updateData</code> y <code>bigquery.tables.getData</code> (para acceder a los datos que escribes en la tabla).</li>
+    <li><b>Expiración de datos</b>: crear una tabla particionada por fecha/tiempo con valor de expiración; al expirar la partición, los datos se eliminan.</li>
+  </ul>
+
+  <h4>Auditoría sin exponer PII</h4>
+  <p>Los auditores no pueden ver datos PII en los registros de actividad del administrador. Hay un panel con acceso a los registros históricos de BigQuery y, a petición, a los registros de actividad del administrador de Cloud Logging. Solución: <b>habilitar la exportación de Logging a BigQuery</b> y usar <b>ACL y vistas</b> para acotar los datos compartidos con el auditor.</p>
+
+  <h4>Flujo de trabajo para real-time analytics</h4>
+  <div class="flow">
+    <div class="step"><b>Cloud Pub/Sub</b>recoge la información de los sensores</div>
+    <div class="step yellow"><b>Dataflow</b>análisis de datos</div>
+    <div class="step green"><b>BigQuery</b>guarda los resultados</div>
+  </div>
+
+  <h4>BigQuery Data Transfer Service</h4>
+  <p>Servicio especializado para cargar información desde otros servicios en la nube, como <b>Google Ads</b> y <b>Google Ads Managers</b>; también desde otros servicios de almacenamiento cloud como <b>AWS S3</b>. Permite programar la automatización y administración de cargas recurrentes de AWS S3 a BigQuery. Permisos necesarios:</p>
+  <ul><li><code>bigquery.transfers.update</code></li><li><code>bigquery.datasets.update</code></li></ul>
+  <div class="callout exam"><p>«Análisis SQL de petabytes, serverless, data warehouse, BI» → <b>BigQuery</b>. «Cargas recurrentes desde SaaS/AWS S3 sin código» → <b>Data Transfer Service</b>. «Streaming de sensores a analítica» → Pub/Sub → Dataflow → BigQuery.</p></div>
+
+  <h3>¿Qué tipo de BBDD debería usar?</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 900 600" role="img" aria-label="Árbol de decisión para elegir base de datos: analítica a escala lleva a BigQuery; caché en memoria a Memorystore; relacional global a Spanner, en un servidor a Cloud SQL, Oracle a Bare Metal; clave-valor masivo de baja latencia a Bigtable; documentos móviles a Firestore o Firebase">
+      <defs><marker id="ah04b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="20" y="15" width="330" height="62" rx="10"/>
+      <text x="36" y="42">1. ¿Analítica (OLAP): SQL sobre</text><text x="36" y="62">terabytes/petabytes, data warehouse?</text>
+      <path class="arr" d="M350,46 L520,46" style="marker-end:url(#ah04b)"/><text class="sm" x="420" y="38">Sí</text>
+      <rect class="box g fill-g" x="520" y="15" width="360" height="62" rx="10"/><text x="536" y="52">BigQuery (+ Data Transfer Service)</text>
+      <path class="arr" d="M185,77 L185,112" style="marker-end:url(#ah04b)"/><text class="sm" x="195" y="100">No</text>
+
+      <rect class="box fill-b" x="20" y="115" width="330" height="62" rx="10"/>
+      <text x="36" y="142">2. ¿Caché en memoria / latencia</text><text x="36" y="162">mínima (Redis o Memcached)?</text>
+      <path class="arr" d="M350,146 L520,146" style="marker-end:url(#ah04b)"/><text class="sm" x="420" y="138">Sí</text>
+      <rect class="box r fill-r" x="520" y="115" width="360" height="62" rx="10"/><text x="536" y="152">Memorystore (SLA 99,9 %)</text>
+      <path class="arr" d="M185,177 L185,212" style="marker-end:url(#ah04b)"/><text class="sm" x="195" y="200">No</text>
+
+      <rect class="box fill-b" x="20" y="215" width="330" height="62" rx="10"/>
+      <text x="36" y="242">3. ¿Datos relacionales con</text><text x="36" y="262">transacciones y esquema fijo (OLTP)?</text>
+      <path class="arr" d="M350,246 L520,246" style="marker-end:url(#ah04b)"/><text class="sm" x="420" y="238">Sí</text>
+      <rect class="box p fill-p" x="520" y="215" width="360" height="190" rx="10"/>
+      <text x="536" y="240">Subdecisión relacional:</text>
+      <text x="536" y="268">• Global / horizontal / 99,999 % → Spanner</text>
+      <text x="536" y="296">• Un servidor, MySQL/PG/SQL Server →</text><text x="548" y="316">Cloud SQL (HA, réplicas)</text>
+      <text x="536" y="344">• Oracle lift-and-shift → Bare Metal</text>
+      <text x="536" y="372">• Ampliación: PostgreSQL alto rend. →</text><text x="548" y="392">AlloyDB</text>
+      <path class="arr" d="M185,277 L185,312" style="marker-end:url(#ah04b)"/><text class="sm" x="195" y="300">No</text>
+
+      <rect class="box fill-b" x="20" y="315" width="330" height="62" rx="10"/>
+      <text x="36" y="342">4. ¿Clave-valor masivo, &lt; 10 ms,</text><text x="36" y="362">IoT / series temporales / grafos?</text>
+      <path class="arr" d="M350,346 L500,346 L500,420 L520,420" style="marker-end:url(#ah04b)"/><text class="sm" x="420" y="338">Sí</text>
+      <rect class="box y fill-y" x="520" y="420" width="360" height="62" rx="10"/><text x="536" y="457">Cloud Bigtable (cbt)</text>
+      <path class="arr" d="M185,377 L185,412" style="marker-end:url(#ah04b)"/><text class="sm" x="195" y="400">No</text>
+
+      <rect class="box fill-b" x="20" y="415" width="330" height="62" rx="10"/>
+      <text x="36" y="442">5. ¿Documentos JSON para apps</text><text x="36" y="462">móviles/web, sync en tiempo real?</text>
+      <path class="arr" d="M350,446 L420,446 L420,516 L520,516" style="marker-end:url(#ah04b)"/><text class="sm" x="360" y="438">Sí</text>
+      <rect class="box t fill-t" x="520" y="500" width="360" height="62" rx="10"/><text x="536" y="527">Firestore / Firebase (NoSQL doc.)</text><text class="sm" x="536" y="548">Otras: MongoDB Atlas, Datastax, Neo4j…</text>
+      <path class="arr" d="M185,477 L185,512" style="marker-end:url(#ah04b)"/><text class="sm" x="195" y="500">No</text>
+      <rect class="box" x="20" y="515" width="330" height="50" rx="10"/><text x="36" y="545">Partners (MongoDB, Redis Labs…)</text>
+    </svg>
+    <figcaption>Árbol de decisión simplificado: sigue las preguntas de arriba abajo.</figcaption>
+  </figure>
+
+  <div class="grid cols-3">
+    <div class="card"><h4>OLTP</h4><p>On-Line Transaction Processing: <b>Cloud SQL</b> y <b>Cloud Spanner</b>.</p></div>
+    <div class="card green"><h4>OLAP</h4><p>On-Line Analytical Processing: <b>BigQuery</b>.</p></div>
+    <div class="card yellow"><h4>NoSQL</h4><p><b>Firestore</b> y <b>Cloud Bigtable</b>.</p></div>
+  </div>
+
+  <h4>Tabla comparativa</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Servicio</th><th>Tipo</th><th>Escala</th><th>Consistencia / disponibilidad</th><th>Casos de uso</th></tr></thead>
+    <tbody>
+      <tr><td><b>Bare Metal (Oracle)</b></td><td>Relacional</td><td>Hardware dedicado</td><td>Gestionado, red de baja latencia</td><td>Apps antiguas, retirada de CPD</td></tr>
+      <tr><td><b>Cloud SQL</b></td><td>Relacional (OLTP)</td><td>Vertical: 96 vCPU, 624+ GB RAM, 30 TB, 40 000 IOPS; réplicas de lectura</td><td>HA con failover replica en otra zona</td><td>ERP, CRM, e-commerce/Web, SaaS</td></tr>
+      <tr><td><b>Cloud Spanner</b></td><td>Relacional (OLTP)</td><td>Horizontal ilimitada, multi-región; 2000 QPS/nodo</td><td>Coherencia sólida; 99,999 %</td><td>Videojuegos, registro financiero global, inventarios, logística</td></tr>
+      <tr><td><b>Cloud Bigtable</b></td><td>NoSQL clave-valor</td><td>Miles de millones de filas; TB–PB</td><td>&lt; 10 ms; 99,999 %</td><td>Financiero, IoT, marketing, grafos, series temporales</td></tr>
+      <tr><td><b>Firestore</b></td><td>NoSQL documentos</td><td>Autoescala, serverless</td><td>Sincronización en tiempo real y offline</td><td>Apps móviles, web, IoT</td></tr>
+      <tr><td><b>Firebase</b></td><td>NoSQL JSON en tiempo real</td><td>Global, serverless</td><td>Sincronización en tiempo real</td><td>Chat, anuncios, login móvil</td></tr>
+      <tr><td><b>Memorystore</b></td><td>Caché en memoria (Redis/Memcached)</td><td>Hasta 300 GB; 12 Gbps</td><td>SLA 99,9 %</td><td>Caché, marcadores, feeds, chats</td></tr>
+      <tr><td><b>BigQuery</b></td><td>Analítica (OLAP, data warehouse)</td><td>TB en segundos, PB en minutos; serverless</td><td>Durabilidad 11 nueves</td><td>BI, analítica, ML, real-time analytics</td></tr>
+    </tbody></table></div>
+
+  <h3>Ampliaciones <span class="badge upd">Nuevo</span></h3>
+  <div class="callout update"><p>Estos servicios no aparecen en el documento original; son conocimiento general del examen PCA (no verificados con el MCP en esta guía).</p></div>
+  <div class="grid cols-3">
+    <div class="card purple"><span class="badge upd">Ampliación</span><h4>AlloyDB for PostgreSQL</h4><p>Base de datos compatible con PostgreSQL, gestionada y de alto rendimiento para cargas transaccionales y analíticas exigentes. Alternativa a Cloud SQL para PostgreSQL cuando se necesita más rendimiento y disponibilidad.</p></div>
+    <div class="card purple"><span class="badge upd">Ampliación</span><h4>Datastream</h4><p>Servicio serverless de <b>CDC</b> (change data capture) y replicación casi en tiempo real desde bases de datos operativas (p. ej. Oracle, MySQL, PostgreSQL) hacia BigQuery o Cloud Storage.</p></div>
+    <div class="card purple"><span class="badge upd">Ampliación</span><h4>Database Migration Service (DMS)</h4><p>Migración de bases de datos a Cloud SQL o AlloyDB con mínimo tiempo de inactividad (migración continua). Ideal para «migrar MySQL/PostgreSQL on-premises con mínima parada».</p></div>
+  </div>
+  <div class="flow">
+    <div class="step"><b>Origen</b>BD on-premises / otra nube</div>
+    <div class="step purple"><b>DMS</b>migración continua</div>
+    <div class="step green"><b>Cloud SQL / AlloyDB</b>destino gestionado</div>
+    <div class="step yellow"><b>Datastream</b>CDC → BigQuery</div>
+  </div>
+
+  <h3>Cuándo usar qué (reglas de examen)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Elige</th></tr></thead>
+    <tbody>
+      <tr><td>Transacciones globales, coherencia fuerte, escala horizontal relacional</td><td><span class="badge green">Cloud Spanner</span></td></tr>
+      <tr><td>Aplicación existente MySQL/PostgreSQL/SQL Server, un solo servidor, mínimo cambio</td><td><span class="badge">Cloud SQL</span></td></tr>
+      <tr><td>Migrar Oracle tal cual, retirar CPD</td><td><span class="badge purple">Bare Metal Solution</span></td></tr>
+      <tr><td>IoT, series temporales, baja latencia &lt; 10 ms, petabytes por clave</td><td><span class="badge yellow">Bigtable</span></td></tr>
+      <tr><td>App móvil/web, documentos, sincronización offline/tiempo real</td><td><span class="badge teal">Firestore / Firebase</span></td></tr>
+      <tr><td>Caché, reducir carga de BBDD, marcadores de juego</td><td><span class="badge red">Memorystore</span></td></tr>
+      <tr><td>Data warehouse, SQL analítico sobre PB, serverless</td><td><span class="badge green">BigQuery</span></td></tr>
+      <tr><td>Migrar BD con mínima parada / replicar cambios a BigQuery</td><td><span class="badge upd">DMS / Datastream</span></td></tr>
+    </tbody></table></div>
+
+  <div class="callout warn"><p>Trampa típica: elegir Cloud SQL para «escala global con coherencia». Cloud SQL escala en vertical y vive en una región; para eso es Spanner. Y Bigtable <b>no</b> es transaccional relacional ni se conecta directo a Data Studio.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Una empresa financiera necesita un registro de transacciones relacional consistente en varias regiones con disponibilidad del 99,999 %. ¿Qué servicio?</summary><p><b>Cloud Spanner</b>: relacional, coherencia sólida, escalado horizontal entre regiones y hasta 99,999 %. Cloud SQL solo escala en vertical.</p></details>
+  <details class="qa"><summary>Millones de sensores IoT envían series temporales con latencia &lt; 10 ms y los analistas quieren verlas en Data Studio. ¿Arquitectura?</summary><p>Almacenar en <b>Bigtable</b> y conectar <b>Bigtable → BigQuery → Data Studio</b>, porque Data Studio no conecta directo con Bigtable.</p></details>
+  <details class="qa"><summary>Quieres habilitar recuperación a un momento dado en una instancia de Cloud SQL. ¿Qué debes activar?</summary><p><b>Copias de seguridad automáticas</b> y <b>registro binario</b>. Sin ambas no hay PITR.</p></details>
+  <details class="qa"><summary>Necesitas reducir el coste de BigQuery y conocer cuántos datos escaneará una consulta antes de ejecutarla.</summary><p>Usar <code>bq query --dry-run</code> (estima bytes leídos) y consultar solo las columnas necesarias; para ver datos de muestra, Preview o <code>bq head</code>.</p></details>
+  <details class="qa"><summary>Una app web hace las mismas consultas pesadas a la BBDD continuamente. ¿Cómo reducir la carga?</summary><p>Usar <b>Memorystore</b> (Memcached nivel dedicado o Redis) como caché, con una clave generada del <b>hash de la consulta</b>.</p></details>
+</section>

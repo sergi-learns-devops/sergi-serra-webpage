@@ -1,0 +1,287 @@
+<section class="chapter" id="cap-04" data-title="Conectividad híbrida" data-icon="🔗">
+  <div class="chapter-head"><div class="chapter-num">04</div>
+    <div><h2>Conectividad híbrida y multicloud</h2><p class="lead">Peering, Cloud Interconnect (Dedicated, Partner, Cross-Cloud), Cloud VPN, Cloud Router/BGP e IAP: cuál elegir, cómo se llega al 99,99 % y cómo se enruta. Es el objetivo 4 del examen PNE.</p></div></div>
+
+  <div class="callout info"><p><b>Correcciones al fuente.</b> «menos de 50 Gbps» en Partner Interconnect es en realidad <b>50 Mbps</b>; el flag de IAP es <code>--local-host-port=localhost:&lt;puerto&gt;</code> (el fuente ponía «:»); «activo-activo(activo-pasivo.» y «pro completo»/«provar» eran erratas. Se ha completado «las rangos IP» y se ha aclarado que Classic VPN y las redes heredadas están obsoletas (ver avisos de actualización).</p></div>
+
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">🤝</span><h4>Peering</h4><p>Direct / Carrier: acceso a Google Workspace y APIs de Google, <b>no</b> a recursos de VPC.</p></div>
+    <div class="card green"><span class="icon">🔌</span><h4>Interconnect</h4><p>Dedicated, Partner y Cross-Cloud. Privado, sin Internet. SLA 99,9 % o 99,99 %.</p></div>
+    <div class="card yellow"><span class="icon">🔐</span><h4>Cloud VPN</h4><p>IPsec sobre Internet. HA VPN 99,99 %; clásica 99,9 %.</p></div>
+    <div class="card purple"><span class="icon">🧭</span><h4>Cloud Router</h4><p>BGP gestionado: intercambia rutas dinámicas con on-prem.</p></div>
+  </div>
+
+  <h3>Servicios de peering (intercambio de tráfico)</h3>
+  <p>El <i>peering</i> interconecta dos redes separadas para que intercambien tráfico (por ejemplo, GCP con la red privada o el centro de datos de una empresa). Hay dos soluciones:</p>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">📡</span><h4>Direct Peering</h4>
+      <ul><li>Conexión dedicada entre tu red privada y la <b>red perimetral</b> de Google.</li>
+      <li>Solo para <b>Google Workspace y APIs de Google</b>.</li>
+      <li><b>No</b> sirve para acceder a recursos de computación de GCP.</li></ul></div>
+    <div class="card yellow"><span class="icon">🏢</span><h4>Carrier Peering</h4>
+      <ul><li>A través de un proveedor de servicios (p. ej. Verizon).</li>
+      <li>Acceso a aplicaciones de Google para servicios de red empresarial; mayor disponibilidad y menor latencia.</li>
+      <li>Se usa por seguridad para exponer a Internet pública solo una parte de la red.</li></ul></div>
+  </div>
+  <div class="callout update"><p><b>Ampliación / estado vigente:</b> Direct y Carrier Peering son opciones de <i>peering</i> de borde, distintas de Cloud Interconnect. Si el enunciado exige llegar a <b>recursos de VPC</b> por una conexión privada, la respuesta es Interconnect o VPN, no peering. (Dato de estado vigente de estos productos no verificado en el MCP; se mantiene lo del fuente.)</p></div>
+
+  <h3>Cloud Interconnect: la familia</h3>
+  <p>Conexiones de nivel empresarial a GCP. El tráfico no pasa por Internet pública y puede ser más rentable que pagar más ancho de banda de Internet.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Modalidad</th><th>Qué es</th><th>Capacidad</th><th>Requisito clave</th></tr></thead>
+    <tbody>
+      <tr><td><b>Dedicated Interconnect</b></td><td>Conexión física directa entre Google y tu red local.</td><td>Circuitos de 10 Gbps o 100 Gbps (no mezclar en una conexión). Máx. 8×10 Gbps = 80 Gbps o 2×100 Gbps = 200 Gbps. Adjuntos VLAN: máx. 16.</td><td>Tu red a ≤ 10 km de una instalación de colocación de Google.</td></tr>
+      <tr><td><b>Partner Interconnect</b></td><td>Conectividad vía un proveedor de servicios con conexión física a Google.</td><td>Desde 50 Mbps.</td><td>No tienes presencia física en una colocación de Google.</td></tr>
+      <tr><td><b>Cross-Cloud Interconnect</b></td><td>Conexión física dedicada entre Google y otro proveedor cloud (AWS, Azure, OCI, Alibaba Cloud).</td><td>10 Gbps o 100 Gbps.</td><td>Estrategia multicloud.</td></tr>
+    </tbody></table></div>
+
+  <h3>Dedicated Interconnect</h3>
+  <div class="grid cols-3">
+    <div class="card green"><h4>Requisitos técnicos on-prem</h4><ul><li>Fibra <b>single-mode</b></li><li><b>VLAN 802.1Q</b></li><li><b>BGP</b></li><li>OSPF <b>no</b> es un requisito técnico</li></ul></div>
+    <div class="card"><h4>Capacidad</h4><ul><li>Adjunto por defecto: 10 Gbps (máximo 20 o 50 Gbps).</li><li>Se usa para problemas de latencia.</li><li>Si necesitas &lt; 10 Gbps → <b>Partner Interconnect</b>.</li></ul></div>
+    <div class="card red"><h4>Disaster Recovery</h4><p>Usa Dedicated Interconnect <b>con Cloud VPN HA</b> como respaldo si la primera falla.</p></div>
+  </div>
+
+  <h4>Aprovisionamiento paso a paso</h4>
+  <div class="flow">
+    <div class="step"><b>1. Pedir</b>Consola de Google Cloud. Google envía el <b>LOA-CFA</b> (Letter of Authorization and Connecting Facility Assignment); también se puede descargar.</div>
+    <div class="step yellow"><b>2. LOA-CFA al proveedor</b>Para que complete la conexión física.</div>
+    <div class="step green"><b>3. Pruebas</b>Google envía IPs para probar los niveles de luz de cada circuito; luego IPs para probar conectividad, que se aplican a los Cloud Routers.</div>
+    <div class="step purple"><b>4. VLAN + BGP</b>Crear adjuntos de VLAN y sesiones BGP.</div>
+    <div class="step red"><b>5. Router on-prem</b>Configurar sesiones BGP contra el Cloud Router.</div>
+  </div>
+
+  <h3>Topologías de alta disponibilidad (SLA)</h3>
+  <div class="callout update"><p><b>Qué dice el fuente y qué se ha verificado.</b> El fuente describe el 99,99 % con 4 adjuntos VLAN en dos áreas metropolitanas y 2 Cloud Routers en dos regiones. La documentación vigente distingue: <b>99,99 %</b> en multirregión (4 conexiones, 2 pares redundantes en 2 regiones; cada par en la misma área metropolitana pero en distintos <i>edge availability domains</i>; 4 adjuntos VLAN; VPC con enrutamiento dinámico <b>global</b>) o en una sola región (4 conexiones Dedicated en 2 combinaciones instalación/dominio de un metro, grupo de interconexión <code>PRODUCTION_CRITICAL</code>, 4 adjuntos en la región del metro). <b>99,9 %</b>: 2 conexiones redundantes en una región, en dos dominios de disponibilidad de borde del mismo metro.</p></div>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 820 400" role="img" aria-label="Topología Interconnect 99,99 % multirregión: dos áreas metropolitanas con dos conexiones cada una, cuatro adjuntos VLAN y dos Cloud Routers en dos regiones">
+      <defs><marker id="ah04a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-y" x="10" y="20" width="190" height="360" rx="14"/>
+      <text x="105" y="44" text-anchor="middle">Red on-premises</text>
+      <rect class="box y" x="30" y="70" width="150" height="50" rx="8"/><text x="105" y="100" text-anchor="middle">Router A1</text>
+      <rect class="box y" x="30" y="140" width="150" height="50" rx="8"/><text x="105" y="170" text-anchor="middle">Router A2</text>
+      <rect class="box y" x="30" y="220" width="150" height="50" rx="8"/><text x="105" y="250" text-anchor="middle">Router B1</text>
+      <rect class="box y" x="30" y="290" width="150" height="50" rx="8"/><text x="105" y="320" text-anchor="middle">Router B2</text>
+
+      <rect class="box fill-g" x="290" y="55" width="190" height="150" rx="12"/>
+      <text x="385" y="78" text-anchor="middle">Metro A · EAD 1 y EAD 2</text>
+      <text class="sm" x="385" y="98" text-anchor="middle">2 conexiones en distintos</text><text class="sm" x="385" y="113" text-anchor="middle">dominios de disponibilidad</text>
+      <rect class="box fill-g" x="290" y="205" width="190" height="150" rx="12"/>
+      <text x="385" y="228" text-anchor="middle">Metro B · EAD 1 y EAD 2</text>
+      <text class="sm" x="385" y="248" text-anchor="middle">2 conexiones en distintos</text><text class="sm" x="385" y="263" text-anchor="middle">dominios de disponibilidad</text>
+
+      <rect class="box fill-b" x="600" y="20" width="210" height="360" rx="14"/>
+      <text x="705" y="44" text-anchor="middle">VPC · enrutamiento global</text>
+      <rect class="box" x="625" y="90" width="160" height="80" rx="8"/><text x="705" y="122" text-anchor="middle">Cloud Router</text><text class="sm" x="705" y="142" text-anchor="middle">Región 1 · 2 adjuntos VLAN</text>
+      <rect class="box" x="625" y="240" width="160" height="80" rx="8"/><text x="705" y="272" text-anchor="middle">Cloud Router</text><text class="sm" x="705" y="292" text-anchor="middle">Región 2 · 2 adjuntos VLAN</text>
+
+      <path class="line" style="marker-end:url(#ah04a)" d="M180 95 L290 95"/><path class="line" style="marker-end:url(#ah04a)" d="M180 165 L290 165"/>
+      <path class="line" style="marker-end:url(#ah04a)" d="M180 245 L290 245"/><path class="line" style="marker-end:url(#ah04a)" d="M180 315 L290 315"/>
+      <path class="line" style="marker-end:url(#ah04a)" d="M480 95 L625 115"/><path class="line" style="marker-end:url(#ah04a)" d="M480 165 L625 145"/>
+      <path class="line" style="marker-end:url(#ah04a)" d="M480 245 L625 265"/><path class="line" style="marker-end:url(#ah04a)" d="M480 315 L625 295"/>
+    </svg>
+    <figcaption>99,99 % multirregión: 4 conexiones (2 pares), 4 adjuntos VLAN, 2 Cloud Routers en 2 regiones y routing dinámico global en la VPC.</figcaption>
+  </figure>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 820 230" role="img" aria-label="Topología Interconnect 99,9 %: dos conexiones redundantes en dos dominios de disponibilidad de borde del mismo metro hacia un Cloud Router de una región">
+      <defs><marker id="ah04b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-y" x="10" y="20" width="190" height="190" rx="14"/><text x="105" y="44" text-anchor="middle">Red on-premises</text>
+      <rect class="box y" x="30" y="70" width="150" height="50" rx="8"/><text x="105" y="100" text-anchor="middle">Router 1</text>
+      <rect class="box y" x="30" y="140" width="150" height="50" rx="8"/><text x="105" y="170" text-anchor="middle">Router 2</text>
+      <rect class="box fill-g" x="290" y="60" width="190" height="60" rx="10"/><text x="385" y="95" text-anchor="middle">Metro · EAD 1</text>
+      <rect class="box fill-g" x="290" y="130" width="190" height="60" rx="10"/><text x="385" y="165" text-anchor="middle">Metro · EAD 2</text>
+      <rect class="box fill-b" x="600" y="20" width="210" height="190" rx="14"/><text x="705" y="44" text-anchor="middle">VPC · una región</text>
+      <rect class="box" x="625" y="85" width="160" height="80" rx="8"/><text x="705" y="118" text-anchor="middle">Cloud Router</text><text class="sm" x="705" y="138" text-anchor="middle">2 adjuntos VLAN</text>
+      <path class="line" style="marker-end:url(#ah04b)" d="M180 95 L290 90"/><path class="line" style="marker-end:url(#ah04b)" d="M180 165 L290 160"/>
+      <path class="line" style="marker-end:url(#ah04b)" d="M480 90 L625 115"/><path class="line" style="marker-end:url(#ah04b)" d="M480 160 L625 135"/>
+    </svg>
+    <figcaption>99,9 %: 2 conexiones redundantes en una región, en dos dominios de disponibilidad de borde (EAD) del mismo metro.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>SLA</th><th>Conexiones</th><th>Adjuntos VLAN / Cloud Routers</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge green">99,99 %</span> multirregión</td><td>4 (2 pares en 2 regiones; cada par en un metro, en EAD distintos)</td><td>4 adjuntos; ≥ 2 Cloud Routers en 2 regiones (2 adjuntos por Cloud Router)</td><td>Enrutamiento dinámico de la VPC = <b>global</b></td></tr>
+      <tr><td><span class="badge green">99,99 %</span> una región</td><td>4 Dedicated en 2 combinaciones instalación/dominio de un metro</td><td>4 adjuntos en la región del metro</td><td>Grupo de interconexión <code>PRODUCTION_CRITICAL</code></td></tr>
+      <tr><td><span class="badge yellow">99,9 %</span></td><td>2 redundantes, 2 EAD del mismo metro</td><td>Una región</td><td>También es el mínimo para Cross-Cloud Interconnect</td></tr>
+    </tbody></table></div>
+
+  <div class="callout warn"><p>Para el SLA 99,99 % de <b>HA VPN</b>, el Cloud Router de la sesión BGP <b>no</b> debe gestionar a la vez una sesión de un adjunto Partner Interconnect (ver más abajo).</p></div>
+
+  <h4>Escenario clásico: Interconnect de 100 Gbps que solo rinde la mitad</h4>
+  <p>Tras aprovisionar una interconexión dedicada de 100 Gbps y sus adjuntos de VLAN, el ancho de banda real alcanza solo la mitad. El fuente indica como solución crear <b>un segundo adjunto de VLAN de 50 Gbps en la misma región que el primero</b> y configurar el router on-premises para anunciar rutas con el <b>mismo valor MED</b> (así se reparte el tráfico por ECMP entre ambos adjuntos).</p>
+  <div class="callout info"><p>La cifra de capacidad de adjuntos y esta solución están tal como aparecen en el fuente; no se han verificado en el MCP (<b>no verificado</b>).</p></div>
+
+  <h3>Partner Interconnect: capa 2 vs capa 3</h3>
+  <p>Proporciona conectividad entre tu red local y la VPC mediante un proveedor compatible. Una vez establecida la conectividad con el proveedor, le pides una interconexión de partner y, al aprovisionarla, ya puedes pasar tráfico a través de su red. Tamaño mínimo: <b>50 Mbps</b> (si necesitas menos, plantéate Cloud VPN).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Aspecto</th><th>Capa 2 (L2)</th><th>Capa 3 (L3)</th></tr></thead>
+    <tbody>
+      <tr><td>Quién configura BGP</td><td><b>Tú</b>: sesión BGP entre tus routers y cada Cloud Router, por cada adjunto VLAN. Te encargas también de las IP.</td><td>El <b>proveedor</b> establece BGP entre sus routers y los Cloud Routers. No hay BGP en tu router local.</td></tr>
+      <tr><td>Rol del proveedor</td><td>Configura el adjunto VLAN y te da la información de configuración BGP.</td><td>Google y el proveedor automatizan la configuración BGP.</td></tr>
+      <tr><td>Pre-activación del adjunto</td><td><span class="badge red">No</span></td><td><span class="badge green">Sí</span> (se activa en cuanto lo configura el proveedor)</td></tr>
+      <tr><td>MED</td><td>Admitido: puedes priorizar rutas</td><td><b>No</b> pasan valores MED</td></tr>
+      <tr><td>Cuándo</td><td>Quieres controlar BGP y el enrutamiento</td><td>No quieres tráfico por Internet ni administrar la conexión y sesiones BGP</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>«No quiero gestionar BGP ni que el tráfico pase por Internet» → <b>Partner Interconnect L3</b>. «Necesito controlar prioridades con MED» → <b>L2</b> (o Dedicated). «Necesito &lt; 50 Mbps» → Cloud VPN.</p></div>
+
+  <h3>Cross-Cloud Interconnect</h3>
+  <div class="grid cols-2">
+    <div class="card teal"><span class="icon">☁️</span><h4>Proveedores soportados</h4><ul><li>Amazon Web Services (AWS)</li><li>Microsoft Azure</li><li>Oracle Cloud Infrastructure (OCI)</li><li>Alibaba Cloud</li></ul><p>Tamaños: <b>10 Gbps</b> y <b>100 Gbps</b>.</p></div>
+    <div class="card yellow"><span class="icon">⚠️</span><h4>SLA y soporte</h4><ul><li>Mínimo <b>2 conexiones</b> (primaria + redundante), cada una en un <b>EAD</b> distinto de un área metropolitana → <b>99,9 %</b>.</li><li>Google <b>no garantiza</b> el uptime del otro proveedor ni abre tiques de soporte por ti.</li></ul></div>
+  </div>
+  <div class="callout update"><p><b>Ampliación:</b> Cross-Cloud Interconnect conecta con otro proveedor cloud mediante un router externo; Google soporta la conexión hasta el punto donde se alcanza la red del otro proveedor.</p></div>
+
+  <h3>Seguridad y permisos de Interconnect</h3>
+  <div class="grid cols-2">
+    <div class="card purple"><span class="icon">🛡️</span><h4>MACsec for Cloud Interconnect</h4>
+      <ul><li><b>Dedicated:</b> cifra entre el router perimetral de Google y el router on-prem.</li>
+      <li><b>Partner:</b> cifra entre el router perimetral de Google y el router perimetral del proveedor.</li>
+      <li><b>No</b> cifra el tránsito dentro de Google.</li>
+      <li>Buena práctica: combinar con <b>IPsec y TLS</b>.</li></ul></div>
+    <div class="card"><span class="icon">🔑</span><h4>Permisos</h4><p>Principio de <b>mínimo privilegio</b>: crea un <b>rol personalizado</b> con los permisos <code>compute.interconnect*</code>.</p></div>
+  </div>
+
+  <h3>Cloud VPN</h3>
+  <p>Protege el tráfico entre la VPC y otro punto mediante <b>IPsec</b>: una puerta de enlace cifra y la otra descifra. Garantiza que los datos que vienen de Internet pública estén protegidos antes de llegar a GCP, y también permite conectar dos instancias de Cloud VPN entre sí.</p>
+  <ul>
+    <li>Admite <b>ECMP</b> mientras el túnel esté disponible.</li>
+    <li>MTU recomendada para la puerta de enlace remota (peer VPN gateway): <b>1460</b>.</li>
+    <li>SLA general indicado en el fuente: <b>99,9 %</b> (la HA VPN sube a 99,99 % con la configuración correcta).</li>
+    <li>Componentes: <b>Cloud VPN Gateway</b>, <b>Cloud Router</b>, <b>Peer Gateway</b>.</li>
+  </ul>
+  <div class="grid cols-2">
+    <div class="card yellow"><span class="icon">📝</span><h4>Registros</h4><p>Cloud Logging guarda los registros de Cloud VPN solo <b>30 días</b>. Para más tiempo, expórtalos a <b>Pub/Sub</b> o <b>BigQuery</b>.</p></div>
+    <div class="card teal"><span class="icon">📈</span><h4>Monitorización</h4><p>Para contar túneles establecidos, la métrica es <code>tunnel_established</code>.</p></div>
+  </div>
+
+  <h4>VPN clásica</h4>
+  <p>Una única interfaz y una única IP externa; túneles con enrutamiento dinámico (BGP) o estático (basado en rutas o políticas). SLA <b>99,9 %</b>.</p>
+  <div class="callout update"><p><b>Obsolescencia:</b> el fuente indica que ciertas funciones de la VPN clásica dejaban de estar disponibles el <b>31-mar-2022</b>. Trátala como legada y prefiere <b>HA VPN</b> (la comparación con la actualidad no se ha verificado en el MCP; conocimiento general).</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo de enrutamiento (clásica)</th><th>Cómo funciona</th></tr></thead>
+    <tbody>
+      <tr><td><b>BGP (dinámico)</b></td><td>No se puede usar para conexiones externas a Google Cloud; sí para software de puerta de enlace VPN en instancias de Compute Engine.</td></tr>
+      <tr><td><b>Route-based</b></td><td>Indicas los rangos IP remotos. Para el lado Google Cloud, el <i>local traffic selector</i> es todo (0.0.0.0/0).</td></tr>
+      <tr><td><b>Policy-based</b></td><td>Indicas rangos IP de Google Cloud y remotos; se generan rutas estáticas hacia los rangos remotos con el túnel VPN como next hop.</td></tr>
+    </tbody></table></div>
+  <div class="callout warn"><p>Los <b>traffic selectors no se pueden modificar</b> tras crear la VPN. Y si conviertes una VPC de <b>modo automático a personalizado</b>, hay que <b>borrar y recrear los túneles</b> de Cloud VPN.</p></div>
+
+  <h4>HA VPN</h4>
+  <p>Conecta de forma segura tu red local con una VPC mediante IPsec <b>en una sola región</b>. SLA <b>99,99 %</b>. Funciona <b>exclusivamente con BGP</b>.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 800 260" role="img" aria-label="HA VPN: puerta de enlace con interfaz 0 e interfaz 1 conectadas por dos túneles a la puerta de enlace par, interfaz 0 con 0 e interfaz 1 con 1">
+      <defs><marker id="ah04c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="20" y="20" width="230" height="220" rx="14"/><text x="135" y="44" text-anchor="middle">VPC · HA VPN gateway</text>
+      <text class="sm" x="135" y="62" text-anchor="middle">+ Cloud Router (BGP)</text>
+      <rect class="box" x="45" y="85" width="180" height="50" rx="8"/><text x="135" y="116" text-anchor="middle">Interfaz 0 (IP externa)</text>
+      <rect class="box" x="45" y="165" width="180" height="50" rx="8"/><text x="135" y="196" text-anchor="middle">Interfaz 1 (IP externa)</text>
+      <rect class="box fill-y" x="550" y="20" width="230" height="220" rx="14"/><text x="665" y="44" text-anchor="middle">Peer gateway (on-prem)</text>
+      <rect class="box y" x="575" y="85" width="180" height="50" rx="8"/><text x="665" y="116" text-anchor="middle">Interfaz 0</text>
+      <rect class="box y" x="575" y="165" width="180" height="50" rx="8"/><text x="665" y="196" text-anchor="middle">Interfaz 1</text>
+      <path class="line" style="marker-end:url(#ah04c)" d="M225 110 L575 110"/><text class="sm" x="400" y="102" text-anchor="middle">Túnel 1 · IPsec · BGP</text>
+      <path class="line" style="marker-end:url(#ah04c)" d="M225 190 L575 190"/><text class="sm" x="400" y="182" text-anchor="middle">Túnel 2 · IPsec · BGP</text>
+    </svg>
+    <figcaption>99,99 %: al menos un túnel en cada interfaz del gateway (0↔0, 1↔1), ambos gateways en la misma región.</figcaption>
+  </figure>
+  <div class="callout update"><p><b>Requisitos verificados del 99,99 %:</b> un gateway HA VPN por red VPC (o peer HA), <b>ambos en la misma región</b>; <b>al menos un túnel en cada interfaz</b> de cada gateway con interfaz 0↔0 y 1↔1; ningún gateway Classic VPN; y el Cloud Router de la sesión BGP <b>no</b> debe gestionar a la vez una sesión de un adjunto Partner Interconnect.</p></div>
+
+  <h4>Activo/activo vs activo/pasivo</h4>
+  <ul>
+    <li>Por defecto, HA VPN es <b>activo/activo</b>: las rutas de las sesiones BGP tienen la misma prioridad (ECMP).</li>
+    <li>Para pasar a <b>activo/pasivo</b>, modifica la <b>prioridad de ruta anunciada</b> (<i>advertised route priority</i>), que se transmite con el atributo BGP <b>MED</b> (Multi-Exit Discriminator) y afecta a la selección de la mejor ruta.</li>
+    <li>Prioridad: <b>0–65535</b>; <b>0 = la más alta</b> (menor número = mayor prioridad). Por defecto: <b>100</b>.</li>
+    <li>La prioridad se puede modificar en <b>túneles de Cloud VPN</b> y en <b>adjuntos de VLAN</b>; se ve en la tabla <i>Routes</i>.</li>
+    <li>Coste región a región: valores entre <b>201 y 9999</b>, según distancia, latencia y otros factores; Google los genera automáticamente y <b>no se pueden modificar</b>.</li>
+  </ul>
+  <div class="callout warn"><p><b>ASN.</b> El ASN de Google Cloud debe ser <b>único</b> (no usado por otro Cloud Router ni en la red on-prem). El ASN remoto debe ser <b>el mismo en todos los routers on-prem</b>: si son distintos, el tráfico solo se envía por un túnel; si coinciden, se puede balancear (activo/activo) o configurar activo/pasivo.</p></div>
+  <div class="callout tip"><p><b>Migrar de clásica a HA:</b> los túneles existentes <b>no se pueden migrar</b>; hay que recrearlos, porque en la clásica las rutas son estáticas y en HA son dinámicas (se aprenden y anuncian vía Cloud Router).</p></div>
+
+  <h4>Tabla comparativa: HA VPN vs VPN clásica</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Función</th><th>HA VPN</th><th>VPN clásica</th></tr></thead>
+    <tbody>
+      <tr><td>SLA</td><td>99,99 % con dos interfaces y dos IP externas</td><td>99,9 %</td></tr>
+      <tr><td>IP externas y reglas de reenvío</td><td>IP externas creadas desde un grupo; <b>no</b> requiere reglas de reenvío</td><td>Hay que crear IP externas y reglas de reenvío</td></tr>
+      <tr><td>Enrutamiento</td><td>Dinámico (BGP)</td><td>Estático y dinámico (BGP)</td></tr>
+      <tr><td>Dos túneles a la misma puerta par</td><td>Compatible</td><td>No compatible</td></tr>
+      <tr><td>Recurso API</td><td><code>vpn-gateway</code></td><td><code>target-vpn-gateway</code></td></tr>
+    </tbody></table></div>
+
+  <h3>Cloud Router y BGP</h3>
+  <p>Servicio de GCP distribuido y gestionado que usa <b>BGP</b> para programar <b>rutas dinámicas</b> personalizadas y escala con tu tráfico. El fuente indica que sirve tanto para redes heredadas como VPC (las heredadas están obsoletas, ver cap-09). Intercambia rutas dinámicamente entre la VPC y la red local: los cambios de prefijo y de siguiente salto se propagan sin rutas estáticas.</p>
+  <div class="grid cols-4">
+    <div class="card green"><h4>Dedicated Interconnect</h4><p>Servicios BGP.</p></div>
+    <div class="card green"><h4>Partner Interconnect</h4><p>Servicios BGP.</p></div>
+    <div class="card yellow"><h4>HA VPN</h4><p>Servicios BGP.</p></div>
+    <div class="card purple"><h4>Router appliance</h4><p>Parte de Network Connectivity Center.</p></div>
+  </div>
+  <p>El fuente añade que Cloud Router <b>puede bloquear inundaciones SYN</b> (ataque medio abierto: DDoS que consume los recursos de red del servidor). <span class="badge upd">no verificado</span></p>
+
+  <h4>Conceptos BGP para el examen (ampliación)</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Concepto</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><b>Modo de enrutamiento dinámico</b></td><td><b>Regional</b>: Cloud Router solo anuncia/propaga en su región. <b>Global</b>: anuncia todas las subredes y propaga lo aprendido a todas, sea cual sea la región (obligatorio en la topología 99,99 % multirregión).</td></tr>
+      <tr><td><b>MED</b></td><td>Prioridad de la ruta anunciada (0 = mejor). Decide qué enlace/túnel es principal. En Partner L3 no se transmite.</td></tr>
+      <tr><td><b>Custom advertisements</b></td><td>El Cloud Router anuncia por defecto las subredes de la VPC; puedes anunciar rangos personalizados.</td></tr>
+      <tr><td><b>AS-path y comunidades</b> <span class="badge upd">ampliación</span></td><td>Atributos BGP adicionales para influir en la selección de ruta y etiquetar rutas.</td></tr>
+      <tr><td><b>ECMP</b></td><td>Con rutas de igual prioridad se reparte el tráfico entre túneles/adjuntos disponibles.</td></tr>
+    </tbody></table></div>
+
+  <h4>Comandos de Cloud Router</h4>
+<pre class="cmd"><span class="c"># Anunciar una IP personalizada en una sesión BGP existente</span>
+gcloud compute routers update-bgp-peer &lt;cloud-router-name&gt; --peer-name=&lt;peer-name&gt; --set-advertisement-ranges=&lt;ip-range/32&gt;
+
+<span class="c"># Anunciar una IP personalizada en el Cloud Router</span>
+gcloud compute routers update &lt;cloud-router-name&gt; --set-advertisement-ranges=&lt;ip-range/32&gt;</pre>
+
+  <h3>Árbol de decisión: ¿Interconnect o VPN?</h3>
+  <div class="tree">
+    <div class="node">¿Necesitas llegar a Workspace/APIs de Google, no a la VPC?</div>
+    <div class="row"><div class="node">Sí → Direct / Carrier Peering</div><div class="node">No ⬇</div></div>
+    <div class="node">¿Debe evitar Internet pública o necesitas mucho ancho de banda / baja latencia?</div>
+    <div class="row"><div class="node">No → <b>Cloud VPN</b> (HA VPN: 99,99 %)</div><div class="node">Sí ⬇</div></div>
+    <div class="node">¿Puedes llegar a una colocación de Google (≤ 10 km) y necesitas ≥ 10 Gbps?</div>
+    <div class="row"><div class="node">Sí → <b>Dedicated Interconnect</b></div><div class="node">No ⬇</div></div>
+    <div class="node">¿Conectas con otra nube?</div>
+    <div class="row"><div class="node">Sí → <b>Cross-Cloud Interconnect</b></div><div class="node">No → <b>Partner Interconnect</b> (L2 control BGP / L3 sin BGP; ≥ 50 Mbps)</div></div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cuándo usar qué</th><th>Opción</th></tr></thead>
+    <tbody>
+      <tr><td>Rápido, barato, cifrado, &lt; 3 Gbps, sin hardware</td><td><b>HA VPN</b></td></tr>
+      <tr><td>&lt; 50 Mbps</td><td><b>Cloud VPN</b></td></tr>
+      <tr><td>≥ 10 Gbps, en colocación de Google</td><td><b>Dedicated Interconnect</b></td></tr>
+      <tr><td>Sin presencia en colocación, desde 50 Mbps</td><td><b>Partner Interconnect</b></td></tr>
+      <tr><td>Sin BGP en on-prem, sin Internet</td><td><b>Partner L3</b></td></tr>
+      <tr><td>Interconexión con AWS/Azure/OCI/Alibaba</td><td><b>Cross-Cloud Interconnect</b></td></tr>
+      <tr><td>DR de una Interconnect</td><td><b>HA VPN</b> como respaldo</td></tr>
+      <tr><td>Cifrar L2 en Interconnect</td><td><b>MACsec</b> (+ IPsec/TLS)</td></tr>
+    </tbody></table></div>
+  <div class="callout info"><p>La referencia «&lt; 3 Gbps» es conocimiento general del examen (capacidad aproximada por túnel); no aparece en el fuente ni se verificó en el MCP.</p></div>
+
+  <div class="callout exam"><p>
+    <b>Reglas rápidas:</b> «SLA 99,99 %» en Interconnect → <b>4 adjuntos VLAN</b>, 2 Cloud Routers en 2 regiones, enrutamiento global; en VPN → <b>HA VPN</b> con 2 interfaces/2 túneles. «Rutas dinámicas» → Cloud Router. «No cambia el ASN» → recuerda que debe ser igual en los peers on-prem. «Prioridad más alta» → MED/prioridad <b>0</b>. «Fibra single-mode, 802.1Q, BGP» (no OSPF) → Dedicated.</p></div>
+
+  <h3>Identity-Aware Proxy (IAP)</h3>
+  <p>Servicio global de GCP: capa de <b>autorización central</b> para operaciones HTTPS. Se usa también para <b>reenvío TCP</b>: un túnel cifrado para SSH, RDP y otro tráfico a VMs <b>sin IP externa</b>. Los proxies de IAP se conectan a la <b>IP interna principal de nic0</b> de la VM.</p>
+  <div class="grid cols-2">
+    <div class="card"><h4>Opción 1: regla de firewall</h4><ul><li>Permitir el rango <code>35.235.240.0/20</code> (IAP) en TCP 22 y 3389.</li><li>Dar al usuario el rol <code>roles/iap.tunnelResourceAccessor</code> (Usuario de túnel protegido con IAP) → acceso a todas las instancias del proyecto.</li></ul></div>
+    <div class="card green"><h4>Opción 2: página de IAP</h4><ul><li>En «Recursos SSH y TCP», selecciona las instancias → panel lateral → <b>Add principals</b>.</li><li>Asigna el rol <code>roles/iap.tunnelResourceAccessor</code> al usuario o grupo.</li></ul></div>
+  </div>
+<pre class="cmd"><span class="c"># Iniciar un túnel IAP (puerto de instancia: 22 SSH, 3389 RDP)</span>
+gcloud compute start-iap-tunnel &lt;instance-name&gt; &lt;instance-port&gt; --local-host-port=localhost:&lt;local-port&gt; --zone=&lt;zone&gt;</pre>
+  <p>En estaciones Windows se puede usar la aplicación <b>IAP Desktop</b>.</p>
+
+  <h3>Autoevaluación (escenarios de red)</h3>
+  <details class="qa"><summary>Tu empresa necesita 99,99 % de disponibilidad en Dedicated Interconnect con VPC en varias regiones. ¿Qué debes desplegar?</summary><p>Cuatro conexiones (dos pares redundantes en dos regiones, cada par en un metro y en distintos EAD), 4 adjuntos VLAN, Cloud Routers en dos regiones con 2 adjuntos cada uno y <b>enrutamiento dinámico global</b> en la VPC, para que Cloud Router anuncie y propague todas las subredes sin importar región.</p></details>
+  <details class="qa"><summary>No tienes presencia en una colocación de Google, no quieres gestionar BGP ni pasar por Internet y necesitas 200 Mbps. ¿Qué eliges?</summary><p><b>Partner Interconnect de capa 3</b>: el proveedor establece BGP con los Cloud Routers, no se configura BGP on-prem y se puede preactivar el adjunto. (La capa 2 exigiría que tú gestiones BGP.)</p></details>
+  <details class="qa"><summary>Quieres que HA VPN use un túnel como principal y otro como respaldo. ¿Cómo lo haces y con qué atributo?</summary><p>Cambia la <b>prioridad de ruta anunciada</b> (0–65535; menor = mejor, por defecto 100); se transmite como <b>MED</b>. Con prioridades iguales sería activo/activo (ECMP). El ASN remoto debe coincidir en los routers on-prem.</p></details>
+  <details class="qa"><summary>Un adjunto VLAN de 100 Gbps solo alcanza la mitad del ancho de banda. ¿Qué indica el material que se haga?</summary><p>Según el fuente: crear un segundo adjunto de VLAN (50 Gbps) en la misma región y configurar el router on-prem para anunciar rutas con el <b>mismo MED</b>, de modo que el tráfico se reparta entre ambos adjuntos. <span class="badge upd">no verificado</span></p></details>
+  <details class="qa"><summary>Necesitas SSH a VMs sin IP externa sin montar VPN. ¿Qué haces?</summary><p>Usa <b>IAP TCP forwarding</b>: regla de firewall para <code>35.235.240.0/20</code> en TCP 22 (y 3389 para RDP), rol <code>roles/iap.tunnelResourceAccessor</code> al usuario y <code>gcloud compute start-iap-tunnel</code>; IAP conecta a la IP interna de nic0.</p></details>
+  <details class="qa"><summary>Quieres cifrar el tráfico de Dedicated Interconnect entre tu router y el de Google. ¿Basta MACsec?</summary><p>MACsec cifra el enlace entre el router de borde de Google y el on-prem (en Partner, hasta el router del proveedor), pero <b>no</b> el tránsito dentro de Google; para mayor seguridad combínalo con <b>IPsec y TLS</b>.</p></details>
+</section>
