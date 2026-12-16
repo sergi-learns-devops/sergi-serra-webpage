@@ -16,6 +16,7 @@
     "projects": "Proyectos",
     "vibe": "Vibe Coding",
     "contact": "Contacto",
+    "blog": "Blog",
     "skipToContent": "Saltar al contenido principal",
     "menu": "Menú de navegación"
   },
@@ -23,6 +24,16 @@
     "toggle": "Cambiar tema claro/oscuro",
     "light": "Tema claro",
     "dark": "Tema oscuro"
+  },
+  "blog": {
+    "title": "Blog",
+    "listTitle": "Ideas, vivencias y experiencia",
+    "intro": "Apuntes sobre lo que veo y vivo en mi trabajo: cloud, carreras en TI y lo que aprendo por el camino.",
+    "publishedOn": "Publicado el",
+    "readMore": "Leer más",
+    "backToBlog": "Volver al blog",
+    "empty": "Aún no hay entradas publicadas. Vuelve pronto.",
+    "availableIn": "Entrada también disponible en"
   },
   "language": {
     "label": "Seleccionar idioma",

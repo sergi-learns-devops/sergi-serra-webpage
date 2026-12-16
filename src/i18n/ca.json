@@ -16,6 +16,7 @@
     "projects": "Projectes",
     "vibe": "Vibe Coding",
     "contact": "Contacte",
+    "blog": "Blog",
     "skipToContent": "Salta al contingut principal",
     "menu": "Menú de navegació"
   },
@@ -23,6 +24,16 @@
     "toggle": "Canvia el tema clar/fosc",
     "light": "Tema clar",
     "dark": "Tema fosc"
+  },
+  "blog": {
+    "title": "Blog",
+    "listTitle": "Idees, vivències i experiència",
+    "intro": "Apunts sobre el que veig i visc en la meva feina: cloud, carreres en TI i el que vaig aprenent pel camí.",
+    "publishedOn": "Publicat el",
+    "readMore": "Llegeix-ne més",
+    "backToBlog": "Torna al blog",
+    "empty": "Encara no hi ha entrades publicades. Torna aviat.",
+    "availableIn": "Entrada també disponible en"
   },
   "language": {
     "label": "Selecciona l'idioma",
@@ -102,22 +113,18 @@
     "levelProfessional": "Professional",
     "issuer": "Google Cloud",
     "issuedLabel": "Obtinguda",
-
     "renewedLabel": "Renovada",
     "expiredLabel": "Caducada",
     "items": [
       {
         "name": "Associate Cloud Engineer",
-
         "issued": "2022",
         "level": "Associate",
         "image": "/badges/associate_cloud_engineer.webp",
-
         "renewed": "2025"
       },
       {
         "name": "Professional Cloud Architect",
-
         "issued": "2022",
         "level": "Professional",
         "image": "/badges/professional_cloud_architect.webp",
@@ -125,7 +132,6 @@
       },
       {
         "name": "Professional Cloud Network Engineer",
-
         "issued": "2024",
         "level": "Professional",
         "image": "/badges/professional_network_engineer.webp",
@@ -133,7 +139,6 @@
       },
       {
         "name": "Professional Cloud DevOps Engineer",
-
         "issued": "2024",
         "level": "Professional",
         "image": "/badges/professional_devops_engineer.webp",
@@ -141,7 +146,6 @@
       },
       {
         "name": "Professional Cloud Developer",
-
         "issued": "2024",
         "level": "Professional",
         "image": "/badges/professional_cloud_developer.webp",
@@ -149,21 +153,18 @@
       },
       {
         "name": "Professional Cloud Security Engineer",
-
         "issued": "2025",
         "level": "Professional",
         "image": "/badges/professional_security_engineer.webp"
       },
       {
         "name": "Professional Cloud Database Engineer",
-
         "issued": "2025",
         "level": "Professional",
         "image": "/badges/professional_database_engineer.webp"
       },
       {
         "name": "HashiCorp Certified: Terraform Associate (003)",
-
         "issued": "2023",
         "level": "Associate",
         "image": "/badges/terraform_associate.webp",
