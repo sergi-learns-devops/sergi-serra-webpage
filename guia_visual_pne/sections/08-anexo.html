@@ -1,0 +1,136 @@
+<section class="chapter" id="cap-09" data-title="Anexo y vocabulario" data-icon="📎">
+  <div class="chapter-head"><div class="chapter-num">09</div>
+    <div><h2>Anexo: redes heredadas, observabilidad y vocabulario</h2><p class="lead">Piezas sueltas que el examen usa como distractores o como detalle de troubleshooting: legacy networks, IP forwarding, logs, rangos de health checks, URL firmadas, Golden Signals y el glosario de siglas.</p></div></div>
+
+  <div class="callout info"><p><b>Correcciones al fuente:</b> «PerKit» → <b>PerfKit</b> Benchmarker, «Jija2» → <b>Jinja2</b>, «dónd ey» → «dónde y», «par ayudar» → «para ayudar», «habilita» → «habilitar», y el espacio sobrante en «los  backends». Las definiciones vacías del vocabulario (MTU, WAN, SD-WAN, BGP, TLS, PoP) se completan abajo y se marcan como <span class="badge upd">ampliación</span>.</p></div>
+
+  <h3>Redes heredadas (Legacy Network)</h3>
+  <div class="callout update"><p><b>Obsoletas:</b> ya no se pueden crear y muchas funciones nuevas de Google Cloud no las soportan. Buena práctica: usar <b>redes de VPC</b>. (Dato no verificado contra documentación oficial en esta guía: tratar como conocimiento general, «no crear redes nuevas de este tipo».)</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Aspecto</th><th>Red heredada ❌</th><th>Red de VPC ✅</th></tr></thead>
+    <tbody>
+      <tr><td>Creación</td><td>Ya no se pueden crear</td><td>Se pueden crear</td></tr>
+      <tr><td>Rango de IP</td><td>Un único rango global, no divisible en subredes</td><td>Se divide en subredes</td></tr>
+      <tr><td>Subredes</td><td>No existen subredes regionales</td><td>Cero o más subredes en cada región</td></tr>
+      <tr><td>Herramientas de red</td><td>Ciertas funciones no disponibles</td><td>Todas las herramientas de red de Google Cloud</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>Si el enunciado habla de una red con <b>un solo rango global sin subredes</b> y pide usar funciones modernas → <b>migrar a una VPC</b> (no hay opción de «crear otra legacy»).</p></div>
+
+  <h3>IP forwarding (reenvío de IP)</h3>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🔀</span><h4>Por defecto: deshabilitado</h4><p>La VM descarta paquetes cuyo origen/destino no sea su propia IP.</p></div>
+    <div class="card green"><span class="icon">⚙️</span><h4>Nivel de instancia</h4><p>Se configura por VM; según el fuente se puede habilitar después de crearla editando sus propiedades.</p></div>
+    <div class="card purple"><span class="icon">🧭</span><h4>Uso típico</h4><p><span class="badge upd">ampliación</span> Appliances de red (NVA, firewall, router) que actúan como siguiente salto de una ruta.</p></div>
+  </div>
+<pre class="cmd"><span class="c"># ampliación: habilitar al crear la VM</span>
+gcloud compute instances create nva-1 --zone=europe-west1-b --can-ip-forward</pre>
+  <div class="callout warn"><p><b>No verificado:</b> la documentación oficial indica que <code>canIpForward</code> normalmente se fija en la <b>creación</b>; el fuente dice que se puede editar después. Comprueba el comportamiento actual antes de darlo por válido en un examen o en producción.</p></div>
+
+  <h3>Cloud Audit Logs y Cloud Logging</h3>
+  <p><b>Cloud Audit Logs</b>: visibilidad de <b>quién hizo qué, cuándo y dónde</b> para toda la actividad de usuarios en GCP. Se integra con herramientas SIEM populares.</p>
+  <h4>Categorías de registros de Cloud Logging</h4>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">☁️</span><h4>Platform Logs</h4><p>Registros de plataforma: los escriben los servicios de Google Cloud.</p></div>
+    <div class="card teal"><span class="icon">🧱</span><h4>Component Logs</h4><p>Como los de plataforma, pero los generan componentes de software de Google que se ejecutan en tus sistemas.</p></div>
+    <div class="card red"><span class="icon">🔐</span><h4>Security Logs</h4><p>Responden «¿quién hizo qué, dónde y cuándo?».</p><ul><li>Cloud Audit Logs</li><li>Access Transparency</li></ul></div>
+    <div class="card yellow"><span class="icon">✍️</span><h4>User-written Logs</h4><p>Los escriben tus aplicaciones y servicios.</p><ul><li>Ops Agent / Agent Log</li><li>Cloud Logging API</li><li>Cloud Logging y librerías de cliente</li></ul></div>
+    <div class="card purple"><span class="icon">🌍</span><h4>Multicloud &amp; Hybrid-cloud logs</h4><p>Registros de otros proveedores cloud y de nubes híbridas.</p></div>
+  </div>
+
+  <h3>Health checks (verificaciones de estado)</h3>
+  <div class="callout warn"><p>Para que funcionen hay que crear una regla de firewall de <b>entrada (allow)</b> que permita al tráfico de los sistemas de sondeo de Google llegar a los backends. Sin ella los backends se marcan <b>unhealthy</b>.</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rangos de origen de los sondeos</th></tr></thead>
+    <tbody><tr><td><code>35.191.0.0/16</code></td></tr><tr><td><code>130.211.0.0/22</code></td></tr><tr><td><code>209.85.152.0/22</code></td></tr><tr><td><code>209.85.204.0/22</code></td></tr></tbody></table></div>
+  <figure class="diagram"><svg viewBox="0 0 640 170" role="img" aria-label="Los sondeos de Google desde los rangos de health check atraviesan la regla de firewall de entrada hacia los backends">
+    <defs><marker id="ah9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+    <rect class="box g fill-g" x="10" y="45" width="170" height="80" rx="10"/>
+    <text x="95" y="80" text-anchor="middle">Sondeos de Google</text>
+    <text class="sm" x="95" y="100" text-anchor="middle">35.191.0.0/16 · 130.211.0.0/22</text>
+    <rect class="box r fill-r" x="250" y="45" width="140" height="80" rx="10"/>
+    <text x="320" y="80" text-anchor="middle">Firewall</text>
+    <text class="sm" x="320" y="100" text-anchor="middle">ingress ALLOW</text>
+    <rect class="box fill-b" x="460" y="45" width="170" height="80" rx="10"/>
+    <text x="545" y="80" text-anchor="middle">Backends</text>
+    <text class="sm" x="545" y="100" text-anchor="middle">healthy si responden</text>
+    <path class="line" d="M180 85 H250" style="marker-end:url(#ah9)"/>
+    <path class="line" d="M390 85 H460" style="marker-end:url(#ah9)"/>
+    <text class="sm" x="320" y="150" text-anchor="middle">+ 209.85.152.0/22 · 209.85.204.0/22</text>
+  </svg><figcaption>Sin la regla de entrada, los backends aparecen como no saludables aunque la aplicación funcione.</figcaption></figure>
+  <div class="callout warn"><p><b>No verificado:</b> la lista del fuente agrupa los 4 rangos. Según el tipo de balanceador, Google documenta subconjuntos distintos (p. ej. <code>35.191.0.0/16</code> y <code>130.211.0.0/22</code> en la mayoría; los rangos <code>209.85.*</code> para el passthrough externo). Confirma el rango exacto de tu balanceador en la documentación vigente.</p></div>
+
+  <h3>Crear una URL firmada para un bucket</h3>
+  <div class="flow v">
+    <div class="step"><b>1 · Crear clave de solicitud firmada</b>El bucket necesita tener habilitado el acceso a Cloud CDN (backend bucket).</div>
+    <div class="step green"><b>2 · Añadir la clave</b>Asociar la clave creada al bucket.</div>
+    <div class="step yellow"><b>3 · Dar permisos a la cuenta de servicio de Cloud CDN*</b>Rol: <code>objectViewer</code>.</div>
+    <div class="step purple"><b>4 · Generar la URL firmada</b>Solo con gcloud (no existe en la consola): <code>gcloud compute sign-url</code>.</div>
+  </div>
+<pre class="cmd"><span class="c"># ampliación: ejemplo orientativo de los 4 pasos (sustituye valores)</span>
+head -c 16 /dev/urandom | base64 | tr +/ -_ | tr -d '\n' &gt; key.txt
+gcloud compute backend-buckets add-signed-url-key BACKEND_BUCKET --key-name=KEY --key-file=key.txt
+gcloud storage buckets add-iam-policy-binding gs://BUCKET \
+  --member=serviceAccount:service-PROJECT_NUMBER@cloud-cdn-fill.iam.gserviceaccount.com \
+  --role=roles/storage.objectViewer
+gcloud compute sign-url "https://DOMINIO/objeto" --key-name=KEY --key-file=key.txt --expires-in=30m</pre>
+  <div class="callout info"><p>*La cuenta de servicio de Cloud CDN <b>no aparece</b> en la lista de cuentas de servicio del proyecto: es propiedad de Cloud CDN, no del proyecto. Referencia: <a href="https://cloud.google.com/cdn/docs/using-signed-urls">cloud.google.com/cdn/docs/using-signed-urls</a>. El ejemplo de comandos es ampliación y no está verificado contra la versión actual de la CLI.</p></div>
+
+  <h3>PerfKit Benchmarker</h3>
+  <div class="card teal"><span class="icon">📊</span><h4>PerfKit Benchmarker</h4><p>Herramienta <b>open-source creada por Google</b> que facilita y acelera las tareas de rendimiento de red y las pruebas (benchmarks). Consulta su documentación y la de <b>mejores prácticas en el diseño de redes VPC</b>.</p></div>
+
+  <h3>Señales de observabilidad: Four Golden Signals</h3>
+  <p>Cuatro señales que miden el <b>rendimiento y la fiabilidad</b> de los sistemas.</p>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">⏱️</span><h4>Latencia (latency)</h4><p>Cuánto tarda una parte del sistema en devolver un resultado. Afecta directamente a la experiencia del usuario; un cambio puede indicar problemas emergentes o medir mejoras.</p>
+      <p><b>Cómo se mide:</b></p><ul><li>Página de carga de latencia</li><li>Nº de solicitudes esperando un hilo</li><li>Duración de la consulta (query duration)</li><li>Tiempo hasta la primera respuesta</li><li>Tiempo hasta completar la devolución de datos</li></ul></div>
+    <div class="card green"><span class="icon">🚦</span><h4>Tráfico (traffic)</h4><p>Cuántas peticiones alcanzan el sistema. La tendencia histórica sirve para <b>planificar capacidad</b> y calcular el gasto en infraestructura.</p>
+      <p><b>Cómo se mide:</b></p><ul><li>Peticiones HTTP/s</li><li>Estático vs dinámico</li><li>I/Os de red</li><li>Sesiones concurrentes</li><li>Transacciones y reintentos por segundo</li><li>Peticiones y conexiones activas</li><li>IOPS escritos/leídos</li></ul></div>
+    <div class="card yellow"><span class="icon">📈</span><h4>Saturación (saturation)</h4><p>Demanda actual: cómo de lleno está el servicio, centrándose en los <b>recursos más limitados</b>.</p>
+      <p><b>Cómo se mide:</b></p><ul><li>% de memoria, de grupo de subprocesos, de caché, de disco y de CPU</li><li>Cuota de disco y de memoria</li><li>Conexiones disponibles</li><li>Nº de usuarios en el sistema</li></ul></div>
+    <div class="card red"><span class="icon">❌</span><h4>Errores (errors)</h4><p>Eventos que miden fallos u otras incidencias: resultados incorrectos o comportamiento no deseado. Pueden indicar problemas de configuración, capacidad o <b>violaciones de SLO</b>.</p>
+      <p><b>Cómo se miden:</b></p><ul><li>Respuestas o contenido incorrectos</li><li>Códigos HTTP 400/500</li><li>Peticiones fallidas, excepciones, stack traces</li><li>Servidores que fallan health checks</li><li>Conexiones caídas</li></ul></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Síntoma en el enunciado</th><th>Señal</th><th>Ejemplo de métrica de red</th></tr></thead>
+    <tbody>
+      <tr><td>«Las páginas tardan más en cargar»</td><td>Latencia</td><td>Tiempo hasta primera respuesta</td></tr>
+      <tr><td>«Planificar capacidad / coste»</td><td>Tráfico</td><td>Peticiones/s, conexiones activas</td></tr>
+      <tr><td>«Casi sin recursos / cuota»</td><td>Saturación</td><td>% CPU, conexiones disponibles</td></tr>
+      <tr><td>«Aumentan los 5xx / health checks fallan»</td><td>Errores</td><td>Códigos 500, peticiones fallidas</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>Memoriza <b>L-T-S-E</b>: Latency, Traffic, Saturation, Errors. Los health checks fallidos cuentan como <b>errores</b>; el % de uso de un recurso limitado es <b>saturación</b>.</p></div>
+
+  <h3>Vocabulario (glosario visual)</h3>
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">📏</span><h4>MTU</h4><p><b>Maximum Transmission Unit</b> (Unidad Máxima de Transmisión).</p><p><span class="badge upd">ampliación</span> Tamaño máximo de paquete sin fragmentar; en VPC el valor por defecto es 1460 bytes y es configurable.</p></div>
+    <div class="card teal"><span class="icon">📄</span><h4>TFTP</h4><p><b>Trivial File Transfer Protocol</b>: versión básica de FTP para transferir archivos pequeños. Usa <b>UDP puerto 69</b>. En Google Cloud se usa detrás de un <b>network load balancer</b>.</p></div>
+    <div class="card green"><span class="icon">🌐</span><h4>WAN</h4><p><b>Wide Area Network</b>.</p><p><span class="badge upd">ampliación</span> Red que conecta sedes geográficamente distantes (p. ej. on-prem ↔ nube).</p></div>
+    <div class="card purple"><span class="icon">🛰️</span><h4>SD-WAN</h4><p><b>Software-Defined Wide Area Network</b>.</p><p><span class="badge upd">ampliación</span> WAN gestionada por software que elige el mejor enlace; en GCP se integra, p. ej., con router appliances de NCC.</p></div>
+    <div class="card red"><span class="icon">🧭</span><h4>BGP</h4><p><b>Border Gateway Protocol</b>.</p><p><span class="badge upd">ampliación</span> Protocolo de enrutamiento dinámico que usa Cloud Router para intercambiar rutas con Interconnect y VPN.</p></div>
+    <div class="card yellow"><span class="icon">🔒</span><h4>TLS</h4><p><b>Transport Layer Security</b>.</p><p><span class="badge upd">ampliación</span> Cifrado de transporte; los balanceadores proxy pueden terminarlo (SSL offload).</p></div>
+    <div class="card"><span class="icon">📍</span><h4>PoP</h4><p><b>Point of Presence</b>.</p><p><span class="badge upd">ampliación</span> Punto de presencia de Google en el borde donde se conecta con proveedores e ISP (peering, Interconnect, CDN).</p></div>
+    <div class="card yellow"><span class="icon">🧩</span><h4>Deployment Manager</h4><p>Servicio de GCP para automatizar, mediante código, el despliegue de infraestructura. Plantillas con <b>Jinja2</b> y <b>Python</b>.</p><p><span class="badge upd">actualizado</span> Soporte discontinuado el 1-abr-2026; sustituido por <b>Infrastructure Manager</b> (Terraform).</p></div>
+  </div>
+  <div class="callout update"><p>Deployment Manager: dato de la guía hermana (PCA), verificado allí; no se ha vuelto a verificar para esta guía PNE. En ejercicios nuevos de IaC de red, usa <b>Terraform / Infrastructure Manager</b>.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad</th><th>Elige</th></tr></thead>
+    <tbody>
+      <tr><td>Quién hizo qué, cuándo y dónde</td><td>Cloud Audit Logs (Security Logs)</td></tr>
+      <tr><td>Logs de tu app en una VM</td><td>Ops Agent (User-written Logs)</td></tr>
+      <tr><td>Backends «unhealthy» tras crear el balanceador</td><td>Regla de firewall ingress allow para rangos de sondeo</td></tr>
+      <tr><td>Acceso temporal a contenido privado vía CDN</td><td>URL firmada (<code>gcloud compute sign-url</code>)</td></tr>
+      <tr><td>Medir rendimiento de red de forma repetible</td><td>PerfKit Benchmarker</td></tr>
+      <tr><td>Una VM debe enrutar tráfico ajeno (appliance)</td><td>IP forwarding en la instancia</td></tr>
+      <tr><td>Red sin subredes, un rango global</td><td>Legacy: migrar a VPC</td></tr>
+    </tbody></table></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Acabas de crear un balanceador y todos los backends salen como unhealthy, pero la app responde bien por IP interna. ¿Qué compruebas primero?</summary><p>Que exista una regla de firewall de <b>entrada (allow)</b> para los rangos de sondeo de Google (<code>35.191.0.0/16</code>, <code>130.211.0.0/22</code>; y los <code>209.85.*</code> según el tipo de balanceador) hacia el puerto del health check. Sin ella los sondeos no llegan.</p></details>
+  <details class="qa"><summary>Una VM actúa como appliance de firewall y es next hop de una ruta, pero descarta el tráfico en tránsito. ¿Qué falta?</summary><p>Habilitar <b>IP forwarding</b> en la instancia (deshabilitado por defecto; se configura a nivel de VM). Sin él la VM descarta paquetes que no son para su propia IP.</p></details>
+  <details class="qa"><summary>Un cliente tiene una red heredada con un único rango global y quiere segmentar por región. ¿Es posible?</summary><p>No: las redes heredadas no admiten subredes regionales y ya no se pueden crear. Hay que migrar a una <b>red de VPC</b>, que admite cero o más subredes por región.</p></details>
+  <details class="qa"><summary>Al generar una URL firmada para un backend bucket obtienes 403 aunque la firma es correcta. ¿Qué paso del procedimiento probablemente falta?</summary><p>Dar a la <b>cuenta de servicio de Cloud CDN</b> el rol <code>objectViewer</code> sobre el bucket. Esa cuenta es propiedad de Cloud CDN y no aparece en la lista de cuentas de servicio del proyecto, por lo que hay que concederla por su identificador.</p></details>
+  <details class="qa"><summary>Los usuarios reportan lentitud y ves que los health checks de varios servidores fallan y suben los 5xx. ¿Qué Golden Signals indican esto?</summary><p><b>Errores</b> (5xx, servidores que fallan health checks) y, como consecuencia, probablemente <b>latencia</b>. Comprueba además <b>saturación</b> (CPU, conexiones disponibles) como causa raíz.</p></details>
+  <details class="qa"><summary>Necesitas generar una URL firmada desde la consola de Google Cloud. ¿Cómo?</summary><p>No se puede: solo con <code>gcloud compute sign-url</code> (o librerías/firma propia). La consola no ofrece esta opción.</p></details>
+</section>

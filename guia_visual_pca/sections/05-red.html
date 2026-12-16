@@ -1,0 +1,472 @@
+<section class="chapter" id="cap-05" data-title="Recursos de red" data-icon="🌐">
+  <div class="chapter-head"><div class="chapter-num">05</div>
+    <div><h2>Recursos de red</h2><p class="lead">VPC, firewall, balanceo, DNS, CDN, conectividad híbrida y seguridad perimetral: los recursos más importantes para que el resto funcione, y un bloque muy preguntado en el examen PCA.</p></div></div>
+
+  <p>Es un tema complejo, pero de fácil despliegue dentro de GCP. Mapa del capítulo:</p>
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">🧱</span><h4>Base</h4><p>VPC, subredes, firewall, Shared VPC, VPC Peering, IAP.</p></div>
+    <div class="card green"><span class="icon">⚖️</span><h4>Entrega</h4><p>Cloud Load Balancing, Cloud CDN, Cloud DNS, Traffic Director.</p></div>
+    <div class="card yellow"><span class="icon">🔗</span><h4>Híbrida</h4><p>Peering, Interconnect, Cloud VPN, Cloud Router, NCC.</p></div>
+    <div class="card red"><span class="icon">🛡️</span><h4>Seguridad</h4><p>Cloud IDS, Cloud Armor, VPC Service Controls, Cloud NAT.</p></div>
+  </div>
+
+  <!-- ===================== SEGURIDAD / DETECCIÓN ===================== -->
+  <h3>Cloud IDS — Intrusion Detection System</h3>
+  <div class="card red">
+    <span class="icon">🕵️</span><h4>Sistema de detección de intrusos de Cloud</h4>
+    <p>Servicio administrado que ayuda a detectar cierto <b>malware, spyware, ataques de comando y control</b> y otras amenazas basadas en la red.</p>
+    <p>Funciona mediante la creación de una <b>red interconectada con VM duplicadas</b> (tráfico espejado).</p>
+  </div>
+
+  <!-- ===================== DNS ===================== -->
+  <h3>Cloud DNS</h3>
+  <p>Servicio de sistema de nombres de dominio (DNS) <b>global, resiliente y de alto rendimiento</b> que publica tus nombres de dominio en el DNS global de manera rentable. Es una BBDD distribuida y jerárquica que permite almacenar direcciones IP y otros datos y buscarlos por nombre. Publicas zonas y registros <b>sin la carga de administrar tus propios servidores y software DNS</b>.</p>
+  <div class="grid cols-2">
+    <div class="card green"><span class="icon">🌍</span><h4>Zona pública</h4><p>Visible para la <b>Internet pública</b>.</p></div>
+    <div class="card purple"><span class="icon">🔒</span><h4>Zona privada (administrada)</h4><p>Visible solo desde <b>una o más redes VPC</b> que especifiques.</p></div>
+  </div>
+  <div class="callout exam"><p>"Resolver nombres internos solo dentro de la VPC" → <b>zona privada</b>. "Publicar el dominio de la web a Internet" → <b>zona pública</b>.</p></div>
+
+  <!-- ===================== LOAD BALANCING ===================== -->
+  <h3>Cloud Load Balancing</h3>
+  <p>Servicio gestionado y <b>definido por software</b> que te permite ubicar recursos de GCP detrás de <b>una sola dirección IP</b> accesible de forma externa o interna para la red VPC. Distribuye el tráfico entre múltiples instancias de tu aplicación, reduciendo el riesgo de problemas de rendimiento. Entrega contenido lo más cerca posible de los usuarios y puede responder a <b>más de un millón de consultas por segundo</b>.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 340" role="img" aria-label="Balanceador HTTP(S) global: usuarios de varias regiones llegan a una sola IP anycast; un mapa de URL reparte hacia backends en dos regiones y un bucket de Cloud Storage">
+      <defs><marker id="ah05a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="30" width="130" height="50" rx="10"/><text x="75" y="60" text-anchor="middle">👤 Usuario EE. UU.</text>
+      <rect class="box fill-b" x="10" y="140" width="130" height="50" rx="10"/><text x="75" y="170" text-anchor="middle">👤 Usuario Europa</text>
+      <rect class="box fill-b" x="10" y="250" width="130" height="50" rx="10"/><text x="75" y="280" text-anchor="middle">👤 Usuario Asia</text>
+      <path class="line" d="M140 55 L200 150" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M140 165 L200 165" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M140 275 L200 180" style="marker-end:url(#ah05a)"/>
+      <rect class="box y fill-y" x="200" y="125" width="150" height="80" rx="12"/>
+      <text x="275" y="155" text-anchor="middle">IP anycast única</text>
+      <text class="sm" x="275" y="175" text-anchor="middle">LB HTTP(S) externo</text>
+      <text class="sm" x="275" y="192" text-anchor="middle">Premium · IPv4 + IPv6</text>
+      <rect class="box p fill-p" x="390" y="140" width="110" height="50" rx="10"/><text x="445" y="161" text-anchor="middle">Mapa de URL</text><text class="sm" x="445" y="178" text-anchor="middle">reglas de ruta</text>
+      <path class="line" d="M350 165 L390 165" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M500 155 L560 55" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M500 165 L560 165" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M500 175 L560 275" style="marker-end:url(#ah05a)"/>
+      <rect class="box g fill-g" x="560" y="20" width="190" height="70" rx="10"/><text x="655" y="45" text-anchor="middle">Backend región A</text><text class="sm" x="655" y="65" text-anchor="middle">Grupo de instancias (GCE)</text><text class="sm" x="655" y="80" text-anchor="middle">o NEG</text>
+      <rect class="box g fill-g" x="560" y="130" width="190" height="70" rx="10"/><text x="655" y="155" text-anchor="middle">Backend región B</text><text class="sm" x="655" y="175" text-anchor="middle">GKE / NEG sin servidores</text><text class="sm" x="655" y="190" text-anchor="middle">(Cloud Run, GAE, Functions)</text>
+      <rect class="box t fill-t" x="560" y="240" width="190" height="70" rx="10"/><text x="655" y="265" text-anchor="middle">Bucket Cloud Storage</text><text class="sm" x="655" y="285" text-anchor="middle">contenido estático</text>
+    </svg>
+    <figcaption>Balanceo global: una sola IP anycast, backends en varias regiones y un mapa de URL que enruta las solicitudes HTTPS a servicios de backend o buckets.</figcaption>
+  </figure>
+
+  <h4>Tipos de balanceador de carga</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ámbito</th><th>Tipo</th><th>Qué hace / cuándo</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="3"><span class="badge green">Global</span></td><td>HTTP(S) externo</td><td>Para tráfico HTTP(S). Balanceador más común para una aplicación web típica.</td></tr>
+      <tr><td>Proxy SSL</td><td>Proxy inverso que distribuye tráfico SSL de Internet a VM de tu VPC. Diseñado para tráfico que <b>no es HTTP(S)</b>.</td></tr>
+      <tr><td>TCP Proxy</td><td>Proxy inverso que distribuye tráfico TCP de Internet a VM de la VPC. Para TCP en puertos conocidos específicos, como SMTP (25).</td></tr>
+      <tr><td rowspan="3"><span class="badge teal">Regional</span></td><td>TCP/UDP regional (externo)</td><td>Balanceador regional de <b>transferencia</b> (pass-through). Distribuye tráfico externo entre VM de la misma región.</td></tr>
+      <tr><td>HTTP(S) interno</td><td>Capa 7 basado en proxy; ejecuta y escala servicios tras una <b>IP interna</b>. Distribuye HTTP/HTTPS a backends en GCE y GKE.</td></tr>
+      <tr><td>TCP/UDP interno</td><td>Regional, construido sobre la pila de virtualización de red <b>Andromeda</b>. Distribuye tráfico entre VM internas de la misma región en una VPC.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🌐</span><h4>Global vs regional</h4>
+      <ul>
+        <li><b>Global</b>: backends en varias regiones, los usuarios acceden a las mismas aplicaciones y contenido mediante una sola IP <b>anycast</b>; IPv4 e IPv6.</li>
+        <li><b>Regional</b>: backends en una región; solo <b>IPv4</b>; emplea el nivel de servicio de red <b>Estándar</b>.</li>
+      </ul></div>
+    <div class="card purple"><span class="icon">↔️</span><h4>Interno vs externo</h4>
+      <ul>
+        <li><b>Interno</b>: distribuye el tráfico a instancias dentro de GCP.</li>
+        <li><b>Externo</b>: distribuye tráfico de Internet a la VPC; requiere el nivel <b>Premium</b> de los niveles de servicio de red.</li>
+      </ul></div>
+  </div>
+
+  <h4>Más detalles</h4>
+  <ul>
+    <li><b>IPv6</b> en balanceadores de proxy: Global External HTTPS LB, External SSL Proxy LB y External TCP Proxy LB.</li>
+    <li><b>Mapas de URL</b> (en LB externos —globales, regionales y clásicos— e internos): conjunto de reglas que enrutan solicitudes HTTPS entrantes a servicios de backend o buckets específicos. Un mapa de URL mínimo coincide con todas las rutas de solicitudes entrantes.</li>
+  </ul>
+
+  <h4>Árbol de decisión: ¿qué balanceador?</h4>
+  <div class="tree">
+    <div class="node">¿Tráfico de Internet (externo) o interno a la VPC?</div>
+    <div class="arrow">⬇</div>
+    <div class="row">
+      <div class="tree">
+        <div class="node">Externo (Premium)</div><div class="arrow">⬇</div>
+        <div class="node">¿HTTP(S)?</div><div class="arrow">⬇</div>
+        <div class="row"><div class="node">Sí → HTTP(S) externo (global)</div><div class="node">No → ¿SSL o TCP con backends en varias regiones? → Proxy SSL / TCP Proxy (global)</div><div class="node">No, una región, pass-through → TCP/UDP regional</div></div>
+      </div>
+      <div class="tree">
+        <div class="node">Interno</div><div class="arrow">⬇</div>
+        <div class="node">¿Capa 7 (HTTP/HTTPS)?</div><div class="arrow">⬇</div>
+        <div class="row"><div class="node">Sí → HTTP(S) interno</div><div class="node">No (TCP/UDP) → TCP/UDP interno</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout exam">
+    <p>"Una sola IP, usuarios en todo el mundo, web" → <b>HTTP(S) externo global</b> (anycast, Premium). "Tráfico no HTTP cifrado con SSL" → <b>Proxy SSL</b>. "SMTP u otro TCP concreto" → <b>TCP Proxy</b>. "Solo en una región / tarifa barata" → regional + nivel <b>Estándar</b>. "Microservicios con IP interna" → <b>interno</b>.</p>
+  </div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Google ha reorganizado la gama (balanceadores de aplicación y de red, externos/internos, regionales/globales/clásicos y de pass-through frente a proxy). La clasificación del documento sigue siendo válida para el razonamiento del examen; trata los nombres exactos como "Application Load Balancer" (capa 7) y "Network Load Balancer" (capa 4) como equivalentes modernos.</p></div>
+
+  <!-- ===================== PEERING ===================== -->
+  <h3>Servicios de emparejamiento de red de GCP (peering)</h3>
+  <p>También conocido como <i>peering</i>: procedimiento de interconectar dos redes separadas para que intercambien tráfico (p. ej., recursos de GCP con la red privada de una empresa o un centro de datos). Dos soluciones principales:</p>
+  <div class="grid cols-2">
+    <div class="card yellow"><span class="icon">🔌</span><h4>Direct Peering — intercambio de tráfico directo</h4>
+      <p>Crea una <b>conexión dedicada</b> entre una red privada y la <b>red perimetral de Google</b>.</p>
+      <p><span class="badge red">Solo Google Workspace</span> No se usa para acceder a los recursos de computación de GCP.</p></div>
+    <div class="card yellow"><span class="icon">🏢</span><h4>Carrier Peering — por proveedores</h4>
+      <p>A través de un proveedor de servicios (p. ej., <b>Verizon</b>). Accede a las aplicaciones de Google para servicios de red empresarial que conectan tu infraestructura con Google.</p>
+      <ul><li>Mayor disponibilidad y menor latencia.</li><li>Se suele usar por seguridad, para exponer solo una parte de la red a la Internet pública al acceder a recursos de GCP.</li></ul></div>
+  </div>
+  <div class="callout warn"><p>Direct/Carrier Peering <b>no</b> es lo mismo que <b>VPC Peering</b> (entre dos VPC, ver más abajo) ni que Interconnect.</p></div>
+
+  <!-- ===================== HÍBRIDA ===================== -->
+  <h3>Conectividad híbrida de Google Cloud</h3>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 780 360" role="img" aria-label="Topología híbrida: red local conectada a una VPC de Google Cloud mediante Dedicated Interconnect, Partner Interconnect y Cloud VPN HA, con Cloud Router intercambiando rutas BGP">
+      <defs>
+        <marker id="ah05b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker>
+      </defs>
+      <rect class="box fill-y" x="10" y="40" width="180" height="280" rx="14"/>
+      <text x="100" y="68" text-anchor="middle">🏢 Red local</text>
+      <text class="sm" x="100" y="86" text-anchor="middle">on-prem / centro de datos</text>
+      <rect class="box" x="30" y="110" width="140" height="44" rx="8"/><text x="100" y="137" text-anchor="middle">Router local</text>
+      <rect class="box" x="30" y="180" width="140" height="44" rx="8"/><text x="100" y="207" text-anchor="middle">Peer gateway VPN</text>
+      <rect class="box" x="30" y="250" width="140" height="44" rx="8"/><text x="100" y="277" text-anchor="middle">Proveedor (partner)</text>
+
+      <rect class="box g fill-g" x="590" y="40" width="180" height="280" rx="14"/>
+      <text x="680" y="68" text-anchor="middle">☁️ VPC (Google Cloud)</text>
+      <text class="sm" x="680" y="86" text-anchor="middle">recurso global · subredes regionales</text>
+      <rect class="box g" x="610" y="110" width="140" height="44" rx="8"/><text x="680" y="137" text-anchor="middle">Cloud Router (BGP)</text>
+      <rect class="box g" x="610" y="180" width="140" height="44" rx="8"/><text x="680" y="207" text-anchor="middle">Cloud VPN Gateway</text>
+      <rect class="box g" x="610" y="250" width="140" height="44" rx="8"/><text x="680" y="277" text-anchor="middle">Adjuntos VLAN</text>
+
+      <path class="line" d="M170 132 L610 132" style="stroke-width:4;stroke:#1a73e8"/>
+      <text x="390" y="122" text-anchor="middle">Dedicated Interconnect · SLA 99,99 %</text>
+      <text class="sm" x="390" y="150" text-anchor="middle">conexión física · 10 Gbps por defecto (máx. 20 o 50)</text>
+
+      <path class="line" d="M170 202 L610 202" style="stroke-dasharray:8 6"/>
+      <text x="390" y="192" text-anchor="middle">Cloud VPN (IPsec) · HA 99,99 % / clásica 99,9 %</text>
+      <text class="sm" x="390" y="220" text-anchor="middle">cifrado sobre Internet pública</text>
+
+      <path class="line" d="M170 272 L610 272" style="stroke-width:3;stroke:#8e44ad"/>
+      <text x="390" y="262" text-anchor="middle">Partner Interconnect</text>
+      <text class="sm" x="390" y="290" text-anchor="middle">vía red del proveedor de servicios</text>
+
+      <text class="sm" x="390" y="340" text-anchor="middle">Cloud Router: BGP dinámico entre VPC y red local — Interconnect, Partner y HA VPN</text>
+    </svg>
+    <figcaption>Tres caminos de la red local a la VPC: Dedicated Interconnect (físico), Partner Interconnect (vía proveedor) y Cloud VPN (IPsec por Internet). Cloud Router intercambia rutas por BGP.</figcaption>
+  </figure>
+
+  <h4>Cloud Interconnect</h4>
+  <p>Ofrece conexiones de <b>nivel empresarial</b> a GCP mediante servicios de Google.</p>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🧵</span><h4>Dedicated Interconnect — interconexión dedicada</h4>
+      <ul>
+        <li><b>Conexión física específica</b> entre Google y tu red local.</li>
+        <li>Transfiere <b>grandes cantidades de datos</b>; puede ser más rentable que pagar más ancho de banda en la Internet pública.</li>
+        <li><b>SLA 99,99 %</b> de disponibilidad.</li>
+        <li>Capacidad de adjuntos por defecto <b>10 Gbps</b>; máximo <b>20 Gbps o 50 Gbps</b>. Se usa para solucionar problemas de latencia.</li>
+        <li><b>Disaster Recovery</b>: usar Dedicated Interconnect con <b>Cloud VPN HA</b> de respaldo por si falla la primera.</li>
+      </ul></div>
+    <div class="card purple"><span class="icon">🤝</span><h4>Partner Interconnect — Google Partner Interconnect</h4>
+      <ul>
+        <li>Conectividad entre tu red local y tu VPC a través de un <b>proveedor de servicios compatible</b>.</li>
+        <li>Los proveedores ya tienen conexiones físicas a la red de Google que ofrecen a sus clientes.</li>
+        <li>Tras establecer conectividad con el proveedor, le solicitas una interconexión de partner; al aprovisionarla, pasas tráfico entre tus redes a través de la red del proveedor.</li>
+      </ul></div>
+  </div>
+
+  <h4>Cloud VPN</h4>
+  <p>Servicio de red que protege el tráfico entre GCP (VPC) y otro punto de conexión mediante una conexión <b>IPsec</b>. Una puerta de enlace VPN <b>encripta</b> el tráfico entre las dos redes y la otra lo <b>desencripta</b>; garantiza que los datos que vienen de la Internet pública estén seguros antes de llegar a GCP. También permite conectar dos instancias de Cloud VPN entre sí. Permite usar <b>ECMP</b> siempre que el túnel esté disponible.</p>
+  <div class="grid cols-2">
+    <div class="card yellow"><span class="icon">🧓</span><h4>VPN clásica <span class="badge yellow">99,9 %</span></h4>
+      <ul>
+        <li>Una única interfaz y una única IP externa.</li>
+        <li>Túneles con enrutamiento dinámico (BGP) o estático (basado en rutas o políticas).</li>
+        <li>SLA del <b>99,9 %</b>.</li>
+      </ul>
+      <p class="sm"><span class="badge upd">dato del original</span> Nota: ciertas funciones dejarán de estar disponibles a partir del <b>31 de marzo de 2022</b>.</p></div>
+    <div class="card green"><span class="icon">🚀</span><h4>VPN con alta disponibilidad (HA) <span class="badge green">99,99 %</span></h4>
+      <ul>
+        <li>Conecta de forma segura tu red local con una VPC mediante IPsec <b>en una sola región</b>.</li>
+        <li>SLA del <b>99,99 %</b> (con dos interfaces y dos IP externas).</li>
+      </ul></div>
+  </div>
+  <p><b>Componentes básicos para desplegar una VPN:</b> Cloud VPN Gateway · Cloud Router · Peer Gateway.</p>
+
+  <h4>Tabla de comparación: HA VPN vs VPN clásica</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Función</th><th>VPN con alta disponibilidad</th><th>VPN clásica</th></tr></thead>
+    <tbody>
+      <tr><td>SLA</td><td>Del <b>99,99 %</b> cuando se configura con dos interfaces y dos direcciones IP externas.</td><td>Del <b>99,9 %</b>.</td></tr>
+      <tr><td>Creación de IP externas y reglas de reenvío</td><td>Direcciones IP externas creadas a partir de un grupo; <b>no requiere reglas de reenvío</b>.</td><td>Se deben crear direcciones IP externas y reglas de reenvío.</td></tr>
+      <tr><td>Opciones de enrutamiento</td><td>Enrutamiento dinámico (BGP).</td><td>Enrutamiento estático. Enrutamiento dinámico (BGP).</td></tr>
+      <tr><td>Dos túneles desde una puerta de enlace Cloud VPN a la misma puerta de enlace de intercambio de tráfico</td><td>Compatible</td><td>No compatible</td></tr>
+      <tr><td>Recursos API</td><td>Recurso <code>vpn-gateway</code></td><td>Recurso <code>target-vpn-gateway</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Cuándo usar qué (conectividad híbrida)</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Elige</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Grandes volúmenes de datos, baja latencia, 99,99 %, conexión física propia</td><td>Dedicated Interconnect</td><td>Conexión física Google↔red local; adjuntos de 10 Gbps por defecto.</td></tr>
+      <tr><td>Interconexión sin llegar a un punto de presencia de Google</td><td>Partner Interconnect</td><td>Se hace a través de un proveedor con conexión existente a Google.</td></tr>
+      <tr><td>Cifrado IPsec rápido, bajo coste, tráfico moderado</td><td>Cloud VPN (HA)</td><td>Túnel IPsec por Internet; HA ofrece 99,99 %.</td></tr>
+      <tr><td>Respaldo (DR) de una Interconnect</td><td>Cloud VPN HA</td><td>El documento lo recomienda si falla la primera.</td></tr>
+      <tr><td>Solo apps de Google Workspace</td><td>Direct Peering</td><td>No sirve para recursos de computación de GCP.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout exam"><p><b>VPN vs Interconnect:</b> VPN = cifrada (IPsec) por la <b>Internet pública</b>, rápida de montar y barata; Interconnect = conexión <b>dedicada/privada</b>, más ancho de banda y menor latencia. Si exige <b>SLA 99,99 %</b> con VPN → <b>HA VPN</b> (dos interfaces y dos IP externas), no la clásica (99,9 %). Para DR de una Dedicated Interconnect → <b>Cloud VPN HA</b>.</p></div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> La disponibilidad de 99,99 % en Interconnect requiere topología redundante (varias conexiones en distintas zonas de disponibilidad en el borde / metros), no una única conexión: diseña siempre con redundancia. Dato no recogido en el documento original.</p></div>
+
+  <!-- ===================== CLOUD ROUTER ===================== -->
+  <h3>Cloud Router</h3>
+  <p>Servicio de GCP <b>completamente distribuido y administrado</b> que usa el <b>Protocolo de Puerta de Enlace Fronteriza (BGP)</b>; programa rutas dinámicas personalizadas y escala con tu tráfico. Sirve para redes heredadas y VPC. Intercambia rutas dinámicamente entre tu VPC y tu red local: los cambios de prefijo y siguiente salto se propagan automáticamente, <b>sin rutas estáticas</b>.</p>
+  <div class="flow">
+    <div class="step"><b>Dedicated Interconnect</b>BGP</div>
+    <div class="step purple"><b>Partner Interconnect</b>BGP</div>
+    <div class="step green"><b>HA VPN</b>BGP</div>
+    <div class="step yellow"><b>Dispositivo Router</b>parte de Network Connectivity Center</div>
+  </div>
+  <div class="callout info"><p>Cloud Router puede <b>bloquear inundaciones SYN</b>. *Ataque medio abierto: tipo de DDoS que intenta que un servidor no esté disponible para el tráfico legítimo consumiendo todos sus recursos de red.</p></div>
+
+  <!-- ===================== VPC ===================== -->
+  <h3>Cloud VPC — Virtual Private Cloud</h3>
+  <p>Versión virtual de una red física, implementada dentro de la red de producción de Google mediante <b>Andromeda</b>. Los proyectos pueden contener varias redes VPC. Los proyectos nuevos comienzan con una red <b>default</b> con una subred en cada región. Da conectividad de red a GCE, GKE, entre otros.</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🌍</span><h4>VPC = recurso global</h4><p>Una VPC abarca todas las regiones.</p></div>
+    <div class="card green"><span class="icon">📍</span><h4>Subred = recurso regional</h4><p>Solo se puede crear una subred en una región (cada subred pertenece a una región). Las subredes de la misma VPC tienen interconexión entre ellas.</p></div>
+    <div class="card purple"><span class="icon">🧮</span><h4>Rango IP</h4><p>Cada subred controla el rango de IP de sus instancias. Mínimo para un rango principal o secundario: <b>8 IP (/29)</b>.</p></div>
+  </div>
+
+  <h4>Modo automático vs personalizado</h4>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🤖</span><h4>VPC modo automático</h4><p>Crea subredes en <b>cada región</b> de forma automática.</p></div>
+    <div class="card yellow"><span class="icon">🛠️</span><h4>VPC modo personalizado (custom)</h4><p>Comienza <b>sin subredes</b>: control total. Se puede crear más de una subred por región.</p></div>
+  </div>
+  <div class="callout exam"><p>"Control total del direccionamiento / evitar solapamientos con on-prem" → <b>modo custom</b>. La red <i>default</i> (automática) no es recomendable para producción.</p></div>
+
+  <h4>Subredes</h4>
+  <ul>
+    <li><b>Private Google Access</b> (Acceso Privado a Google): permite a VM con <b>solo IP privada</b> alcanzar la IP pública de los servicios y API de Google; el tráfico sale por la ruta por defecto (<code>0.0.0.0/0</code>).</li>
+    <li>Rangos IPv4 privados válidos (RFC 1918): <code>10.0.0.0/8</code> · <code>172.16.0.0/12</code> · <code>192.168.0.0/16</code>.</li>
+    <li>Es posible <b>expandir</b> el rango de una subred; el prefijo de la nueva longitud debe ser <b>más pequeño</b> que el original.</li>
+  </ul>
+  <pre class="cmd"><span class="c"># Expandir el rango IP de una subred</span>
+gcloud compute networks subnets expand-ip-range &lt;my-subnet&gt; --region=region --prefix-length=X</pre>
+  <p class="sm">El documento escribe <code>gcloud compute network subnets …</code> con un guion largo; la sintaxis real del subcomando es <code>networks subnets</code> con <code>--region</code>.</p>
+
+  <h4>Shared VPC (VPC compartida)</h4>
+  <div class="tree">
+    <div class="node">Proyecto host (aloja la red VPC común)</div>
+    <div class="arrow">⬇ IP internas</div>
+    <div class="row"><div class="node">Proyecto de servicio 1</div><div class="node">Proyecto de servicio 2</div><div class="node">Proyecto de servicio N</div></div>
+  </div>
+  <ul>
+    <li>Conecta recursos de varios proyectos a una red VPC común para comunicarse de forma segura y eficiente con IP internas.</li>
+    <li>Conecta proyectos <b>dentro de la misma organización</b> (misma carpeta o distintas).</li>
+    <li>Debes asignar un <b>proyecto host</b> y conectarle uno o más <b>proyectos de servicio</b>.</li>
+    <li>Útil para <b>aislar permisos y acceso</b> a los recursos.</li>
+  </ul>
+
+  <h4>VPC Peering</h4>
+  <p>Conectividad por <b>IP internas</b> entre dos redes VPC, sin importar si están en el mismo proyecto u organización. El tráfico permanece dentro de la red de Google y <b>no se desvía a Internet</b>.</p>
+  <div class="callout exam"><p>Misma organización, varios proyectos, administración centralizada de red → <b>Shared VPC</b>. Dos VPC independientes (incluso de organizaciones distintas) que deben hablar por IP interna → <b>VPC Peering</b>.</p></div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> El peering de VPC <b>no es transitivo</b>: si A↔B y B↔C, A no alcanza C. Y las subredes con rangos IP solapados no se pueden emparejar. Dato general del examen, no incluido en el documento.</p></div>
+
+  <h4>Cloud Firewall — reglas de firewall de VPC</h4>
+  <p>Se aplican a un proyecto y a una red determinada. Permiten o rechazan conexiones hacia o desde las VM según tu configuración. Las reglas habilitadas se aplican siempre, protegen las instancias sin importar configuración ni sistema operativo, <b>incluso si no se iniciaron</b>.</p>
+  <ul>
+    <li>Cada regla se aplica a la conexión <b>entrante o saliente</b>, pero no a ambas.</li>
+    <li>Admiten IPv4; IPv6 también en VPC con el protocolo habilitado. Se especifican en notación CIDR (p. ej. <code>192.168.1.0/24</code>).</li>
+    <li>Cada regla contiene rangos IPv4 <b>o</b> IPv6, no ambos.</li>
+    <li>Acción: <b>allow</b> o <b>deny</b>; afectan siempre que se apliquen.</li>
+    <li>Al crear la regla debes seleccionar una red VPC (la configuración está asociada a ella), aunque se aplique a nivel de instancia.</li>
+    <li>No vuelven a ensamblar paquetes TCP fragmentados: solo se aplica al <b>primer fragmento</b>, que contiene el encabezado TCP.</li>
+    <li>Se pueden usar <b>etiquetas de red (network tags)</b> y reglas de firewall para segmentar el tráfico.</li>
+  </ul>
+
+  <h4>Máximo de conexiones con estado</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo de máquina de la instancia</th><th>Cantidad máxima de conexiones con estado</th></tr></thead>
+    <tbody>
+      <tr><td>Máquinas de núcleo compartido</td><td>130.000</td></tr>
+      <tr><td>Instancias con 1 a 8 CPU virtuales</td><td>130.000 conexiones por vCPU</td></tr>
+      <tr><td>Instancias de más de 8 CPU virtuales</td><td>1.040.000 conexiones en total</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Reglas predeterminadas</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nombre</th><th>Dirección</th><th>Prioridad</th><th>Rangos de origen</th><th>Acción</th><th>Protocolo y puertos</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><code>default-allow-internal</code></td><td>ingress</td><td>65534</td><td>10.128.0.0/9</td><td>allow</td><td>tcp: 0-65535<br>udp: 0-65535</td><td>Permite conexiones entrantes a VM desde otras VM de la misma VPC.</td></tr>
+      <tr><td><code>default-allow-ssh</code></td><td>ingress</td><td>65534</td><td>0.0.0.0/0</td><td>allow</td><td>tcp: 22</td><td>Permite conexiones SSH, SCP o SFTP.</td></tr>
+      <tr><td><code>default-allow-rdp</code></td><td>ingress</td><td>65534</td><td>0.0.0.0/0</td><td>allow</td><td>tcp: 3389</td><td>Permite conexiones RDP de Microsoft.</td></tr>
+      <tr><td><code>default-allow-icmp</code></td><td>ingress</td><td>65535</td><td>0.0.0.0/0</td><td>allow</td><td>icmp</td><td>Permite usar la herramienta ping.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout exam"><p>Menor número de prioridad = <b>más prioridad</b> (0 es la máxima). Las reglas por defecto (65534/65535) son las de menor prioridad, así que cualquier regla tuya las anula. Todo el ingreso está denegado de forma implícita salvo que una regla lo permita.</p></div>
+
+  <h4>Identity-Aware Proxy — IAP</h4>
+  <div class="card purple">
+    <span class="icon">🪪</span><h4>IAP — servicio global</h4>
+    <ul>
+      <li>Capa de <b>autorización central</b> para operaciones a las que se accede mediante HTTPS.</li>
+      <li>Sirve para la <b>redirección de TCP</b>: túnel cifrado para reenviar tráfico <b>SSH, RDP</b> y otros a VM.</li>
+      <li>Permite conectarte a instancias Linux/Windows <b>sin IP externa</b> (SSH/RDP por IAP).</li>
+      <li>Los proxies de IAP se conectan a la <b>IP interna principal de nic0</b> de la VM.</li>
+    </ul>
+  </div>
+  <div class="callout exam"><p>"Administrar VM sin IP externa ni bastión ni VPN" → <b>IAP TCP forwarding</b>.</p></div>
+
+  <!-- ===================== SERVERLESS VPC ACCESS ===================== -->
+  <h3>Serverless VPC Access — Acceso a VPC sin servidores</h3>
+  <p>Conecta directamente a la VPC desde entornos sin servidores: <b>Cloud Run, App Engine y Cloud Functions</b>. El entorno envía solicitudes a la VPC con <b>DNS interno e IP internas</b>.</p>
+  <div class="grid cols-2">
+    <div class="card green"><span class="icon">🙈</span><h4>Beneficio 1</h4><p>Las solicitudes a la VPC <b>nunca se exponen a Internet</b>.</p></div>
+    <div class="card green"><span class="icon">⚡</span><h4>Beneficio 2</h4><p>Puede tener <b>menos latencia</b> que Internet.</p></div>
+  </div>
+
+  <!-- ===================== VPC SC ===================== -->
+  <h3>VPC Service Controls</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 640 220" role="img" aria-label="VPC Service Controls: perímetro que protege Cloud Storage y BigQuery; el acceso desde la red corporativa se permite y el acceso desde fuera del perímetro se bloquea">
+      <defs><marker id="ah05c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box r fill-r" x="190" y="15" width="260" height="190" rx="16" style="stroke-dasharray:8 5"/>
+      <text x="320" y="40" text-anchor="middle">Perímetro de servicio</text>
+      <rect class="box" x="215" y="70" width="95" height="50" rx="8"/><text x="262" y="100" text-anchor="middle">Cloud Storage</text>
+      <rect class="box" x="330" y="70" width="95" height="50" rx="8"/><text x="377" y="100" text-anchor="middle">BigQuery</text>
+      <text class="sm" x="320" y="165" text-anchor="middle">mitiga el robo de datos (exfiltración)</text>
+      <rect class="box g fill-g" x="10" y="75" width="130" height="50" rx="10"/><text x="75" y="105" text-anchor="middle">🏢 Red corporativa</text>
+      <path class="line" d="M140 100 L190 100" style="marker-end:url(#ah05c);stroke:#188038"/>
+      <text class="sm" x="165" y="90" text-anchor="middle">✔</text>
+      <rect class="box r fill-r" x="510" y="75" width="120" height="50" rx="10"/><text x="570" y="105" text-anchor="middle">🌐 Fuera</text>
+      <path class="line" d="M510 100 L455 100" style="stroke:#ea4335;stroke-dasharray:4 4"/>
+      <text x="482" y="92" text-anchor="middle">✖</text>
+    </svg>
+    <figcaption>El perímetro de VPC Service Controls protege servicios gestionados: se accede solo desde dentro de la red corporativa/perímetro autorizado.</figcaption>
+  </figure>
+  <ul>
+    <li>Mitigan el riesgo de <b>robo de datos (exfiltración)</b> en servicios de GCP como <b>Cloud Storage y BigQuery</b>.</li>
+    <li>Crean <b>perímetros</b> que protegen recursos y datos de los servicios que especifiques explícitamente.</li>
+    <li>Los clientes dentro de un perímetro con acceso privado a los recursos no tienen acceso a recursos no autorizados fuera del perímetro.</li>
+    <li>Solo se accede a los recursos siempre que se esté dentro de la red corporativa.</li>
+  </ul>
+  <div class="callout exam"><p>"Evitar exfiltración de datos de BigQuery/Cloud Storage incluso con credenciales válidas" → <b>VPC Service Controls</b> (IAM por sí solo no basta).</p></div>
+
+  <!-- ===================== CDN ===================== -->
+  <h3>Cloud CDN — Content Delivery Network</h3>
+  <p>También conocido como Red de Distribución de Contenidos. Usa la <b>red perimetral global de Google</b> para entregar contenido más cerca de los usuarios y acelerar sitios y aplicaciones. Funciona con el <b>balanceo de cargas HTTP(S) externo</b>, que aporta puertos e IP de frontend y los backends que responden. Los backends también se denominan <b>servidores de origen</b>.</p>
+  <div class="grid cols-3">
+    <div class="card"><h4>Grupo de instancias</h4></div>
+    <div class="card green"><h4>NEG zonales</h4><p>Grupos de extremos de red.</p></div>
+    <div class="card purple"><h4>NEG sin servidores</h4><p>Servicios de App Engine, Cloud Run o Cloud Functions.</p></div>
+    <div class="card yellow"><h4>NEG de Internet</h4><p>Para backends externos.</p></div>
+    <div class="card teal"><h4>Buckets de Cloud Storage</h4></div>
+  </div>
+  <h4>Buenas prácticas para optimizar la tasa de aciertos de caché (cache hit ratio)</h4>
+  <ul>
+    <li>Almacenar en caché el contenido <b>estático</b> con el encabezado de control de caché (<code>Cache-Control</code>).</li>
+    <li><b>No</b> almacenar en caché el contenido específico del usuario.</li>
+    <li>Usar <b>claves de caché personalizadas</b> para que Cloud CDN no fragmente la caché innecesariamente: permiten omitir o incluir cualquier combinación de protocolo, host y string de consulta.</li>
+  </ul>
+
+  <!-- ===================== TRAFFIC DIRECTOR ===================== -->
+  <h3>Traffic Director</h3>
+  <p>Plano de control <b>administrado</b> para redes de aplicaciones. Permite servicios globales y de alta disponibilidad con capacidades avanzadas de red de aplicaciones, como <b>administración del tráfico y observabilidad</b>. Admite la <b>malla de servicios</b> y otros patrones; por ejemplo, ejecutar microservicios en una malla de servicios global.</p>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Traffic Director forma parte hoy de <b>Cloud Service Mesh</b> (nombre vigente de Anthos Service Mesh), que ofrece el plano de control gestionado de malla de servicios basado en Istio/Envoy. En preguntas modernas, "malla de servicios gestionada" → <b>Cloud Service Mesh</b>.</p></div>
+
+  <!-- ===================== ARMOR ===================== -->
+  <h3>Cloud Armor</h3>
+  <p>Protege tu infraestructura y aplicaciones de ataques <b>DDoS de capa 3 o capa 4</b>, ataques volumétricos de <b>capa 7</b> y otros dirigidos a aplicaciones. Aprovecha la red global de Google para <b>detectar y absorber</b> ataques y filtrar tráfico con <b>políticas de seguridad</b> configurables por el usuario.</p>
+  <div class="card red"><span class="icon">🛡️</span><h4>Cloud Armor Managed Protection Plus</h4><p>Suscripción de protección de aplicaciones administradas que combina <b>Cloud Armor WAF</b> y <b>DDoS Protection</b> con servicios y capacidades adicionales.</p></div>
+  <div class="callout exam"><p>"DDoS / WAF / bloquear IP o países en el balanceador" → <b>Cloud Armor</b> (se asocia a servicios de backend del LB externo).</p></div>
+
+  <!-- ===================== NAT ===================== -->
+  <h3>Cloud NAT</h3>
+  <p>Servicio de traducción de direcciones de red <b>administrado, distribuido y definido por software</b>. Permite que recursos <b>sin IP externa</b> creen conexiones <b>salientes</b> a Internet.</p>
+  <ul>
+    <li>Instancias de GCE sin direcciones IP externas.</li>
+    <li>Clústeres privados de GKE.</li>
+    <li>Instancias de Cloud Run mediante Serverless VPC Access.</li>
+    <li>Instancias de Cloud Functions mediante Serverless VPC Access.</li>
+    <li>Instancias del entorno estándar de App Engine mediante Serverless VPC Access.</li>
+  </ul>
+  <div class="callout exam"><p>"VM privadas que necesitan salir a Internet (actualizaciones) sin IP pública y sin permitir conexiones entrantes" → <b>Cloud NAT</b>.</p></div>
+
+  <!-- ===================== NCC ===================== -->
+  <h3>Network Connectivity Center</h3>
+  <p>Producto de conectividad con arquitectura <b>concentrador y radio</b> (hub-and-spoke) para administrar la conectividad híbrida. Cada recurso de conectividad es un <b>radio</b> (spoke) adjunto a un recurso central, el <b>concentrador</b> (hub).</p>
+  <div class="tree">
+    <div class="node">Concentrador (hub)</div><div class="arrow">⬇ ⬆</div>
+    <div class="row"><div class="node">Radio: VPN</div><div class="node">Radio: Interconnect</div><div class="node">Radio: dispositivo router (SD-WAN)</div><div class="node">Radio: VPC</div></div>
+  </div>
+  <p>Incluye el <b>dispositivo router</b>: instala un dispositivo virtual de red de terceros en GCP e intercambia rutas con Cloud Router. Permite:</p>
+  <ul>
+    <li>Conectar una red externa de GCP con un router SD-WAN de terceros u otro dispositivo virtual.</li>
+    <li>Usar la red de Google como <b>WAN</b> para conectar sitios fuera de GCP.</li>
+    <li>Supervisar el tráfico de un proyecto con un firewall de terceros.</li>
+    <li>Usar un router virtual de terceros para conectar redes VPC entre sí.</li>
+  </ul>
+
+  <!-- ===================== NIC ===================== -->
+  <h3>Network Intelligence Center</h3>
+  <p>Una sola consola para gestionar visibilidad, supervisión y solución de problemas de la red de GCP. <b>4 funciones</b>:</p>
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">🗺️</span><h4>Topología de red</h4></div>
+    <div class="card green"><span class="icon">🧪</span><h4>Pruebas de conectividad</h4></div>
+    <div class="card yellow"><span class="icon">🔥</span><h4>Firewall Insights</h4><p>Recomendaciones de firewall*</p></div>
+    <div class="card purple"><span class="icon">📈</span><h4>Dashboard de rendimiento</h4></div>
+  </div>
+  <div class="callout info"><p>*Para ver detalles hay que habilitar el <b>registro (logs)</b> de las reglas de firewall. Para no incurrir en costes de almacenamiento, se pueden deshabilitar los campos de metadatos expandiendo los detalles de los registros.</p></div>
+
+  <!-- ===================== TIERS ===================== -->
+  <h3>Network Service Tiers</h3>
+  <p>Permiten seleccionar distintas redes de calidad (niveles) para el <b>tráfico saliente a Internet</b>.</p>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">⭐</span><h4>Premium</h4><p>Requerido por los balanceadores <b>externos globales</b>; IP anycast; el tráfico circula por la red global de Google.</p></div>
+    <div class="card yellow"><span class="icon">💲</span><h4>Estándar</h4><p>Usado por el balanceo <b>regional</b> (solo IPv4).</p></div>
+  </div>
+
+  <!-- ===================== SERVICE DIRECTORY ===================== -->
+  <h3>Service Directory — Directorio de servicios</h3>
+  <p>Lugar único para <b>publicar, descubrir y conectarse</b> a servicios de forma consistente y confiable, independientemente del entorno. Admite servicios en <b>GCP, multinube y locales</b> y escala hasta <b>miles de servicios y terminales</b> para un solo proyecto.</p>
+
+  <h3>Ampliaciones para el examen</h3>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> <b>Private Service Connect (PSC)</b>: expone servicios (de Google, de terceros o propios) como un <b>endpoint con IP interna</b> dentro de tu VPC, sin VPC Peering ni IP públicas, y sin problemas de solapamiento de rangos. Es la forma moderna de consumir/publicar servicios de forma privada, y reemplaza muchos usos de Private Service Access/peering de servicios. Contenido general del examen, no incluido en el documento original.</p></div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> <b>Cloud Service Mesh</b> (antes Anthos Service Mesh, que usaba Traffic Director como plano de control): malla de servicios gestionada con mTLS, gestión de tráfico y observabilidad entre microservicios.</p></div>
+
+  <h3>Resumen: cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad</th><th>Servicio</th></tr></thead>
+    <tbody>
+      <tr><td>Detectar malware / amenazas de red por tráfico espejado</td><td>Cloud IDS</td></tr>
+      <tr><td>DNS público o interno (zona privada)</td><td>Cloud DNS</td></tr>
+      <tr><td>Una IP global para una web</td><td>HTTP(S) LB externo + Cloud CDN + Cloud Armor</td></tr>
+      <tr><td>Unir proyectos de una organización en una red común</td><td>Shared VPC</td></tr>
+      <tr><td>Unir dos VPC por IP interna</td><td>VPC Peering</td></tr>
+      <tr><td>Acceder a VM sin IP externa por SSH/RDP</td><td>IAP</td></tr>
+      <tr><td>Serverless → recursos internos de VPC</td><td>Serverless VPC Access</td></tr>
+      <tr><td>Evitar exfiltración de BigQuery / Cloud Storage</td><td>VPC Service Controls</td></tr>
+      <tr><td>Salida a Internet sin IP externa</td><td>Cloud NAT</td></tr>
+      <tr><td>Híbrido hub-and-spoke / SD-WAN</td><td>Network Connectivity Center</td></tr>
+      <tr><td>Diagnóstico y topología de red</td><td>Network Intelligence Center</td></tr>
+      <tr><td>Registro y descubrimiento de servicios multi-entorno</td><td>Service Directory</td></tr>
+      <tr><td>Malla de servicios global</td><td>Traffic Director → Cloud Service Mesh</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Tu empresa necesita conectar su centro de datos con GCP con un SLA del 99,99 % usando túneles IPsec por Internet. ¿Qué opción eliges?</summary><p><b>HA VPN</b> configurada con dos interfaces y dos direcciones IP externas (99,99 %). La VPN clásica solo ofrece 99,9 %.</p></details>
+  <details class="qa"><summary>Tienes una Dedicated Interconnect y quieres un plan de recuperación ante desastres si falla. ¿Qué añades?</summary><p><b>Cloud VPN HA</b> como respaldo, tal como recomienda el documento. Cloud Router con BGP intercambia las rutas dinámicamente.</p></details>
+  <details class="qa"><summary>Una aplicación web global tiene backends en varias regiones y los usuarios deben acceder con una sola IP. ¿Qué balanceador y qué nivel de red?</summary><p><b>HTTP(S) externo global</b> con IP anycast, que requiere el nivel de servicio de red <b>Premium</b>. El balanceo regional usaría Estándar y solo IPv4.</p></details>
+  <details class="qa"><summary>Varios equipos de una misma organización, cada uno con su proyecto, deben compartir una red con IP internas y permisos separados. ¿Shared VPC o VPC Peering?</summary><p><b>Shared VPC</b>: un proyecto host y varios proyectos de servicio dentro de la misma organización; aísla permisos y accesos. VPC Peering conecta dos VPC independientes.</p></details>
+  <details class="qa"><summary>Quieres impedir que datos de BigQuery y Cloud Storage salgan fuera de la red corporativa aunque alguien tenga credenciales válidas. ¿Qué usas?</summary><p><b>VPC Service Controls</b>: perímetros de servicio que mitigan la exfiltración de datos de servicios gestionados.</p></details>
+</section>

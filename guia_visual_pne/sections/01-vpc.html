@@ -1,0 +1,342 @@
+<section class="chapter" id="cap-01" data-title="VPC, rutas y acceso privado" data-icon="🌐">
+  <div class="chapter-head"><div class="chapter-num">01</div>
+    <div><h2>Cloud VPC, rutas y acceso privado</h2><p class="lead">La VPC es la base de todo el examen PNE: subredes, rutas, registros de red, duplicación de paquetes y las cuatro formas de llegar a servicios sin pasar por Internet (PGA, PSC, PSA y Serverless VPC Access).</p></div></div>
+
+  <div class="callout info"><p><b>Correcciones al fuente aplicadas en este capítulo:</b> los flags con guion largo (<code>–region</code>, <code>–prefix-length</code>) se han escrito como <code>--region</code> y <code>--prefix-length</code>; se han corregido erratas («trasnsferencia», «pro múltiples», «sientan para la cuota» → «cuentan para la cuota») y el verbo que faltaba en «las rutas de subred… solo están disponibles para productores como Apigee, Cloud SQL y Cloud TPU». El resto de datos se mantiene tal cual.</p></div>
+
+  <h3>Rol del Professional Cloud Network Engineer</h3>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🛠️</span><h4>Qué hace</h4><ul><li>Implementa y administra la arquitectura de red en Google Cloud.</li><li>Trabaja en equipos de redes o cloud junto a arquitectos que diseñan la infraestructura.</li><li>Asegura la implementación con CLI o consola.</li></ul></div>
+    <div class="card green"><span class="icon">🎯</span><h4>Experiencia</h4><ul><li>Al menos 1 año con Google Cloud.</li><li>Experiencia implementando: VPC, conectividad híbrida, servicios de red, redes en aplicaciones y contenedores, y seguridad de red.</li></ul></div>
+    <div class="card purple"><span class="icon">🧱</span><h4>Por qué importa</h4><p>Los recursos de red son los más importantes para que el resto de recursos funcionen en GCP. Es un tema complejo, pero de fácil despliegue.</p></div>
+  </div>
+
+  <h3>GCP en cifras</h3>
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">🌍</span><h4>34 regiones</h4></div>
+    <div class="card green"><span class="icon">📍</span><h4>101 zonas</h4></div>
+    <div class="card yellow"><span class="icon">⚡</span><h4>147 ubicaciones de red perimetral</h4></div>
+    <div class="card red"><span class="icon">🗺️</span><h4>+200 países y territorios</h4></div>
+  </div>
+  <p>Son servicios de computación en la nube que el propio Google utiliza en Gmail, Maps, etc. Todos los servicios de GCP proporcionan herramientas que cumplen la normativa <b>PCI DSS</b> sobre protección de datos de tarjetas de pago. <span class="badge">Fuente: 14-jun-2022</span></p>
+  <div class="callout update"><p>Las cifras (34 regiones, 101 zonas, 147 PoP) son de junio de 2022 y crecen con el tiempo; no se han re-verificado. Para el examen no se memorizan: lo importante es que las <b>redes VPC son globales</b> y las <b>subredes regionales</b>.</p></div>
+
+  <h3>Cloud VPC — Virtual Private Cloud</h3>
+  <p>Versión virtual de una red física, implementada dentro de la red de producción de Google mediante <b>Andromeda</b>. Da conectividad a recursos de GCE, GKE, etc. Un proyecto puede contener varias redes VPC. Los proyectos nuevos arrancan con una red <code>default</code> con una subred por región; las regiones nuevas se añaden automáticamente.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 300" role="img" aria-label="Una VPC global contiene subredes regionales; cada subred pertenece a una sola región y puede abarcar varias zonas">
+      <defs><marker id="ah1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="10" width="740" height="280" rx="16"/>
+      <text x="26" y="36">VPC (recurso GLOBAL) — una sola tabla de rutas y reglas de firewall a nivel VPC</text>
+      <rect class="box g fill-g" x="30" y="60" width="220" height="190" rx="12"/>
+      <text x="46" y="84">Región A (europe-west1)</text>
+      <rect class="box" x="46" y="98" width="188" height="48" rx="8"/><text x="60" y="118">Subred A1 10.0.1.0/24</text><text class="sm" x="60" y="136">recurso regional</text>
+      <rect class="box" x="46" y="156" width="188" height="48" rx="8"/><text x="60" y="176">Subred A2 10.0.2.0/24</text><text class="sm" x="60" y="194">zonas a, b, c</text>
+      <rect class="box y fill-y" x="270" y="60" width="220" height="190" rx="12"/>
+      <text x="286" y="84">Región B (us-central1)</text>
+      <rect class="box" x="286" y="98" width="188" height="48" rx="8"/><text x="300" y="118">Subred B1 10.1.1.0/24</text><text class="sm" x="300" y="136">recurso regional</text>
+      <rect class="box r fill-r" x="510" y="60" width="220" height="190" rx="12"/>
+      <text x="526" y="84">Región C (asia-east1)</text>
+      <rect class="box" x="526" y="98" width="188" height="48" rx="8"/><text x="540" y="118">Subred C1 192.168.1.0/24</text><text class="sm" x="540" y="136">recurso regional</text>
+      <path class="arr" style="marker-end:url(#ah1a)" d="M234 122 L286 122"/>
+      <path class="arr" style="marker-end:url(#ah1a)" d="M474 122 L526 122"/>
+      <text class="sm" x="30" y="274">Subredes de la misma VPC se comunican entre sí por IP interna (si el firewall lo permite), sin VPN.</text>
+    </svg>
+    <figcaption>VPC global, subredes regionales, rutas locales de subred a toda la VPC.</figcaption>
+  </figure>
+
+  <h4>Modos de red</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Modo</th><th>Cómo funciona</th><th>Cuándo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Automático</b></td><td>Crea una subred en cada región; rangos IPv4 de un conjunto predeterminado fijo. <b>No admite IPv6.</b></td><td>Pruebas y redes aisladas sencillas.</td></tr>
+      <tr><td><b>Personalizado (custom)</b></td><td>No crea subredes: control total de subredes y rangos. Eliges región, rango y tipo de pila (<b>IPv4, IPv6 o doble pila</b>). No crea reglas de firewall por defecto, pero sí rutas de subred y la de salida a Internet.</td><td><span class="badge green">Recomendado en producción</span>: evita el solapamiento (<i>overlapping</i>).</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>MTU por defecto: 1460 bytes.</b></li>
+    <li>Se puede pasar de <b>automático a personalizado</b>; la conversión es <b>unidireccional</b> (custom → auto no existe).</li>
+    <li>Tras convertir, revisa llamadas a la API y comandos <code>gcloud</code> que referencian <i>implícitamente</i> subredes creadas en modo automático: deben apuntar a la subred de forma explícita (p. ej. plantillas de Cloud Deployment Manager, editadas a mano).</li>
+  </ul>
+  <div class="callout exam"><p>Enunciado con «control de rangos IP / evitar solapamientos / IPv6» → <b>VPC en modo personalizado</b>. «Volver a modo automático» → <b>no es posible</b>. Las redes con peering o VPN no pueden tener rangos solapados.</p></div>
+
+  <h3>Subredes en GCP</h3>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">📐</span><h4>Reglas básicas</h4><ul>
+      <li>Cada subred controla el rango de IP de sus instancias.</li>
+      <li>Son <b>recursos regionales</b>: una subred, una región.</li>
+      <li>Subredes de la misma VPC tienen interconexión entre ellas.</li>
+      <li>Tamaño mínimo de rango principal o secundario: <b>8 IP (/29)</b>.</li>
+      <li>Rangos IPv4 válidos (RFC 1918): <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>.</li></ul></div>
+    <div class="card red"><span class="icon">🚫</span><h4>4 IP inutilizables por subred</h4><p>GCP usa las <b>dos primeras</b> y las <b>dos últimas</b> direcciones del rango principal.</p>
+      <p>Ejemplo /29 = 8 IP → solo <b>4 utilizables</b>.</p></div>
+  </div>
+  <ul>
+    <li><b>Alta disponibilidad:</b> crea una segunda subred en <b>otra región</b> para que la aplicación siga disponible si cae la región principal.</li>
+    <li><b>Instancias de Compute Engine:</b> la red/subred solo se asigna <b>antes de crearlas</b>; después no se pueden añadir ni quitar subredes, únicamente <i>cambiar</i>.</li>
+  </ul>
+
+  <h4>Expandir el rango de una subred</h4>
+  <p>El prefijo nuevo debe ser <b>más pequeño</b> (rango mayor) que el original; solo se puede ampliar, no reducir.</p>
+<pre class="cmd"><span class="c"># Ampliar rango de la subred (ej. /24 -> /20)</span>
+gcloud compute networks subnets expand-ip-range &lt;my-subnet&gt; --region=&lt;region&gt; --prefix-length=X</pre>
+  <div class="callout exam"><p>En una subred creada en <b>modo automático</b>, el prefijo más amplio al que se puede expandir es <b>/16</b>. Si necesitas más, convierte la red a personalizada.</p></div>
+
+  <h3>Rutas en GCP</h3>
+  <p>Definen por dónde viaja el tráfico de una instancia hacia destinos dentro o fuera de la VPC. Una ruta = <b>un prefijo de destino CIDR + un solo siguiente salto</b> (<i>next hop</i>). La tabla de enrutamiento se define <b>a nivel de VPC</b>; cada instancia tiene un controlador informado de las rutas aplicables y un paquete que sale de la VM va al siguiente salto de la ruta aplicable según el orden de enrutamiento.</p>
+
+  <h4>Tipos de rutas</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo</th><th>Destino</th><th>Siguiente salto</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge">Sistema</span> Salida a Internet</td><td><code>0.0.0.0/0</code> (IPv4), <code>::/0</code> (IPv6)</td><td><code>default-internet-gateway</code></td><td>Aplica a toda la VPC; se puede <b>quitar o reemplazar</b>.</td></tr>
+      <tr><td><span class="badge">Sistema</span> Subred</td><td>Rango de la subred</td><td>La propia red VPC (reenvía a VM y a balanceadores internos)</td><td>GCP la crea, actualiza y elimina en el ciclo de vida de la subred. Rutas locales para toda la VPC.</td></tr>
+      <tr><td><span class="badge yellow">Personalizada</span> Estática</td><td>Admite varios destinos</td><td>Puerta de enlace predeterminada, instancia, IP de una instancia, túnel VPN o balanceador de red de transferencia (passthrough) interno</td><td>Las crea el administrador.</td></tr>
+      <tr><td><span class="badge yellow">Personalizada</span> Dinámica</td><td>Destinos que no entran en conflicto con rutas de subred ni estáticas</td><td>Par de una sesión BGP en un Cloud Router</td><td>Se añaden y quitan automáticamente según lo aprendido por Cloud Router.</td></tr>
+      <tr><td><span class="badge purple">Peering</span> Ruta de subred</td><td>Rango de una subred en otra VPC conectada con VPC Peering</td><td>Siguiente salto en la VPC emparejada</td><td>Intercambio de subredes.</td></tr>
+      <tr><td><span class="badge purple">Peering</span> Estática/dinámica</td><td>Rutas estáticas o dinámicas en la VPC emparejada</td><td>Siguiente salto en la VPC emparejada</td><td>Intercambio de rutas personalizadas (hay que importar/exportar).</td></tr>
+    </tbody></table></div>
+
+  <div class="callout tip"><p><b>Ampliación:</b> cuando varias rutas coinciden, GCP aplica el orden de enrutamiento: primero la <b>coincidencia de prefijo más largo</b> (más específica) y, a igual longitud, la de <b>menor prioridad numérica</b> (por defecto 1000). Las rutas de subred siempre ganan a las personalizadas que las solapen.</p></div>
+  <div class="callout exam"><p>«Una VM sin IP externa no sale a Internet» → falta ruta por defecto, Cloud NAT o IP externa. «Las instancias con una etiqueta deben salir por un appliance» → <b>ruta estática</b> con <i>next hop</i> instancia y tag de red.</p></div>
+
+  <h3>VPC Flow Logs</h3>
+  <p>Registran una <b>muestra</b> de flujos de red (≈ <b>1 de cada 10 paquetes</b>, según el fuente) enviados y recibidos por VMs, incluidos nodos GKE. Usos: monitorizar redes, detectar intrusiones, análisis de seguridad en tiempo real y optimizar gastos.</p>
+  <div class="grid cols-2">
+    <div class="card green"><span class="icon">✅</span><h4>Propiedades</h4><ul>
+      <li>Parte de <b>Andromeda</b>.</li>
+      <li>Se habilitan <b>a nivel de subred</b>; no añaden demora ni penalizan el rendimiento.</li>
+      <li>Solo protocolos <b>TCP y UDP</b> (según el fuente).</li>
+      <li>Solo redes VPC, <b>no redes heredadas</b>.</li>
+      <li>Exportación en tiempo real: con Pub/Sub se analizan con APIs de streaming.</li>
+      <li>Admiten filtros y VMs con varias interfaces de red.</li>
+      <li>Entre pods del mismo nodo GKE: habilitar <i>visibilidad dentro de los nodos</i> del clúster.</li></ul></div>
+    <div class="card yellow"><span class="icon">🔥</span><h4>Interacción con el firewall</h4><ul>
+      <li><b>Salida (egress):</b> se muestrea <b>antes</b> de las reglas de egress → aparecen aunque una regla los rechace.</li>
+      <li><b>Entrada (ingress):</b> se muestrea <b>después</b> de las reglas de ingress → si se deniegan, <b>no aparecen</b>.</li></ul></div>
+  </div>
+  <div class="flow">
+    <div class="step"><b>VM origen</b>egress</div>
+    <div class="step yellow"><b>Flow Log</b>muestreo antes del firewall de salida</div>
+    <div class="step red"><b>Firewall egress</b>puede denegar</div>
+    <div class="step red"><b>Firewall ingress</b>puede denegar</div>
+    <div class="step yellow"><b>Flow Log</b>muestreo tras el firewall de entrada</div>
+    <div class="step green"><b>VM destino</b></div>
+  </div>
+  <p>Se ven en <b>Cloud Logging</b> (filtrar entradas <code>vpc_flows</code> en Compute Engine, en <i>Log Name</i>) y se exportan a cualquier destino que admita exportación de Cloud Logging.</p>
+  <div class="callout exam"><p>«Quiero saber qué tráfico <b>entrante</b> está bloqueando el firewall» → Flow Logs <b>no</b> lo muestran; usa <b>Firewall Rules Logging</b>. «Detectar un host que exfiltra datos» → Flow Logs.</p></div>
+
+  <h3>Firewall Rules Logging</h3>
+  <p>Las reglas de firewall permiten o deniegan conectividad hacia/desde una VM según una configuración; <b>siempre están habilitadas</b> y protegen las instancias sin importar su configuración, SO o si están iniciadas. Los registros permiten auditar, verificar y analizar sus efectos.</p>
+  <ul>
+    <li><b>Deshabilitados por defecto</b> al crear una regla; pueden generar muchos registros y <b>subir el coste de Cloud Logging</b>.</li>
+    <li>Las <b>reglas implícitas</b> no tienen logs ni se pueden habilitar. Solución para ver lo bloqueado: crea una regla de <b>denegación con logging habilitado y prioridad inferior (número mayor)</b> a las demás, justo antes de la implícita, para obtener <i>hits</i>.</li>
+    <li>Solo conexiones <b>TCP y UDP</b>; para otros protocolos usa <b>Packet Mirroring</b>.</li>
+    <li>No soportado en redes heredadas.</li>
+  </ul>
+  <div class="callout update"><p>La guía actual de Google recomienda <b>Cloud NGFW</b> (políticas de firewall: jerárquicas, de red globales/regionales) frente a las reglas de firewall de VPC clásicas. El logging por regla se mantiene como concepto; se amplía en el capítulo de seguridad.</p></div>
+
+  <h3>Duplicación de paquetes (Packet Mirroring)</h3>
+  <p>Clona el tráfico de las instancias elegidas de una VPC y lo reenvía a un colector para su análisis. Captura <b>todo el tráfico</b>, incluidos <b>cargas útiles y encabezados</b>; se puede limitar a ingress, egress o ambos.</p>
+  <div class="callout warn"><p>La duplicación ocurre <b>en las VM, no en la red</b>: consume <b>ancho de banda adicional</b> de las VMs duplicadas.</p></div>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Packet Mirroring: VMs de origen duplicadas envían copia del tráfico a un balanceador interno passthrough con instancias colectoras">
+      <defs><marker id="ah1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="20" y="30" width="200" height="150" rx="12"/><text x="36" y="56">Fuentes duplicadas</text>
+      <text class="sm" x="36" y="80">subredes / network tags</text><text class="sm" x="36" y="98">/ nombres de instancia</text>
+      <rect class="box" x="36" y="112" width="80" height="40" rx="6"/><text x="52" y="137">VM 1</text>
+      <rect class="box" x="126" y="112" width="80" height="40" rx="6"/><text x="142" y="137">VM 2</text>
+      <rect class="box y fill-y" x="300" y="60" width="170" height="90" rx="12"/><text x="316" y="88">ILB passthrough</text><text class="sm" x="316" y="108">balanceador interno</text><text class="sm" x="316" y="126">(TCP/UDP) con policy</text>
+      <rect class="box g fill-g" x="550" y="30" width="190" height="150" rx="12"/><text x="566" y="56">Colectores</text>
+      <rect class="box" x="566" y="76" width="70" height="40" rx="6"/><text x="580" y="101">IDS 1</text>
+      <rect class="box" x="650" y="76" width="70" height="40" rx="6"/><text x="664" y="101">IDS 2</text>
+      <text class="sm" x="566" y="144">grupo de instancias</text>
+      <path class="arr" style="marker-end:url(#ah1b)" d="M220 105 L300 105"/>
+      <path class="arr" style="marker-end:url(#ah1b)" d="M470 105 L550 105"/>
+      <text class="sm" x="224" y="96">copia</text>
+    </svg>
+    <figcaption>La política de duplicación define fuente y destino (collector).</figcaption>
+  </figure>
+  <h4>Recursos necesarios</h4>
+  <ul>
+    <li><b>Política de Packet Mirroring</b> que especifique fuente y destino.</li>
+    <li><b>Fuente duplicada:</b> VMs de Compute Engine seleccionadas por <b>subredes, etiquetas de red (network tags) o nombres de instancia</b>. (El fuente pregunta «¿equivale a una regla de firewall?»: <b>no</b>; solo selecciona qué tráfico copiar, no permite ni deniega nada.)</li>
+    <li><b>Instancias colectoras</b> (<i>collector instances</i>): grupo de instancias detrás de un <b>balanceador de carga interno</b>.</li>
+    <li>Balanceador de red interno TCP/UDP/SSL (según el fuente; hoy: <b>passthrough Network Load Balancer interno</b>).</li>
+  </ul>
+  <p>Más información: <a href="https://cloud.google.com/vpc/docs/packet-mirroring?hl=es-419">Packet Mirroring (docs)</a></p>
+
+  <h3>Private Google Access (PGA)</h3>
+  <p>Permite que VMs <b>solo con IP interna</b> alcancen las IP externas de las API y servicios de Google, a través de la infraestructura de producción de Google. No pasa por Internet pública salvo que conectes a Google Cloud por una conexión externa. También permite el acceso a IP externas de <b>App Engine</b>, incluidos servicios de terceros basados en App Engine.</p>
+  <ul>
+    <li>Las instancias usan la ruta por defecto (<code>0.0.0.0/0</code>) para enviar tráfico a las API de Google.</li>
+    <li>Si lo <b>inhabilitas</b>, las VMs solo envían tráfico dentro de la VPC.</li>
+    <li><b>No tiene efecto</b> en instancias con IP externa.</li>
+    <li><b>PGA para hosts locales:</b> acceso a API de Google desde on-prem por Cloud VPN o Cloud Interconnect.</li>
+  </ul>
+  <h4>Requisitos</h4>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">📋</span><h4>Obligatorios</h4><ul>
+      <li>Habilitar PGA <b>a nivel de subred</b> en una VPC (las redes heredadas no lo admiten: no tienen subredes).</li>
+      <li>Habilitar previamente las API de Google que se vayan a usar (todas las API y servicios de Google Cloud lo soportan).</li>
+      <li>Red local conectada a la VPC por <b>túneles VPN o adjuntos de VLAN</b>.</li>
+      <li>La red local necesita rutas hacia los rangos de <code>private.googleapis.com</code> o <code>restricted.googleapis.com</code>.</li>
+      <li>Crear los registros necesarios en <b>Cloud DNS</b> si usas esos dominios, y asociarlos a sus IP.</li></ul></div>
+    <div class="card teal"><span class="icon">🔢</span><h4>Si se accede por IPv6</h4><ul>
+      <li>Instancias con un rango IPv6 <b>/96</b>.</li>
+      <li>El software en la instancia debe enviar paquetes con origen en una de esas direcciones IPv6.</li>
+      <li>Puede ser necesario actualizar entradas, rutas y reglas de firewall.</li></ul></div>
+  </div>
+  <pre class="cmd"><span class="c"># Habilitar Private Google Access en una subred (ampliación: comando equivalente a la opción de consola)</span>
+gcloud compute networks subnets update &lt;my-subnet&gt; --region=&lt;region&gt; --enable-private-ip-google-access</pre>
+  <div class="callout exam"><p><code>restricted.googleapis.com</code> (199.36.153.4/30) solo da acceso a las API compatibles con <b>VPC Service Controls</b>; <code>private.googleapis.com</code> (199.36.153.8/30) a todas. <i>(Ampliación; rangos no verificados en el MCP.)</i></p></div>
+
+  <h3>Opciones de acceso privado: PGA, PSC, PSA y Serverless VPC Access</h3>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🔒</span><h4>Private Service Connect (PSC)</h4><p>Conecta a Google, terceros o servicios propios con direccionamiento interno. Puedes consumir, producir o publicar servicios con IP internas.</p></div>
+    <div class="card green"><span class="icon">☁️</span><h4>Serverless VPC Access</h4><p>Conecta productos serverless a la VPC con direcciones internas (Cloud Run, App Engine estándar, Cloud Functions → IPv4 internas de la VPC).</p></div>
+    <div class="card purple"><span class="icon">🤝</span><h4>Private Services Access (PSA)</h4><p>Conecta a Google y a servicios de terceros de forma interna y directa a la VPC mediante <b>VPC Network Peering</b>.</p></div>
+    <div class="card yellow"><span class="icon">🌐</span><h4>Private Google Access</h4><p>VMs sin IP externa llegan a las IP públicas de las API de Google por la ruta por defecto.</p></div>
+  </div>
+
+  <div class="callout update"><p><b>Ampliación (no está en el fuente):</b> Serverless VPC Access (conector) sigue vigente, pero para nuevas cargas de Cloud Run Google recomienda <b>Direct VPC egress</b> (sin conector); para ampliar con tablas y límites, consulta el capítulo de servicios. No verificado en el MCP.</p></div>
+
+  <h3>Private Service Connect (PSC)</h3>
+  <p>Permite a los <b>consumidores</b> acceder de forma privada, desde su VPC, a servicios administrados y a los <b>productores</b> alojar esos servicios en sus propias VPC y ofrecerlos con conexión privada. Ejemplo: acceder a Cloud SQL con PSC → tú eres el consumidor y Google el productor. Los consumidores usan <b>sus propias IP internas</b> (rango dedicado) y el tráfico no sale de Google Cloud.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 240" role="img" aria-label="Private Service Connect: la VPC consumidora usa un endpoint con IP interna para llegar a un servicio publicado en la VPC del productor; la conexión solo la inicia el consumidor">
+      <defs><marker id="ah1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="20" y="20" width="300" height="200" rx="14"/><text x="36" y="46">VPC del consumidor</text>
+      <rect class="box" x="40" y="70" width="110" height="50" rx="8"/><text x="62" y="100">VM cliente</text>
+      <rect class="box y fill-y" x="180" y="70" width="120" height="50" rx="8"/><text x="192" y="92">Endpoint PSC</text><text class="sm" x="192" y="110">IP interna propia</text>
+      <text class="sm" x="40" y="160">Reglas de firewall sencillas:</text><text class="sm" x="40" y="178">solo origina el consumidor</text>
+      <rect class="box fill-g g" x="440" y="20" width="300" height="200" rx="14"/><text x="456" y="46">VPC del productor</text>
+      <rect class="box g" x="470" y="70" width="240" height="50" rx="8"/><text x="486" y="92">Service attachment</text><text class="sm" x="486" y="110">servicio publicado (ILB…)</text>
+      <rect class="box" x="470" y="140" width="110" height="50" rx="8"/><text x="492" y="170">Backends</text>
+      <path class="arr" style="marker-end:url(#ah1c)" d="M150 95 L180 95"/>
+      <path class="arr" style="marker-end:url(#ah1c)" d="M300 95 L470 95"/>
+      <path class="arr" style="marker-end:url(#ah1c)" d="M590 120 L560 140"/>
+      <text class="sm" x="330" y="86">backbone de Google</text>
+    </svg>
+    <figcaption>Conectividad unidireccional: el productor no puede iniciar conexiones hacia el consumidor.</figcaption>
+  </figure>
+
+  <h4>Qué admite PSC</h4>
+  <ul>
+    <li>Servicios alojados en VPC publicadas: <b>publicados por Google</b>, <b>por terceros</b>, o <b>dentro de la organización</b> (consumidor y productor pueden ser dos VPC distintas de la misma empresa).</li>
+    <li><b>API de Google</b>, como Cloud Storage o BigQuery.</li>
+  </ul>
+  <h4>Combinado con un Application Load Balancer HTTP(S)</h4>
+  <ul>
+    <li>Mapear URL y elegir qué servicios están disponibles para los consumidores.</li>
+    <li>Evaluar solicitudes y enrutarlas a la VM o servicio correcto.</li>
+    <li>Usar <b>certificados TLS administrados por el cliente</b>.</li>
+    <li>Habilitar <b>residencia de datos en tránsito</b> conectando a <b>endpoints regionales</b> de las API de Google desde cargas de trabajo en esa misma región.</li>
+  </ul>
+
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">⭐</span><h4>Beneficios generales</h4><ul>
+      <li>Salvo en los balanceadores externos globales HTTP(S), las conexiones usan <b>IP internas</b>.</li>
+      <li>El tráfico permanece en la <b>red troncal de Google</b>: más seguro y rápido que Internet.</li>
+      <li>Configuración simple: rangos internos que tú das y gestiona la tabla de rutas.</li></ul></div>
+    <div class="card"><span class="icon">🧑‍💻</span><h4>Para consumidores</h4><ul>
+      <li>Muy escalable: soporta <b>miles de consumidores</b>.</li>
+      <li>Acceden a VM y servicios de VPC productoras desde su VPC.</li>
+      <li>Controlan la IP interna usada para conectar a servicios gestionados.</li>
+      <li>No reservan rangos para los backends de servicios consumidos: eligen la IP de su propia subred.</li></ul></div>
+    <div class="card purple"><span class="icon">🏭</span><h4>Para productores</h4><ul>
+      <li>Pueden implementar <b>multi-tenant</b> (muchas VPC consumidoras).</li>
+      <li>Escalan a tantas VM como necesiten sin pedir más IP al consumidor.</li>
+      <li>No cambian reglas de firewall basadas en rangos de subred del consumidor.</li></ul></div>
+  </div>
+  <div class="callout tip"><p><b>Seguridad:</b> toda comunicación entre VPC consumidora y productora debe iniciarla el <b>consumidor</b>. El productor no puede iniciarla. Esa conectividad unidireccional simplifica el firewall y reduce el riesgo de tráfico no deseado originado en el productor.</p></div>
+
+  <h4>Advertencias</h4>
+  <ul>
+    <li>No se pueden crear endpoints PSC en la <b>misma VPC</b> que el servicio publicado al que acceden: solo para servicios publicados en <i>otra</i> VPC.</li>
+    <li>Las direcciones IP <b>cuentan para la cuota</b> del proyecto como direcciones IP internas globales.</li>
+    <li>Los endpoints PSC <b>no son accesibles desde VPC emparejadas</b> (peering): se crea un endpoint PSC en el proyecto emparejado.</li>
+  </ul>
+  <h4>Política de conexión a servicio (<i>service connection policy</i>)</h4>
+  <p>Recurso <b>regional</b>. Sus campos:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Qué especifica</th></tr></thead>
+    <tbody>
+      <tr><td>Clase de servicio (<i>service class</i>)</td><td>Tipo de servicio administrado para el que es la política.</td></tr>
+      <tr><td>Red de VPC</td><td>Alcance de la política.</td></tr>
+      <tr><td>Subredes</td><td>Direcciones IP para los endpoints PSC.</td></tr>
+      <tr><td>Límite de conexiones</td><td>Máximo de conexiones PSC que un productor puede crear en esa VPC y región.</td></tr>
+    </tbody></table></div>
+  <p>Más información: <a href="https://cloud.google.com/vpc/docs/private-service-connect?hl=es-419">Private Service Connect (docs)</a></p>
+
+  <h3>Private Service Access (PSA)</h3>
+  <p>Igual que PSC, permite consumir servicios del productor con <b>IPv4 internas</b>, pero la conexión usa <b>VPC Network Peering</b>; por eso <b>no hace falta importar ni exportar rutas</b> para la ruta de subred hacia el productor. Las rutas de subred sin PSA solo están disponibles para productores como <b>Apigee, Cloud SQL y Cloud TPU</b>. Consumidores y productores deben activar la <b>Service Networking API</b> en sus proyectos.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 200" role="img" aria-label="Private Service Access: VPC del cliente emparejada con la VPC gestionada por Google que aloja Cloud SQL, Apigee o Cloud TPU, con un rango reservado">
+      <defs><marker id="ah1d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="20" y="20" width="270" height="150" rx="14"/><text x="36" y="46">Tu VPC</text>
+      <rect class="box" x="40" y="70" width="110" height="46" rx="8"/><text x="62" y="98">VM</text>
+      <rect class="box y fill-y" x="165" y="70" width="110" height="46" rx="8"/><text x="170" y="90">Rango IP</text><text class="sm" x="170" y="106">reservado (alloc.)</text>
+      <rect class="box fill-p p" x="470" y="20" width="270" height="150" rx="14"/><text x="486" y="46">VPC del productor (Google)</text>
+      <rect class="box" x="490" y="70" width="110" height="46" rx="8"/><text x="504" y="98">Cloud SQL</text>
+      <rect class="box" x="615" y="70" width="110" height="46" rx="8"/><text x="636" y="98">Apigee</text>
+      <path class="line" d="M290 95 L470 95" stroke-dasharray="6 4"/>
+      <text x="320" y="86">VPC Network Peering</text>
+      <text class="sm" x="320" y="118">Service Networking API</text>
+    </svg>
+    <figcaption>PSA reutiliza VPC Network Peering (no transitivo); los rangos se reservan en tu VPC.</figcaption>
+  </figure>
+  <h4>Advertencias</h4>
+  <ul>
+    <li>Para conectar con redes <b>on-premises</b>, hay que <b>exportar las rutas</b> hacia la VPC del productor.</li>
+    <li>No todos los servicios de Google están soportados.</li>
+    <li>Aplican los <b>mismos límites y cuotas que VPC Network Peering</b>.</li>
+  </ul>
+  <div class="callout tip"><p><b>Ampliación:</b> el peering no es transitivo; el on-prem solo alcanza al productor si exportas las rutas personalizadas (vía <i>custom route export</i>) y, en el otro lado, el productor las importa.</p></div>
+
+  <h3>Serverless VPC Access</h3>
+  <p>Conecta directamente a la VPC desde entornos serverless (<b>Cloud Run, App Engine y Cloud Functions</b>), que así envían solicitudes mediante <b>DNS interno y direcciones IP internas</b>.</p>
+  <div class="grid cols-2">
+    <div class="card green"><span class="icon">🛡️</span><h4>Beneficio 1</h4><p>Las solicitudes a la VPC <b>nunca se exponen a Internet</b>.</p></div>
+    <div class="card teal"><span class="icon">⏱️</span><h4>Beneficio 2</h4><p>Menos latencia que por Internet.</p></div>
+  </div>
+
+  <h3>Cloud IDS — Intrusion Detection System</h3>
+  <p>Servicio administrado que ayuda a detectar cierto <b>malware, spyware, ataques de comando y control</b> y otras amenazas basadas en red. Funciona creando una red interconectada (peered) con <b>VMs duplicadas</b> (Packet Mirroring).</p>
+  <div class="callout update"><p><b>Realidad vigente:</b> Cloud IDS (tecnología Palo Alto Networks) se basa en <b>Packet Mirroring</b> hacia una red emparejada gestionada por Google (tráfico norte-sur y este-oeste). Solo <b>detecta y alerta</b>: <b>no bloquea ni repara</b>. Para actuar, usa <b>Cloud NGFW</b> (nivel Enterprise: IDPS).</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad / enunciado</th><th>Elige</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>VM sin IP externa debe llamar a Cloud Storage/BigQuery</td><td><b>Private Google Access</b> (subred)</td><td>Acceso a IP externas de Google sin Internet.</td></tr>
+      <tr><td>On-prem debe llamar a API de Google por VPN/Interconnect</td><td><b>PGA para hosts locales</b> + DNS <code>private/restricted.googleapis.com</code></td><td>Rutas y DNS apuntando a esos rangos.</td></tr>
+      <tr><td>Consumir un servicio publicado por un tercero/otra VPC con IP propia</td><td><b>Private Service Connect</b></td><td>Endpoint con IP interna, unidireccional y sin solapamientos.</td></tr>
+      <tr><td>Cloud SQL, Apigee o Cloud TPU por IP privada con rango reservado</td><td><b>Private Service Access</b></td><td>VPC Network Peering gestionado vía Service Networking.</td></tr>
+      <tr><td>Cloud Run / App Engine estándar / Cloud Functions hacia recursos de la VPC</td><td><b>Serverless VPC Access</b></td><td>Conector con IP y DNS internos.</td></tr>
+      <tr><td>Analizar payload de paquetes (IDS, forense)</td><td><b>Packet Mirroring</b></td><td>Copia cabeceras y carga útil.</td></tr>
+      <tr><td>Ver flujos, conteos y detectar patrones sin payload</td><td><b>VPC Flow Logs</b></td><td>Muestreo TCP/UDP por subred, sin impacto de rendimiento.</td></tr>
+      <tr><td>Auditar qué regla de firewall permite o deniega</td><td><b>Firewall Rules Logging</b></td><td>Por regla (no para las implícitas).</td></tr>
+      <tr><td>Detectar malware y C2 en la red</td><td><b>Cloud IDS</b></td><td>Detección gestionada (no bloquea).</td></tr>
+    </tbody></table></div>
+
+  <div class="callout exam"><p><b>Reglas de decisión:</b> «solo IP privadas + API de Google» → PGA · «servicio de tercero con IP interna propia, consumidor decide la IP» → PSC · «Cloud SQL con rango reservado + peering» → PSA · «serverless a recursos privados» → Serverless VPC Access · «PSC desde VPC emparejada» → no funciona, crea el endpoint en la VPC emparejada.</p></div>
+
+  <h3>Autoevaluación (escenarios PNE)</h3>
+  <details class="qa"><summary>Una VM sin IP externa en una subred nueva no consigue hablar con Cloud Storage. La ruta por defecto 0.0.0.0/0 existe. ¿Qué compruebas y habilitas?</summary>
+    <p>Que <b>Private Google Access</b> esté habilitado en <b>esa subred</b> (es por subred, no por VPC) y que la API esté habilitada y haya DNS/ruta hacia los dominios de Google. Sin PGA ni Cloud NAT ni IP externa, no hay salida. PGA no afecta a VMs con IP externa.</p></details>
+  <details class="qa"><summary>Quieres convertir una VPC automática en custom, y luego volver a auto «por si acaso». ¿Es posible y qué debes revisar?</summary>
+    <p>Auto → custom es posible, pero <b>unidireccional</b>: custom → auto <b>no</b>. Tras convertir, revisa scripts, plantillas (p. ej. Deployment Manager) y llamadas <code>gcloud</code>/API que referencian subredes de forma implícita; deben ser explícitas.</p></details>
+  <details class="qa"><summary>Una subred 10.0.0.0/24 se queda sin direcciones. ¿Qué comando usas y qué restricción hay?</summary>
+    <p><code>gcloud compute networks subnets expand-ip-range &lt;subred&gt; --region=&lt;r&gt; --prefix-length=X</code>, con X menor que 24 (p. ej. 22). Solo se puede ampliar. Si la subred fue creada por una red <b>automática</b>, el máximo es <b>/16</b>. El rango no debe solapar otras subredes de la VPC ni de redes conectadas.</p></details>
+  <details class="qa"><summary>El equipo de seguridad quiere inspeccionar la carga útil del tráfico de un grupo de VMs con un IDS de terceros. ¿Flow Logs sirve?</summary>
+    <p>No: Flow Logs solo guarda <b>metadatos de flujos muestreados</b> (TCP/UDP). Usa <b>Packet Mirroring</b>: política con fuente (subred/tag/instancia) y colectores tras un <b>balanceador interno passthrough</b>. Ten en cuenta el <b>ancho de banda extra</b> que consumen las VMs duplicadas. Para detección gestionada, <b>Cloud IDS</b> (que solo alerta).</p></details>
+  <details class="qa"><summary>Un cliente quiere publicar un servicio desde su VPC a 300 VPC de otros equipos sin pedirles rangos IP ni abrir reglas de firewall hacia ellos. ¿PSA o PSC? ¿Qué limitación hay si una de las consumidoras está emparejada con otra VPC?</summary>
+    <p><b>PSC</b>: modelo productor/consumidor, escalable a miles de consumidores, IP elegida por el consumidor, conexión unidireccional. Limitación: los endpoints PSC <b>no son accesibles desde VPC emparejadas</b>; la VPC emparejada debe crear su propio endpoint. PSA exigiría peering y rangos reservados y comparte las cuotas del peering.</p></details>
+  <details class="qa"><summary>Quieres ver en logs el tráfico denegado por la regla implícita de ingress. ¿Cómo?</summary>
+    <p>Las reglas implícitas <b>no admiten logging</b>. Crea una regla de <b>deny</b> ingress con <b>logging habilitado</b> y <b>prioridad numérica mayor</b> (menor prioridad) que el resto, de modo que capture el tráfico que habría caído en la implícita. Para protocolos distintos de TCP/UDP, usa Packet Mirroring.</p></details>
+
+  <div class="callout info"><p><b>Sin verificar en el MCP:</b> el muestreo exacto de VPC Flow Logs (≈1 de cada 10 paquetes) y que solo cubran TCP/UDP se mantienen según el fuente; las cifras de regiones/zonas (jun-2022); los rangos de <code>private/restricted.googleapis.com</code> y el flag <code>--enable-private-ip-google-access</code> son ampliaciones de conocimiento general; el estado actual de Serverless VPC Access frente a Direct VPC egress tampoco está verificado.</p></div>
+</section>

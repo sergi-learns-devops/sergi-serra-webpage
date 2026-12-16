@@ -1,0 +1,150 @@
+<section class="chapter" id="cap-07" data-title="GKE (Kubernetes)" data-icon="☸️">
+  <div class="chapter-head"><div class="chapter-num">07</div>
+    <div><h2>Google Kubernetes Engine (GKE)</h2>
+    <p class="lead">Kubernetes administrado de Google: modos Autopilot y Standard, objetos básicos, comandos y observabilidad. Pieza clave de las preguntas de arquitectura de contenedores y microservicios.</p></div></div>
+
+  <h3>Qué es GKE</h3>
+  <p>Entorno administrado para <b>implementar, administrar y escalar aplicaciones en contenedores</b> sobre la infraestructura de Google. Un clúster GKE agrupa varias máquinas (instancias de Compute Engine) y funciona con <b>Kubernetes</b> de código abierto, que proporciona los mecanismos para interactuar con el clúster.</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">⚖️</span><h4>Balanceo de carga</h4><p>Para instancias de GCE.</p></div>
+    <div class="card green"><span class="icon">🗂️</span><h4>Grupos de nodos</h4><p>Subconjuntos de nodos dentro del clúster (node pools).</p></div>
+    <div class="card yellow"><span class="icon">📈</span><h4>Autoescalado</h4><p>Del recuento de instancias de nodos del clúster.</p></div>
+    <div class="card purple"><span class="icon">⬆️</span><h4>Actualizaciones automáticas</h4><p>Del software de los nodos.</p></div>
+    <div class="card red"><span class="icon">🩹</span><h4>Reparación automática</h4><p>Mantiene los nodos disponibles y en buen estado.</p></div>
+    <div class="card teal"><span class="icon">📊</span><h4>Logging y monitoring</h4><p>Con Google Cloud Operations Suite.</p></div>
+  </div>
+
+  <h3>Modos de operación</h3>
+  <p>El nivel de flexibilidad, responsabilidad y control del clúster determina el modo.</p>
+  <div class="grid cols-2">
+    <div class="card yellow"><span class="icon">🛠️</span><h4>Standard</h4><ul>
+      <li>Flexibilidad de configuración de nodos y <b>control total</b> sobre la administración del clúster y la infraestructura de nodos.</li>
+      <li>Tú defines la configuración para producción.</li>
+      <li>Pagas por los <b>nodos</b> que usas.</li></ul></div>
+    <div class="card green"><span class="icon">🤖</span><h4>Autopilot</h4><ul>
+      <li>Infraestructura de clúster y nodos <b>administrada por Google</b>.</li>
+      <li>Te enfocas en las cargas de trabajo; pagas solo por los <b>recursos necesarios</b> para ejecutar las apps.</li>
+      <li>Preconfigurado con una configuración optimizada para producción.</li>
+      <li>Se puede considerar una opción <b>serverless</b>.</li></ul></div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Criterio</th><th>Standard</th><th>Autopilot</th></tr></thead><tbody>
+    <tr><td>Quién gestiona nodos</td><td>Tú</td><td>Google</td></tr>
+    <tr><td>Control / flexibilidad</td><td>Total</td><td>Menor, con buenas prácticas ya aplicadas</td></tr>
+    <tr><td>Facturación</td><td>Por nodos</td><td>Por recursos que piden las cargas de trabajo</td></tr>
+    <tr><td>Esfuerzo operativo</td><td>Mayor</td><td>Menor</td></tr>
+  </tbody></table></div>
+
+  <h3>Arquitectura de un clúster</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 900 420" role="img" aria-label="Arquitectura de un clúster GKE: plano de control administrado por Google y un grupo de nodos con VM de Compute Engine que ejecutan pods y contenedores">
+      <defs><marker id="ah07" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="10" width="880" height="400" rx="16"/>
+      <text x="30" y="36">Clúster GKE</text>
+      <rect class="box p fill-p" x="30" y="55" width="840" height="90" rx="12"/>
+      <text x="50" y="80">Plano de control (control plane) — administrado por Google</text>
+      <rect class="box" x="60" y="95" width="170" height="38" rx="8"/><text x="145" y="119" text-anchor="middle">API server</text>
+      <rect class="box" x="250" y="95" width="170" height="38" rx="8"/><text x="335" y="119" text-anchor="middle">Scheduler</text>
+      <rect class="box" x="440" y="95" width="200" height="38" rx="8"/><text x="540" y="119" text-anchor="middle">Controller manager</text>
+      <rect class="box" x="660" y="95" width="180" height="38" rx="8"/><text x="750" y="119" text-anchor="middle">etcd (estado)</text>
+      <rect class="box g fill-g" x="30" y="185" width="840" height="205" rx="12"/>
+      <text x="50" y="210">Grupo de nodos (node pool) — VM de Compute Engine</text>
+      <rect class="box" x="60" y="225" width="250" height="150" rx="10"/><text x="80" y="248">Nodo 1</text><text class="sm" x="80" y="266">kubelet · runtime de contenedores</text>
+      <rect class="box y fill-y" x="80" y="280" width="100" height="80" rx="8"/><text x="130" y="302" text-anchor="middle">Pod</text><text class="sm" x="130" y="322" text-anchor="middle">contenedor A</text><text class="sm" x="130" y="338" text-anchor="middle">contenedor B</text>
+      <rect class="box y fill-y" x="195" y="280" width="100" height="80" rx="8"/><text x="245" y="302" text-anchor="middle">Pod</text><text class="sm" x="245" y="322" text-anchor="middle">contenedor C</text>
+      <rect class="box" x="325" y="225" width="250" height="150" rx="10"/><text x="345" y="248">Nodo 2</text><text class="sm" x="345" y="266">kubelet · runtime de contenedores</text>
+      <rect class="box y fill-y" x="345" y="280" width="100" height="80" rx="8"/><text x="395" y="302" text-anchor="middle">Pod</text><text class="sm" x="395" y="322" text-anchor="middle">contenedor A</text>
+      <rect class="box y fill-y" x="460" y="280" width="100" height="80" rx="8"/><text x="510" y="302" text-anchor="middle">Pod</text><text class="sm" x="510" y="322" text-anchor="middle">DaemonSet</text>
+      <rect class="box" x="590" y="225" width="250" height="150" rx="10"/><text x="610" y="248">Nodo N</text><text class="sm" x="610" y="266">autoescalado · autorreparación</text>
+      <rect class="box y fill-y" x="610" y="280" width="100" height="80" rx="8"/><text x="660" y="302" text-anchor="middle">Pod</text><text class="sm" x="660" y="322" text-anchor="middle">contenedor A</text>
+      <rect class="box y fill-y" x="725" y="280" width="100" height="80" rx="8"/><text x="775" y="302" text-anchor="middle">Pod</text><text class="sm" x="775" y="322" text-anchor="middle">DaemonSet</text>
+      <path class="line" style="marker-end:url(#ah07)" d="M450 145 V185"/>
+      <text class="sm" x="460" y="170">gestiona los nodos</text>
+    </svg>
+    <figcaption>El control plane gestiona el clúster; los nodos (VM de GCE) agrupados en node pools ejecutan pods. Los componentes internos del control plane son conocimiento general de Kubernetes (el fuente solo habla de clúster, nodos y pods).</figcaption>
+  </figure>
+
+  <h3>Definiciones de Kubernetes</h3>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">📦</span><h4>Pod</h4><p>Unidad más pequeña de Kubernetes. Contiene <b>uno o más contenedores</b>.</p></div>
+    <div class="card green"><span class="icon">🚢</span><h4>Deployment</h4><p>Controlador que hace coincidir el estado actual (<i>current</i>) con el deseado (<i>desired</i>, fichero YAML). Para apps <b>sin estado</b> (stateless); el estado se puede guardar adjuntando un <b>Persistent Volume (PV)</b> para hacerlo persistente (stateful).</p></div>
+    <div class="card purple"><span class="icon">💽</span><h4>StatefulSet</h4><p>Recurso para gestionar aplicaciones <b>persistentes (stateful)</b>.</p></div>
+    <div class="card yellow"><span class="icon">👾</span><h4>DaemonSet</h4><p>Garantiza que el pod se ejecute en <b>todos los nodos</b>. Si se agrega/quita un nodo, agrega/elimina el pod automáticamente.</p></div>
+    <div class="card red"><span class="icon">🔐</span><h4>Secret</h4><p>Objetos seguros para datos sensibles: contraseñas, tokens OAuth, claves SSH.</p></div>
+    <div class="card teal"><span class="icon">⚙️</span><h4>ConfigMap</h4><p>Datos <b>no confidenciales</b>: archivos de configuración, argumentos de línea de comandos, variables de entorno.</p></div>
+  </div>
+  <div class="flow">
+    <div class="step"><b>Pods</b>nivel más bajo</div>
+    <div class="step green"><b>Deployments</b>nivel intermedio</div>
+    <div class="step purple"><b>Services</b>nivel más alto</div>
+  </div>
+  <p><b>Abstracción de más bajo a más alto en GKE:</b> Pods → Deployments → Services.</p>
+  <h4>Usos comunes de un DaemonSet</h4>
+  <ul><li>Daemon de <b>monitoreo</b> en cada nodo.</li><li>Daemon de <b>colección de logs</b> en cada nodo.</li><li>Daemon de <b>almacenamiento</b> del clúster (cluster storage daemon) en cada nodo.</li></ul>
+
+  <h3>Características y comandos</h3>
+  <div class="table-wrap"><table><thead><tr><th>Acción</th><th>Comando</th></tr></thead><tbody>
+    <tr><td>Habilitar autoescalado en el clúster</td><td><code>gcloud container clusters update &lt;cluster-name&gt; --enable-autoscaling</code></td></tr>
+    <tr><td>Actualizar ajustes de un clúster existente</td><td><code>gcloud container clusters update</code></td></tr>
+    <tr><td>Cambiar el tamaño de los nodos</td><td><code>gcloud container clusters resize &lt;cluster-name&gt; --num-nodes=X</code></td></tr>
+    <tr><td>Listar pods de todos los namespaces</td><td><code>kubectl get pods --all-namespaces</code></td></tr>
+    <tr><td>Información de un pod</td><td><code>kubectl describe pods &lt;pod-name&gt;</code></td></tr>
+    <tr><td>Listar contextos y clústeres que los usan</td><td><code>kubectl config get-contexts</code></td></tr>
+    <tr><td>Habilitar monitoring y logging en clúster existente</td><td><code>gcloud container clusters update &lt;cluster-name&gt; --zone=&lt;zone&gt; --monitoring=&lt;parameters&gt; --logging=&lt;parameters&gt; --enable-managed-prometheus</code></td></tr>
+  </tbody></table></div>
+  <pre class="cmd"><span class="c"># Autoescalado, redimensionado y observabilidad</span>
+gcloud container clusters update &lt;cluster-name&gt; --enable-autoscaling
+gcloud container clusters resize &lt;cluster-name&gt; --num-nodes=X
+gcloud container clusters update &lt;cluster-name&gt; --zone=&lt;zone&gt; --monitoring=&lt;parameters&gt; --logging=&lt;parameters&gt; --enable-managed-prometheus
+
+<span class="c"># kubectl</span>
+kubectl get pods --all-namespaces
+kubectl describe pods &lt;pod-name&gt;
+kubectl config get-contexts</pre>
+
+  <h4>Reglas y limitaciones</h4>
+  <div class="grid cols-2">
+    <div class="card red"><h4>Pod no desplegado</h4><p>Si un pod no se ha desplegado <b>no hay logs</b>. Revisa los <b>detalles del pod</b> (<code>kubectl describe pods</code>) para ver los mensajes de advertencia.</p></div>
+    <div class="card yellow"><h4>GPU</h4><p>Puedes añadir GPU a node pools <b>nuevos</b>. <b>No</b> se pueden añadir a node pools <b>existentes</b>.</p></div>
+  </div>
+
+  <h3>Logging y Monitoring en GKE</h3>
+  <div class="flow">
+    <div class="step green"><b>Por defecto</b>Cloud Monitoring y Cloud Logging se habilitan al crear el clúster</div>
+    <div class="step"><b>Resultado</b>Panel de monitorización y logs enviados a Cloud Logging</div>
+    <div class="step red"><b>Si no se habilita</b>Los logs quedan en el nodo worker y se pierden al eliminar el pod → troubleshooting difícil</div>
+  </div>
+  <ul>
+    <li>Para modificar qué métricas y logs se envían: editar el clúster en la sección de <b>Cloud Logging, Cloud Monitoring o Managed Service for Prometheus</b>.</li>
+    <li>Recomendado: <b>habilitar Logging durante la creación</b> del clúster.</li>
+    <li>Recomendado: exportación de Logging con una <b>pileta (sink) a GCS</b> y un trabajo de <b>Dataflow</b> para importar los logs de GCS a <b>BigQuery</b>.</li>
+  </ul>
+  <div class="callout update"><p><b>Anthos → GKE Enterprise.</b> Anthos se rebautizó <b>GKE Enterprise</b>; sus capacidades hoy están integradas en GKE o en productos/funciones separadas: <b>Config Sync, Policy Controller, Cloud Service Mesh</b> (antes Anthos Service Mesh) y Google Distributed Cloud. Usa "Cloud Service Mesh" para lo que el documento original llama Anthos Service Mesh. Las métricas de Cloud Operations se llaman hoy <b>Google Cloud Observability</b>.</p></div>
+  <div class="callout update"><p><b>Ampliación:</b> el registro de imágenes para GKE debe ser <b>Artifact Registry</b> (Container Registry está obsoleto). Despliegue progresivo: <b>Cloud Build + Cloud Deploy</b>. Acceso de pods a APIs de Google: <b>Workload Identity Federation for GKE</b> (mejor práctica frente a claves de cuentas de servicio).</p></div>
+
+  <h3>¿Cuándo usar qué? GCE vs GKE vs Cloud Run vs App Engine</h3>
+  <div class="callout update"><p><b>Ampliación</b> (conocimiento general del examen; el fuente solo describe cada servicio por separado).</p></div>
+  <div class="table-wrap"><table><thead><tr><th>Si necesitas…</th><th>Elige</th><th>Por qué</th></tr></thead><tbody>
+    <tr><td>Control total del SO, software con licencias, lift &amp; shift de VM, BBDD en VM</td><td><span class="badge">Compute Engine</span></td><td>IaaS; tú gestionas SO y parches (OS Patch Management)</td></tr>
+    <tr><td>Muchos microservicios en contenedores, portabilidad, ecosistema Kubernetes, sidecars/DaemonSet, GPU</td><td><span class="badge green">GKE</span></td><td>Orquestación completa; Autopilot reduce la operación</td></tr>
+    <tr><td>Contenedor sin estado HTTP/eventos, escalar a cero, pagar por uso, mínima operación</td><td><span class="badge purple">Cloud Run</span></td><td>Serverless de contenedores; opción preferente si no hace falta Kubernetes</td></tr>
+    <tr><td>App web con runtimes soportados, despliegue sencillo, escalado automático</td><td><span class="badge yellow">App Engine</span></td><td>PaaS; entorno estándar o flexible</td></tr>
+    <tr><td>Kubernetes sin gestionar nodos</td><td><span class="badge green">GKE Autopilot</span></td><td>Google gestiona nodos; pagas por recursos de los pods</td></tr>
+    <tr><td>Kubernetes con configuración de nodos a medida</td><td><span class="badge yellow">GKE Standard</span></td><td>Control total; pagas por nodos</td></tr>
+  </tbody></table></div>
+
+  <div class="callout exam"><p><b>Reglas rápidas:</b></p>
+    <p>• "Sin gestionar nodos / serverless Kubernetes" → <b>Autopilot</b>. "Control total de nodos" → <b>Standard</b>.</p>
+    <p>• "Un pod en cada nodo (agente de logs/monitoring)" → <b>DaemonSet</b>.</p>
+    <p>• "App con estado" → <b>StatefulSet</b> (+ Persistent Volume); "sin estado" → <b>Deployment</b>.</p>
+    <p>• "Contraseñas/tokens" → <b>Secret</b>; "configuración no sensible" → <b>ConfigMap</b>.</p>
+    <p>• "GPU en un node pool existente" → <b>no se puede</b>; crea un node pool nuevo.</p>
+    <p>• "Pod no arranca y no hay logs" → <code>kubectl describe pods</code>.</p>
+    <p>• "Logs de GKE a BigQuery" → sink a GCS + Dataflow → BigQuery (según el fuente).</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Un equipo pequeño quiere ejecutar contenedores en Kubernetes pagando solo por lo que usan sus pods y sin administrar nodos. ¿Qué modo de GKE?</summary><p><b>Autopilot</b>: Google administra la infraestructura del clúster y los nodos, con configuración optimizada para producción; se paga por los recursos necesarios para las apps. Standard exige gestionar y pagar los nodos.</p></details>
+  <details class="qa"><summary>Necesitas ejecutar un agente de recolección de logs en cada nodo del clúster, también en los nodos que se añadan por autoescalado. ¿Qué objeto usas?</summary><p>Un <b>DaemonSet</b>: garantiza un pod por nodo y lo agrega/elimina automáticamente cuando se agrega/quita un nodo.</p></details>
+  <details class="qa"><summary>Un pod no se ha desplegado y <code>kubectl logs</code> no devuelve nada. ¿Cómo diagnosticas?</summary><p>Si el pod no se desplegó no hay logs; usa <code>kubectl describe pods &lt;pod-name&gt;</code> y revisa los mensajes de advertencia (eventos). Además, comprueba que el Logging esté habilitado en el clúster: si no, los logs quedan solo en el nodo worker y se pierden al borrar el pod.</p></details>
+  <details class="qa"><summary>Quieres añadir GPU a las cargas de un clúster GKE existente. ¿Cómo?</summary><p>Crea un <b>node pool nuevo</b> con GPU; no se pueden añadir GPU a node pools existentes.</p></details>
+  <details class="qa"><summary>Tienes una BBDD que debe mantener datos tras reinicios de pods. ¿Deployment o StatefulSet?</summary><p><b>StatefulSet</b> para aplicaciones persistentes (stateful), con Persistent Volumes. El Deployment se usa para apps sin estado, aunque se puede hacer persistente adjuntando un PV.</p></details>
+</section>

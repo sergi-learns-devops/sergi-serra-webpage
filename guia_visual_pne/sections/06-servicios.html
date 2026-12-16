@@ -1,0 +1,304 @@
+<section class="chapter" id="cap-06" data-title="Servicios de red gestionados" data-icon="🧩">
+  <div class="chapter-head"><div class="chapter-num">06</div>
+    <div><h2>Servicios de red gestionados</h2><p class="lead">CDN, malla de servicios, NAT, Network Connectivity Center, Network Service Tiers y Service Directory: las piezas que completan el objetivo «configurar servicios de red gestionados» del examen PNE.</p></div></div>
+
+  <div class="callout info"><p><b>Correcciones al fuente.</b> Se han normalizado las comillas tipográficas de los comandos (<code>“…”</code> → <code>"…"</code>), se ha corregido «VIP (Volatile IP)» por <b>VIP = Virtual IP</b> y erratas menores (<i>perta</i> → puerta, <i>habilitador</i> → habilitados, <i>Pâra</i>). Los nombres antiguos de balanceadores («HTTP(S) externo global o clásico») se muestran con la taxonomía actual: <b>Application Load Balancer externo global o clásico</b>.</p></div>
+
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🚀</span><h4>Cloud CDN</h4><p>Caché en el borde de Google, sobre un Application LB externo.</p></div>
+    <div class="card green"><span class="icon">🕸️</span><h4>Cloud Service Mesh</h4><p>Antes Traffic Director: plano de control gestionado para redes de aplicaciones.</p></div>
+    <div class="card yellow"><span class="icon">🚪</span><h4>Cloud NAT</h4><p>NAT saliente gestionado para recursos sin IP externa.</p></div>
+    <div class="card purple"><span class="icon">🧭</span><h4>Network Connectivity Center</h4><p>Hub-and-spoke para conectividad híbrida y entre VPC.</p></div>
+    <div class="card teal"><span class="icon">🎚️</span><h4>Network Service Tiers</h4><p>Premium vs Standard para el tráfico a Internet.</p></div>
+    <div class="card red"><span class="icon">📒</span><h4>Service Directory</h4><p>Registro único para publicar y descubrir servicios.</p></div>
+  </div>
+
+  <!-- ===================== CDN ===================== -->
+  <h3>Cloud CDN — Content Delivery Network</h3>
+  <p>Usa la <b>red perimetral global de Google</b> para entregar contenido más cerca de los usuarios y acelerar sitios y aplicaciones. Funciona <b>junto con el Application Load Balancer externo</b> (global o clásico): el balanceador aporta los puertos y las IP de frontend que reciben las solicitudes y los backends que responden. En Cloud CDN los backends también se llaman <b>servidores de origen</b>.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Flujo de Cloud CDN: el usuario llega al PoP de borde de Google, donde el Application Load Balancer externo consulta la caché; si hay acierto responde, si no, va al origen y rellena la caché">
+      <defs><marker id="ah06a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="80" width="110" height="60" rx="10"/><text x="65" y="108" text-anchor="middle">Usuario</text><text class="sm" x="65" y="126" text-anchor="middle">navegador / app</text>
+      <rect class="box g fill-g" x="190" y="30" width="300" height="160" rx="14"/><text x="340" y="52" text-anchor="middle">PoP de borde de Google</text>
+      <rect class="box p fill-p" x="210" y="70" width="120" height="60" rx="10"/><text x="270" y="96" text-anchor="middle">Application LB</text><text class="sm" x="270" y="114" text-anchor="middle">externo (global/clásico)</text>
+      <rect class="box y fill-y" x="360" y="70" width="110" height="60" rx="10"/><text x="415" y="96" text-anchor="middle">Caché CDN</text><text class="sm" x="415" y="114" text-anchor="middle">TTL por defecto 3600 s</text>
+      <rect class="box r fill-r" x="580" y="70" width="170" height="60" rx="10"/><text x="665" y="96" text-anchor="middle">Origen (backend)</text><text class="sm" x="665" y="114" text-anchor="middle">MIG, NEG, bucket…</text>
+      <path class="line" d="M120 110H210" style="marker-end:url(#ah06a)"/>
+      <path class="line" d="M330 100H360" style="marker-end:url(#ah06a)"/>
+      <path class="line" d="M470 100H580" style="marker-end:url(#ah06a)"/>
+      <text class="sm" x="525" y="92" text-anchor="middle">fallo (miss)</text>
+      <path class="line" d="M415 70V50H270V70" style="marker-end:url(#ah06a)"/>
+      <text class="sm" x="340" y="168" text-anchor="middle">acierto (hit): responde desde la caché sin llegar al origen</text>
+      <path class="line" d="M665 130V205H65V140" style="marker-end:url(#ah06a)"/>
+      <text class="sm" x="365" y="222" text-anchor="middle">respuesta del origen (se almacena en caché si procede)</text>
+    </svg>
+    <figcaption>Cloud CDN actúa en el borde: un acierto de caché evita el viaje al origen.</figcaption>
+  </figure>
+
+  <h4>Tipos de backend (origen)</h4>
+  <div class="grid cols-3">
+    <div class="card"><h4>Grupos de instancias</h4><p>MIG / no administrados de Compute Engine.</p></div>
+    <div class="card green"><h4>NEG zonales</h4><p>Grupos de extremos de red zonales.</p></div>
+    <div class="card yellow"><h4>NEG sin servidores</h4><p>Uno o más servicios de App Engine, Cloud Run o Cloud Functions (hoy <i>Cloud Run functions</i>).</p></div>
+    <div class="card purple"><h4>NEG de Internet</h4><p>Backends externos: contenido on-premises o en otra nube.</p></div>
+    <div class="card teal"><h4>Buckets de Cloud Storage</h4><p>Contenido estático servido por el LB.</p></div>
+  </div>
+  <div class="callout exam"><p>Los <b>NEG de Internet</b> (backends externos) solo son compatibles con el <b>Application LB externo</b>. Si el enunciado dice «contenido alojado on-premises u otra nube y quiero CDN de Google» → NEG de Internet + Application LB externo + Cloud CDN.</p></div>
+
+  <h4>Mejorar la tasa de aciertos de caché (cache hit ratio)</h4>
+  <div class="flow">
+    <div class="step green"><b>Cachea lo estático</b>usa la cabecera <code>Cache-Control</code></div>
+    <div class="step red"><b>No caches lo específico del usuario</b>contenido personalizado fuera</div>
+    <div class="step"><b>Claves de caché personalizadas</b>evita fragmentar la caché sin necesidad</div>
+    <div class="step purple"><b>Omitir / incluir</b>cualquier combinación de protocolo, host y query string</div>
+  </div>
+  <ul>
+    <li><b>TTL por defecto: 3600 s (1 hora).</b></li>
+    <li>Para <b>evitar que Cloud CDN cachee</b> contenido de un bucket de Cloud Storage: establecer <code>cache-control:private</code> y <b>desactivar signed URL</b>.</li>
+  </ul>
+
+  <h4>Invalidación de caché</h4>
+  <p>Un objeto en caché permanece hasta su vencimiento o hasta ser expulsado para dejar sitio a contenido nuevo. Si hay que retirarlo antes, se hace una <b>solicitud de invalidación</b>: la caché ignora ese objeto o conjunto de objetos. Hay tres tipos:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Alcance</th><th>Comando</th></tr></thead>
+    <tbody>
+      <tr><td>Un solo archivo</td><td><code>gcloud compute url-maps invalidate-cdn-cache &lt;lb-name&gt; --path "/my-path/file.jpg"</code></td></tr>
+      <tr><td>Un directorio completo</td><td><code>gcloud compute url-maps invalidate-cdn-cache &lt;lb-name&gt; --path "/my-path/*"</code></td></tr>
+      <tr><td>Todo</td><td><code>gcloud compute url-maps invalidate-cdn-cache &lt;lb-name&gt; --path "/*"</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Compresión</h4>
+  <ul>
+    <li>Cloud CDN ofrece <b>compresión dinámica</b> para orígenes que no pueden comprimir sus respuestas. Buena práctica: <b>comprimir en el origen</b> para reducir costes de llenado de caché.</li>
+    <li>Si las respuestas deberían ir comprimidas y no lo están, comprueba el servidor web: algunos <b>desactivan la compresión</b> en solicitudes con cabecera <code>Via</code> (indica que un proxy reenvió la solicitud, como hace el Application LB externo). Hay que anular ese valor por defecto.</li>
+  </ul>
+  <p>Ejemplo en <b>nginx</b> (<code>nginx.conf</code>, dentro de la sección <code>http</code>):</p>
+  <pre class="cmd"><span class="c"># Habilita la compresión, incluidas las solicitudes enviadas por un proxy (p. ej. el Application LB externo)</span>
+gzip_proxied any;
+<span class="c"># Agrega un encabezado Vary: Accept-Encoding a las respuestas</span>
+gzip_vary on;</pre>
+
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Modos de caché del backend: <code>CACHE_ALL_STATIC</code> (por defecto), <code>USE_ORIGIN_HEADERS</code> y <code>FORCE_CACHE_ALL</code>; además admite URL y cookies firmadas para contenido protegido. No verificado en el MCP: conocimiento general.</p></div>
+
+  <!-- ===================== TRAFFIC DIRECTOR ===================== -->
+  <h3>Traffic Director → Cloud Service Mesh</h3>
+  <div class="callout update"><p><span class="badge upd">actualizado</span> Anthos Service Mesh y Traffic Director <b>convergieron en Cloud Service Mesh</b>. La arquitectura de Traffic Director es el plano de control gestionado global y multi-tenant. El plano de control gestionado <code>ISTIOD</code> antiguo y el de clúster en GKE están <b>deprecados desde el 28-sep-2026</b>: migrar a la implementación <code>TRAFFIC_DIRECTOR</code>.</p></div>
+  <p>Es un <b>plano de control administrado para redes de aplicaciones</b>. Permite entregar servicios <b>globales y con alta disponibilidad</b> con capacidades avanzadas de red de aplicaciones, como <b>administración del tráfico</b> y <b>observabilidad</b>. Ayuda a resolver los retos de una implementación moderna basada en servicios y admite la <b>malla de servicios</b> (p. ej. ejecutar microservicios en una malla global) y otros patrones de implementación.</p>
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">🧠</span><h4>Plano de control</h4><p>Gestionado por Google, global; tú no operas el control plane.</p></div>
+    <div class="card"><span class="icon">🔀</span><h4>Gestión del tráfico</h4><p>Enrutamiento avanzado entre servicios de la malla.</p></div>
+    <div class="card purple"><span class="icon">👁️</span><h4>Observabilidad</h4><p>Visibilidad del tráfico entre microservicios.</p></div>
+  </div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Los proxies de datos (Envoy en sidecar o gRPC <i>proxyless</i>) reciben la configuración por la API xDS desde el plano de control; en Traffic Director se usa el esquema de balanceo <code>INTERNAL_SELF_MANAGED</code>. No verificado en el MCP.</p></div>
+
+  <!-- ===================== CLOUD NAT ===================== -->
+  <h3>Cloud NAT</h3>
+  <p>Servicio de traducción de direcciones de red <b>administrado, distribuido y definido por software</b>. Permite que recursos <b>sin IP externa</b> creen <b>conexiones salientes</b> a Internet. Soporta <b>TCP, UDP e ICMP</b>.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 270" role="img" aria-label="Cloud NAT: VMs sin IP externa en una subred salen a Internet a través de una pasarela Cloud NAT configurada en un Cloud Router; el tráfico hacia APIs de Google no se traduce y usa Private Google Access; no hay NAT entrante">
+      <defs><marker id="ah06b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="20" width="270" height="230" rx="14"/><text x="145" y="44" text-anchor="middle">Red VPC</text>
+      <rect class="box g fill-g" x="30" y="60" width="230" height="60" rx="10"/><text x="145" y="86" text-anchor="middle">VM / MIG / GKE privado</text><text class="sm" x="145" y="104" text-anchor="middle">sin IP externa</text>
+      <rect class="box y fill-y" x="30" y="150" width="230" height="80" rx="10"/><text x="145" y="176" text-anchor="middle">Cloud Router</text><text class="sm" x="145" y="194" text-anchor="middle">plano de control; contiene la</text><text class="sm" x="145" y="210" text-anchor="middle">configuración de la pasarela NAT</text>
+      <path class="line" d="M145 120V150" style="marker-end:url(#ah06b)"/>
+      <rect class="box p fill-p" x="340" y="60" width="150" height="60" rx="10"/><text x="415" y="86" text-anchor="middle">Cloud NAT</text><text class="sm" x="415" y="104" text-anchor="middle">IP NAT manual / auto</text>
+      <path class="line" d="M260 90H340" style="marker-end:url(#ah06b)"/>
+      <rect class="box r fill-r" x="580" y="60" width="170" height="60" rx="10"/><text x="665" y="86" text-anchor="middle">Internet</text><text class="sm" x="665" y="104" text-anchor="middle">repos, parches, APIs</text>
+      <path class="line" d="M490 90H580" style="marker-end:url(#ah06b)"/>
+      <rect class="box t fill-t" x="340" y="170" width="150" height="60" rx="10"/><text x="415" y="196" text-anchor="middle">APIs de Google</text><text class="sm" x="415" y="214" text-anchor="middle">sin NAT (Private Google Access)</text>
+      <path class="line" d="M260 190H340" style="marker-end:url(#ah06b)"/>
+      <text class="sm" x="665" y="170" text-anchor="middle">✖ sin NAT entrante: Internet</text><text class="sm" x="665" y="186" text-anchor="middle">no inicia conexiones hacia las VM</text>
+    </svg>
+    <figcaption>NAT solo saliente; el tráfico a las IP de las APIs de Google no se traduce.</figcaption>
+  </figure>
+
+  <h4>Recursos que cubre (conectividad saliente)</h4>
+  <ul>
+    <li><b>Instancias de GCE sin IP externa</b>: actualizaciones, parches, gestión de configuración…</li>
+    <li><b>Clústeres privados de GKE</b>.</li>
+    <li><b>Cloud Run</b>, <b>Cloud Functions</b> y <b>App Engine (entorno estándar)</b>, a través de <b>Acceso a VPC sin servidores</b> (Serverless VPC Access).</li>
+  </ul>
+
+  <h4>Cómo funciona y beneficios</h4>
+  <ul>
+    <li>Sin cuellos de botella (<i>chokepoints</i>): <b>no depende de un único dispositivo físico</b>; es muy fiable, eficaz y escalable.</li>
+    <li><b>Escala según el tamaño de la red</b> sin añadir ni administrar otra puerta de enlace NAT.</li>
+    <li>Reduce la necesidad de IP públicas por VM, incluidos los <b>MIG con autoescalado</b>; escala automáticamente el número de IP NAT que usa.</li>
+    <li>La pasarela NAT se configura en un <b>Cloud Router</b>, que aporta el <b>plano de control</b> y contiene los parámetros del NAT.</li>
+    <li>Solo <b>NAT saliente</b> (<i>outbound</i>). <b>No hay NAT entrante</b>: los hosts de fuera de la VPC no pueden acceder directamente a las instancias privadas, que permanecen aisladas.</li>
+  </ul>
+
+  <h4>Asignación de IP para NAT</h4>
+  <div class="grid cols-2">
+    <div class="card"><h4>Manual</h4><p>Tú reservas las direcciones: útil si la otra parte filtra por IP de origen (permitir direcciones NAT en el lado receptor).</p></div>
+    <div class="card green"><h4>Automática</h4><p>Las IP NAT se asignan y escalan automáticamente según el número de instancias.</p></div>
+  </div>
+  <p>En una pasarela NAT pública con asignación <b>manual</b>, al reducir IP de NAT puedes elegir:</p>
+  <ul>
+    <li><b>Quitar</b> la IP asignada manualmente: las conexiones NAT establecidas se <b>interrumpen de inmediato</b>.</li>
+    <li><b>Desviar (drain)</b> manualmente la IP: las conexiones existentes terminan con normalidad antes de retirarla.</li>
+  </ul>
+
+  <h4>Cloud NAT + Private Google Access</h4>
+  <div class="flow">
+    <div class="step"><b>Nunca hace NAT</b>al tráfico hacia las IP externas de las API y servicios de Google: se enruta internamente</div>
+    <div class="step green"><b>Activación automática</b>al aplicar una pasarela a un rango de subred, Google habilita Private Google Access en ese rango</div>
+    <div class="step red"><b>No se puede desactivar</b>mientras una pasarela dé NAT a ese rango</div>
+  </div>
+
+  <h4>Cloud NAT Logs</h4>
+  <p>Telemetría de red de Cloud NAT. Se habilitan al <b>crear</b> la pasarela o <b>editando</b> una existente.</p>
+  <ul>
+    <li>Se generan registros cuando se <b>crea una conexión</b> usando NAT y cuando un <b>paquete se pierde (drop) por puerto no disponible</b>.</li>
+    <li>Permiten registrar <b>conexiones y/o errores</b> de NAT; contienen <b>solo tráfico TCP y UDP</b>.</li>
+    <li>Umbral de tasa de registros: máximo <b>50–100 entradas por segundo, por vCPU</b>.</li>
+    <li>Solo <b>dos tipos</b> se envían a Cloud Logging: <span class="badge green">Translation logs</span> <span class="badge red">Error logs</span></li>
+    <li>En <b>Logs Explorer</b>: filtrar por el recurso <b>Cloud NAT Gateway</b> y, opcionalmente, por región o pasarela concreta.</li>
+  </ul>
+  <pre class="cmd"><span class="c"># Ampliación (no verificado en el MCP): crear pasarela NAT con registros de errores</span>
+gcloud compute routers nats create my-nat --router=my-router --region=europe-west1 \
+  --auto-allocate-nat-external-ips --nat-all-subnet-ip-ranges \
+  --enable-logging --log-filter=ERRORS_ONLY</pre>
+  <div class="callout exam"><p>«VM sin IP externa necesita descargar parches» → <b>Cloud NAT</b>. «Alguien de Internet debe iniciar la conexión hacia la VM» → Cloud NAT <b>no</b> sirve (no hay NAT entrante): usa un balanceador, IP externa o reenvío de protocolo. «Drops por puerto no disponible» → mira los <b>Error logs</b> (agotamiento de puertos); <span class="badge upd">ampliación</span> remedios: más IP NAT, más puertos mínimos por VM o asignación dinámica de puertos.</p></div>
+
+  <!-- ===================== NCC ===================== -->
+  <h3>Network Connectivity Center (NCC)</h3>
+  <p>Producto de conectividad con arquitectura <b>concentrador y radio (hub-and-spoke)</b> para gestionar la conectividad híbrida desde una plataforma lógica y centralizada. Cada recurso de conectividad es un <b>radio (spoke)</b>; cada radio se adjunta a un <b>concentrador (hub)</b>, el recurso de administración central. Permite <b>transferencia de datos entre sitios</b>.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 780 420" role="img" aria-label="Diagrama hub-and-spoke de Network Connectivity Center: un hub central con radios VPC arriba y radios híbridos abajo (túnel HA VPN, adjunto VLAN de Interconnect y VM router appliance) hacia sedes on-premises y otras redes">
+      <defs><marker id="ah06c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box p fill-p" x="300" y="150" width="180" height="80" rx="16"/><text x="390" y="184" text-anchor="middle">HUB NCC</text><text class="sm" x="390" y="204" text-anchor="middle">recurso de gestión central</text>
+
+      <rect class="box fill-b" x="60" y="20" width="150" height="56" rx="10"/><text x="135" y="45" text-anchor="middle">VPC A</text><text class="sm" x="135" y="63" text-anchor="middle">radio de VPC</text>
+      <rect class="box fill-b" x="315" y="20" width="150" height="56" rx="10"/><text x="390" y="45" text-anchor="middle">VPC B</text><text class="sm" x="390" y="63" text-anchor="middle">radio de VPC (otro proyecto)</text>
+      <rect class="box fill-b" x="570" y="20" width="150" height="56" rx="10"/><text x="645" y="45" text-anchor="middle">VPC C</text><text class="sm" x="645" y="63" text-anchor="middle">radio de VPC (otra org.)</text>
+      <path class="line" d="M135 76L330 150" style="marker-end:url(#ah06c)"/>
+      <path class="line" d="M390 76V150" style="marker-end:url(#ah06c)"/>
+      <path class="line" d="M645 76L450 150" style="marker-end:url(#ah06c)"/>
+
+      <rect class="box g fill-g" x="60" y="290" width="150" height="56" rx="10"/><text x="135" y="314" text-anchor="middle">Túneles HA VPN</text><text class="sm" x="135" y="332" text-anchor="middle">radio híbrido</text>
+      <rect class="box g fill-g" x="315" y="290" width="150" height="56" rx="10"/><text x="390" y="314" text-anchor="middle">Adjuntos VLAN</text><text class="sm" x="390" y="332" text-anchor="middle">Cloud Interconnect</text>
+      <rect class="box g fill-g" x="570" y="290" width="150" height="56" rx="10"/><text x="645" y="314" text-anchor="middle">VM router appliance</text><text class="sm" x="645" y="332" text-anchor="middle">NVA de terceros + Cloud Router</text>
+      <path class="line" d="M135 290L330 230" style="marker-end:url(#ah06c)"/>
+      <path class="line" d="M390 290V230" style="marker-end:url(#ah06c)"/>
+      <path class="line" d="M645 290L450 230" style="marker-end:url(#ah06c)"/>
+
+      <rect class="box y fill-y" x="60" y="372" width="150" height="40" rx="8"/><text x="135" y="397" text-anchor="middle">Sede on-premises</text>
+      <rect class="box y fill-y" x="315" y="372" width="150" height="40" rx="8"/><text x="390" y="397" text-anchor="middle">Centro de datos</text>
+      <rect class="box y fill-y" x="570" y="372" width="150" height="40" rx="8"/><text x="645" y="397" text-anchor="middle">Sitio SD-WAN / otra nube</text>
+      <path class="line" d="M135 346V372"/><path class="line" d="M390 346V372"/><path class="line" d="M645 346V372"/>
+    </svg>
+    <figcaption>Hub-and-spoke: conectividad VPC↔VPC, site-to-cloud y site-to-site (transferencia de datos entre sitios por la red de Google).</figcaption>
+  </figure>
+
+  <div class="callout update"><p><span class="badge upd">actualizado</span> El fuente dice «dos tipos de radios». Hoy NCC tiene: <b>VPC spokes</b>, <b>producer VPC spokes</b>, <b>NCC Gateway spokes</b> (inserción de servicios de seguridad, p. ej. SSE de terceros) y <b>hybrid spokes</b> (adjuntos VLAN de Interconnect, túneles HA VPN, VM de router appliance). El hub es un recurso <b>global lógico</b>. El fuente añade que «solo admite uno de estos dos tipos, no ambos»: <b>no verificado</b> con la documentación actual, contrástalo antes de darlo por válido.</p></div>
+
+  <h4>Tipos de radio según el fuente</h4>
+  <div class="grid cols-2">
+    <div class="card"><h4>Radios de VPC</h4><p>Conectan varias VPC entre sí, aunque estén en proyectos de la misma organización o de organizaciones distintas.</p></div>
+    <div class="card green"><h4>Radios híbridos</h4><ul><li>Túneles <b>HA VPN</b></li><li>Adjuntos <b>VLAN</b> de Cloud Interconnect</li><li>Radios de <b>dispositivo de router</b> (router appliance)</li></ul></div>
+  </div>
+
+  <h4>Qué permite</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Capacidad</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><b>VPC ↔ VPC</b></td><td>Conectar varias redes VPC (mismo o distinto proyecto/organización).</td></tr>
+      <tr><td><b>Site-to-cloud</b></td><td>Conectar una red externa a una VPC mediante VM de dispositivo de router. Para on-premises ↔ Google Cloud <b>no hace falta configurar nada</b>: al crear un radio, la conectividad site-to-cloud se habilita automáticamente.</td></tr>
+      <tr><td><b>Gestión entre VPC</b></td><td>Usar las VM del dispositivo de router para administrar la conectividad entre redes VPC.</td></tr>
+      <tr><td><b>Site-to-site data transfer</b></td><td>Usar una VPC de Google Cloud como <b>WAN</b> para conectar redes externas, vía túneles Cloud VPN, adjuntos VLAN de Interconnect o VM de router appliance.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Las <b>rutas instaladas por un hub</b> de NCC se tratan como <b>rutas dinámicas</b>.</li>
+    <li><b>Router appliance</b>: instalar un dispositivo virtual de red de terceros (instancia de Compute Engine) en GCP e intercambiar rutas con <b>Cloud Router</b>.</li>
+    <li>Se integra con <b>Network Intelligence Center</b> para monitorizar, visualizar y probar la conectividad de las arquitecturas hub-and-spoke (Google Cloud, on-premises y otras nubes).</li>
+  </ul>
+
+  <h4>VPC compartida con NCC</h4>
+  <p>El <b>hub se crea en el proyecto host</b>. Buena práctica: asignar el rol <code>networkconnectivity.googleapis.com/spokeAdmin</code> a los administradores de proyectos de servicio.</p>
+
+  <h4>Roles predefinidos</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rol</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td>Hub &amp; Spoke Admin<br><code>roles/networkconnectivity.hubAdmin</code></td><td>Control total sobre recursos de hub y radio.</td></tr>
+      <tr><td>Hub &amp; Spoke Viewer<br><code>roles/networkconnectivity.hubViewer</code></td><td>Solo lectura sobre hub y radio.</td></tr>
+      <tr><td>Spoke Admin<br><code>roles/networkconnectivity.spokeAdmin</code></td><td>Control total sobre radios y solo lectura sobre hubs.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Los roles se pueden asignar a nivel de proyecto.</p>
+
+  <div class="callout warn"><p><b>NCC no soporta:</b> direccionamiento <b>IPv6</b>; <b>comunidades BGP</b>; <b>redes VPC heredadas (legacy)</b>; <b>túneles Cloud VPN clásicos</b>. Además, la transferencia de datos site-to-site <b>solo está disponible en las regiones soportadas</b>.</p></div>
+
+  <!-- ===================== TIERS ===================== -->
+  <h3>Network Service Tiers</h3>
+  <p>Permiten elegir distintos niveles de calidad de red para el <b>tráfico saliente a Internet</b>, optimizando rendimiento o coste: <b>Premium</b> o <b>Standard</b> (en el fuente «nuevo»; hoy ya es un nivel consolidado).</p>
+  <div class="spectrum">
+    <div style="background:#1a73e8"><b>Premium</b>red global de Google · &gt; 100 PoP · SLA global</div>
+    <div style="background:#188038"><b>Standard</b>menor coste · ISP · LB regional</div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Criterio</th><th>Premium <span class="badge">por defecto</span></th><th>Standard</th></tr></thead>
+    <tbody>
+      <tr><td>Ruta del tráfico</td><td>Dentro de la <b>red global de Google</b>, entrando/saliendo por el <b>PoP más cercano</b> al usuario; enrutamiento de alto rendimiento.</td><td>Entregado por las <b>redes de los ISP</b> en vez de la red de Google; el tráfico viaja poco por la red de Google.</td></tr>
+      <tr><td>Calidad</td><td>Red bien aprovisionada, de baja latencia y muy fiable; fibra privada global con <b>más de 100 PoP</b>. Único en Google Cloud.</td><td>Comparable a la de otros proveedores cloud públicos; inferior a Premium.</td></tr>
+      <tr><td>Precio</td><td>Basado en <b>origen y destino</b> del tráfico.</td><td>Más bajo; basado en el <b>origen</b> (<i>source-based</i>).</td></tr>
+      <tr><td>SLA</td><td>Ofrece <b>SLA global</b>.</td><td><b>Sin SLA global</b>.</td></tr>
+      <tr><td>Balanceo / CDN</td><td><b>Balanceador global</b>, Cloud CDN.</td><td>Balanceador <b>limitado a regional</b> (una VIP por región).</td></tr>
+      <tr><td>Prioridad</td><td>El <b>rendimiento</b> es la consideración principal.</td><td>El <b>coste</b> es la consideración principal.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Árbol de decisión</h4>
+  <div class="flow v">
+    <div class="step"><b>¿Qué prioriza el proyecto?</b>rendimiento global vs coste</div>
+    <div class="step green"><b>Rendimiento / SLA global / LB global / CDN</b>→ Premium</div>
+    <div class="step yellow"><b>Coste mínimo, usuarios en una sola región, LB regional</b>→ Standard</div>
+  </div>
+  <p>El nivel <b>Premium es el predeterminado a nivel de proyecto</b>; se cambia en la página <i>Network Service Tiers</i> de la consola. El nivel también se puede fijar por recurso (p. ej. por IP externa).</p>
+  <pre class="cmd"><span class="c"># Ampliación (no verificado en el MCP): nivel por defecto del proyecto y de una IP</span>
+gcloud compute project-info update --default-network-tier=STANDARD
+gcloud compute addresses create my-ip --region=europe-west1 --network-tier=STANDARD</pre>
+  <div class="callout exam"><p>«Minimizar coste del tráfico de salida; los usuarios no necesitan rendimiento global» → <b>Standard</b>. «Balanceador global HTTP(S) con una única IP anycast, SLA global» → <b>Premium</b>. Standard solo permite balanceo regional (en el fuente); <span class="badge upd">ampliación</span> las capacidades de LB por nivel se han ampliado con el tiempo: compruébalas en la documentación vigente.</p></div>
+
+  <!-- ===================== SERVICE DIRECTORY ===================== -->
+  <h3>Service Directory</h3>
+  <p>Lugar <b>único</b> para <b>publicar, descubrir y conectarse</b> a servicios de forma consistente y fiable, <b>independientemente del entorno</b>. Admite servicios en <b>GCP, multinube y on-premises</b> y escala hasta <b>miles de servicios y endpoints para un solo proyecto</b>.</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">📣</span><h4>Publicar</h4><p>Registra servicios y sus endpoints.</p></div>
+    <div class="card green"><span class="icon">🔍</span><h4>Descubrir</h4><p>Consulta un registro central, sin importar dónde viva el servicio.</p></div>
+    <div class="card purple"><span class="icon">🔌</span><h4>Conectar</h4><p>Resolución consistente entre GCP, multinube y on-prem.</p></div>
+  </div>
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Modelo de recursos: <b>namespace → servicio → endpoint</b> (con metadatos), consultable por API o por DNS (zonas de Cloud DNS respaldadas por Service Directory). No verificado en el MCP.</p></div>
+
+  <!-- ===================== EXAMEN ===================== -->
+  <h3>¿Cuándo usar qué?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad del enunciado</th><th>Servicio</th><th>Clave</th></tr></thead>
+    <tbody>
+      <tr><td>Acelerar contenido estático global, reducir carga del origen</td><td>Cloud CDN + Application LB externo</td><td>Claves de caché, <code>Cache-Control</code>, invalidación</td></tr>
+      <tr><td>Origen on-premises/otra nube detrás de CDN</td><td>NEG de Internet + Application LB externo</td><td>Solo Application LB externo</td></tr>
+      <tr><td>Malla de microservicios con control de tráfico gestionado</td><td>Cloud Service Mesh (antes Traffic Director)</td><td>Plano de control gestionado global</td></tr>
+      <tr><td>VM sin IP externa que necesitan salir a Internet</td><td>Cloud NAT (sobre Cloud Router)</td><td>Solo saliente; TCP/UDP/ICMP</td></tr>
+      <tr><td>Muchas VPC y sedes con enrutamiento centralizado</td><td>Network Connectivity Center</td><td>Hub y radios; sin IPv6 ni BGP communities</td></tr>
+      <tr><td>Tránsito entre sedes usando la red de Google</td><td>NCC site-to-site data transfer</td><td>Solo regiones soportadas</td></tr>
+      <tr><td>Rendimiento global y SLA global / coste mínimo</td><td>Tier Premium / Tier Standard</td><td>Premium por defecto</td></tr>
+      <tr><td>Registro y descubrimiento de servicios multi-entorno</td><td>Service Directory</td><td>Miles de endpoints por proyecto</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Autoevaluación (escenarios de ingeniería de red)</h3>
+  <details class="qa"><summary>Una VM sin IP externa en una subred con Cloud NAT pierde paquetes salientes de forma intermitente en horas punta. ¿Dónde miras y qué sospechas?</summary><p>Activa/consulta los <b>Cloud NAT logs</b> de tipo <b>Error</b> en Logs Explorer (recurso Cloud NAT Gateway): los paquetes se descartan cuando <b>no hay puerto disponible</b>. Sospecha agotamiento de puertos/IP NAT; con asignación automática el número de IP escala, con manual hay que añadir IP. (<span class="badge upd">ampliación</span> también ajustar puertos mínimos por VM o usar asignación dinámica de puertos.)</p></details>
+  <details class="qa"><summary>Un socio solo permite tráfico desde IP conocidas, y tus VM privadas salen por Cloud NAT con IP automática. ¿Qué cambias?</summary><p>Pasa a <b>asignación manual de IP NAT</b> con direcciones externas reservadas y comunícaselas al socio. Si luego retiras una IP, las conexiones se cortan al instante salvo que primero la <b>desvíes (drain)</b>.</p></details>
+  <details class="qa"><summary>El contenido de tu backend en un bucket sigue sirviéndose desde caché tras actualizarlo y no puedes esperar al TTL (3600 s). ¿Qué haces?</summary><p>Lanza una <b>invalidación de caché</b> en el url-map: <code>gcloud compute url-maps invalidate-cdn-cache &lt;lb&gt; --path "/ruta/archivo"</code> (o <code>/ruta/*</code> / <code>/*</code>). A futuro, usa <code>Cache-Control</code> adecuado o claves de caché personalizadas.</p></details>
+  <details class="qa"><summary>Tu empresa tiene tres VPC en distintas organizaciones, dos interconexiones y una VPN HA, y quiere intercambio de rutas centralizado. ¿Qué diseñas y qué limitaciones comprobarías?</summary><p>Un <b>hub de Network Connectivity Center</b> con <b>radios VPC</b> para las VPC y <b>radios híbridos</b> para los adjuntos VLAN y los túneles HA VPN. Comprueba que no uses <b>IPv6</b>, <b>comunidades BGP</b>, <b>VPN clásica</b> ni redes legacy (no soportados) y que el site-to-site esté en una <b>región soportada</b>. Las rutas del hub se tratan como dinámicas. Si el hub vive en una VPC compartida, créalo en el <b>proyecto host</b>.</p></details>
+  <details class="qa"><summary>Una aplicación global necesita latencia baja y SLA global; otra aplicación interna de bajo coste vive en una sola región. ¿Qué nivel de red asignas a cada una?</summary><p>La primera: <b>Premium</b> (red global de Google, balanceador global, SLA global). La segunda: <b>Standard</b> (menor coste, enrutamiento por ISP, LB regional).</p></details>
+  <details class="qa"><summary>Quieres migrar tu malla gestionada con <code>ISTIOD</code> en GKE. ¿Qué plano de control usas?</summary><p>La implementación <b>TRAFFIC_DIRECTOR</b> de <b>Cloud Service Mesh</b>: el plano de control <code>ISTIOD</code> gestionado antiguo y el de clúster están deprecados desde el 28-sep-2026.</p></details>
+</section>

@@ -1,0 +1,72 @@
+<section class="chapter" id="cap-00" data-title="El examen y cómo usar la guía" data-icon="🎯">
+  <div class="hero">
+    <div class="dots"></div>
+    <h1>Guía visual · Google Cloud Professional Cloud Architect</h1>
+    <p>Resumen visual y actualizado del temario, construido a partir de tus apuntes y contrastado con la documentación oficial de Google Cloud. Cada capítulo termina con preguntas de escenario al estilo del examen.</p>
+    <div class="stats">
+      <div class="stat"><b>2 h</b>duración</div>
+      <div class="stat"><b>50–60</b>preguntas test / multi-selección</div>
+      <div class="stat"><b>2 casos</b>de estudio (20–30 % del examen)</div>
+      <div class="stat"><b>200 USD</b>tasa de registro</div>
+    </div>
+  </div>
+
+  <div class="chapter-head"><div class="chapter-num">00</div>
+    <div><h2>El examen y cómo usar la guía</h2><p class="lead">Qué evalúa el PCA hoy, qué casos de estudio hay y cómo se reparte esta guía.</p></div></div>
+
+  <div class="callout update"><p>Datos del examen contrastados con la <a href="https://cloud.google.com/learn/certification/guides/professional-cloud-architect">página oficial de la certificación</a> (duración, formato, tasa, casos de estudio y marco Well-Architected). Los apuntes originales no incluían esta sección.</p></div>
+
+  <h3>Qué evalúa el examen</h3>
+  <p>El Professional Cloud Architect diseña, desarrolla y gestiona soluciones seguras, escalables, eficientes, rentables y de alta disponibilidad que cumplen objetivos de negocio. Se espera conocer estrategia cloud, diseño de soluciones, migración de cargas, despliegue y orquestación, optimización y tecnologías open source, en entornos heredados, multicloud o híbridos.</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">📐</span><h4>1. Diseñar y planificar la arquitectura</h4><p>Requisitos de negocio y técnicos, red, almacenamiento y cómputo, migración. <span class="badge purple">~30 % del examen</span></p></div>
+    <div class="card green"><span class="icon">🧰</span><h4>2. Gestionar y aprovisionar la infraestructura</h4><p>Red, almacenamiento, cómputo, IaC.</p></div>
+    <div class="card red"><span class="icon">🛡️</span><h4>3. Diseñar para seguridad y cumplimiento</h4><p>IAM, protección de datos, perímetros, normativa.</p></div>
+    <div class="card yellow"><span class="icon">📊</span><h4>4. Analizar y optimizar procesos</h4><p>Procesos técnicos y de negocio, costes, resiliencia.</p></div>
+    <div class="card teal"><span class="icon">🚀</span><h4>5. Gestionar implementaciones</h4><p>CI/CD, estrategias de despliegue, consejo a desarrolladores.</p></div>
+    <div class="card purple"><span class="icon">🔭</span><h4>6. Excelencia operativa y de la solución</h4><p>Observabilidad, fiabilidad, SRE, respuesta a incidentes.</p></div>
+  </div>
+  <div class="callout info"><p>Solo el peso de la sección 1 (~30 %) está confirmado en la guía de renovación oficial; no se han verificado los pesos de las otras cinco secciones, por eso no se muestran.</p></div>
+
+  <h3>Marco de referencia: Well-Architected Framework</h3>
+  <p>Google exige familiaridad con su <b>Well-Architected Framework</b>; sus pilares impregnan las preguntas. Cuando dudes entre dos respuestas, elige la que mejor equilibre estos seis pilares con el requisito del enunciado.</p>
+  <div class="flow">
+    <div class="step"><b>⚙️ Excelencia operativa</b>automatizar, observar</div>
+    <div class="step red"><b>🔒 Seguridad</b>mínimo privilegio, cifrado</div>
+    <div class="step green"><b>🧱 Fiabilidad</b>HA, DR, SLOs</div>
+    <div class="step yellow"><b>⚡ Rendimiento</b>escala, latencia</div>
+    <div class="step purple"><b>💰 Costes</b>FinOps, uso adecuado</div>
+    <div class="step"><b>🌱 Sostenibilidad</b>eficiencia de recursos</div>
+  </div>
+
+  <h3>Casos de estudio</h3>
+  <p>Cada examen incluye <b>2 casos</b> (20–30 % de las preguntas), mostrados en pantalla dividida. Se toman de estos cuatro:</p>
+  <div class="grid cols-4">
+    <div class="card"><h4>EHR Healthcare</h4><p>Sanidad: historia clínica electrónica, cumplimiento y datos sensibles.</p></div>
+    <div class="card red"><h4>Altostrat Media</h4><p>Medios con IA generativa.</p></div>
+    <div class="card yellow"><h4>Cymbal Retail</h4><p>Comercio online en crecimiento, catálogo masivo, IA generativa.</p></div>
+    <div class="card green"><h4>KnightMotives Automotive</h4><p>Sector automoción con integración de IA.</p></div>
+  </div>
+  <div class="callout tip"><p>Lee los casos de estudio oficiales antes del examen y extrae para cada uno: requisitos de negocio, requisitos técnicos, restricciones (regulación, presupuesto, on-prem existente) y qué servicios de esta guía encajan.</p></div>
+
+  <h3>Mapa de la guía</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Capítulos</th><th>Tema</th><th>Áreas del examen</th></tr></thead>
+    <tbody>
+      <tr><td>01–02</td><td>Jerarquía de recursos, facturación, IAM, cuentas de servicio, auditoría</td><td>1, 3</td></tr>
+      <tr><td>03–04</td><td>Almacenamiento y bases de datos</td><td>1, 2, 4</td></tr>
+      <tr><td>05</td><td>Red y conectividad híbrida</td><td>1, 2, 3</td></tr>
+      <tr><td>06–08</td><td>Cómputo, GKE, serverless y operaciones</td><td>1, 2, 6</td></tr>
+      <tr><td>09–13</td><td>Datos, CI/CD, IA, API, despliegues, SRE</td><td>4, 5, 6</td></tr>
+      <tr><td>14</td><td>Chuleta final: árboles de decisión y glosario</td><td>todas</td></tr>
+    </tbody></table></div>
+
+  <h3>Cómo leer los avisos</h3>
+  <div class="grid cols-2">
+    <div class="callout exam"><p>Regla o trampa típica del examen.</p></div>
+    <div class="callout update"><p>Lo que ha cambiado respecto a los apuntes originales (verificado con documentación oficial).</p></div>
+    <div class="callout tip"><p>Atajo para recordar o decidir.</p></div>
+    <div class="callout warn"><p>Error común o limitación importante.</p></div>
+  </div>
+  <p><span class="badge upd">upd</span> marca contenido ampliado o corregido respecto al documento original. Lo marcado como «ampliación» proviene de conocimiento general del examen y no siempre se ha verificado con el MCP; confírmalo en la documentación oficial.</p>
+</section>

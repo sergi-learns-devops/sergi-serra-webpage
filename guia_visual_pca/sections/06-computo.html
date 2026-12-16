@@ -1,0 +1,361 @@
+<section class="chapter" id="cap-06" data-title="Cómputo (GCE y más)" data-icon="🖥️">
+  <div class="chapter-head"><div class="chapter-num">06</div>
+    <div><h2>Recursos de procesamiento: Compute Engine y plataformas de cómputo</h2>
+    <p class="lead">VM, grupos de instancias, plantillas, VM de bajo coste, IaC y soluciones híbridas (VMware, Bare Metal, Distributed Cloud). Es la base de casi todas las preguntas de "elige el tipo de cómputo y optimiza el coste".</p></div></div>
+
+  <h3>Panorama del cómputo en GCP</h3>
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">🖥️</span><h4>Compute Engine (GCE)</h4><p>VM en la infraestructura de Google (IaaS).</p></div>
+    <div class="card green"><span class="icon">☸️</span><h4>GKE</h4><p>Contenedores orquestados con Kubernetes (cap. 07).</p></div>
+    <div class="card yellow"><span class="icon">🧩</span><h4>App Engine</h4><p>PaaS serverless para apps web (cap. 08).</p></div>
+    <div class="card purple"><span class="icon">🚀</span><h4>Cloud Run / Functions</h4><p>Serverless de contenedores y funciones (cap. 08).</p></div>
+  </div>
+  <div class="grid cols-2">
+    <div class="card teal"><span class="icon">🧮</span><h4>Calculadora de precios</h4><p><a href="https://cloud.google.com/products/calculator?hl=es">cloud.google.com/products/calculator</a> para estimar costes antes de desplegar.</p></div>
+    <div class="card teal"><span class="icon">🤖</span><h4>Recommender</h4><p>Recomendaciones y estadísticas por producto, generadas con heurísticas, aprendizaje automático y uso actual. Usa las métricas de <b>Cloud Monitoring de los últimos 8 días</b>.</p><ul><li>Ejemplo: detecta una VM infrautilizada y recomienda <b>cambiar el tamaño de la máquina</b> para ahorrar.</li></ul></div>
+  </div>
+
+  <h3>Google Compute Engine (GCE)</h3>
+  <p>Servicio de cómputo seguro y personalizable para crear y ejecutar VM. Sin inversión inicial; miles de vCPU con rendimiento rápido y coherente.</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🔌</span><h4>NIC máximas</h4><p><b>8 NIC por instancia</b>. Además depende del <b>tipo de máquina</b> y del <b>número de vCPU</b>.</p></div>
+    <div class="card green"><span class="icon">🖼️</span><h4>Imágenes</h4><p>Imágenes públicas de Linux y Windows de Google, imágenes personalizadas (creadas o importadas) y <b>Container-Optimized OS</b> para desplegar contenedores Docker.</p></div>
+    <div class="card yellow"><span class="icon">🧱</span><h4>Tipos de máquina</h4><p>Predefinidos o <b>personalizados</b>: eliges vCPU, RAM y almacenamiento.</p></div>
+  </div>
+  <ul>
+    <li><b>Facturación por segundo</b> (mínimo 1 minuto).</li>
+    <li>Descuentos por tiempo de encendido de la VM (pueden ser del <b>25-30 %</b>).</li>
+    <li>El disco se puede <b>ampliar en caliente</b>.</li>
+    <li>Sin IP externa + necesitas Internet (p. ej. parches de seguridad) → habilita <b>Private Google Access</b> en la <b>subred</b> de la instancia.</li>
+  </ul>
+  <h4>Ampliar el sistema de archivos tras agrandar el disco</h4>
+  <div class="table-wrap"><table><thead><tr><th>Sistema de archivos</th><th>Comando</th></tr></thead><tbody>
+    <tr><td><code>ext4</code></td><td><code>sudo resize2fs /dev/device_name</code></td></tr>
+    <tr><td><code>xfs</code></td><td><code>sudo xfs_growfs mount_dir</code></td></tr>
+  </tbody></table></div>
+
+  <h4>Scripts de inicio y apagado</h4>
+  <div class="grid cols-2">
+    <div class="card green"><h4>▶ Startup script</h4><ul><li>Copia los comandos en la VM.</li><li>Configura los permisos de ejecución.</li><li>Ejecuta como <b>root</b> (Linux) o cuenta <b>System</b> (Windows).</li></ul></div>
+    <div class="card red"><h4>⏹ Shutdown script</h4><ul><li>Se ejecuta justo antes de que la instancia se detenga o reinicie.</li><li>Corre durante el <b>periodo de apagado limitado</b> previo a detener la VM.</li><li>Mismo usuario que el de inicio (root / System).</li></ul></div>
+  </div>
+
+  <h4>Consola en serie (serial connection)</h4>
+  <p>Sirve para depurar problemas de <b>inicio</b>, <b>red</b> y funcionamiento. Para habilitarla:</p>
+  <div class="flow">
+    <div class="step"><b>1</b>Ir a la página de <b>Metadatos</b></div>
+    <div class="step"><b>2</b>Editar entradas de metadatos</div>
+    <div class="step"><b>3</b>Nueva entrada: clave <code>serial-port</code> = <code>TRUE</code></div>
+    <div class="step"><b>4</b>Guardar cambios</div>
+    <div class="step"><b>5</b>Editar la instancia: Acceso remoto → casilla "Habilitar la conexión a los puertos serie"</div>
+  </div>
+
+  <h3>Ciclo de vida de una VM</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 920 330" role="img" aria-label="Diagrama de estados de una VM: PROVISIONING, STAGING, RUNNING, STOPPING, TERMINATED, REPAIRING, SUSPENDING y SUSPENDED con sus transiciones">
+      <defs><marker id="ah06" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-y" x="10" y="60" width="140" height="46" rx="10"/><text x="80" y="88" text-anchor="middle">PROVISIONING</text>
+      <rect class="box fill-y" x="190" y="60" width="120" height="46" rx="10"/><text x="250" y="88" text-anchor="middle">STAGING</text>
+      <rect class="box g fill-g" x="360" y="60" width="130" height="46" rx="10"/><text x="425" y="88" text-anchor="middle">RUNNING</text>
+      <rect class="box r fill-r" x="540" y="60" width="130" height="46" rx="10"/><text x="605" y="88" text-anchor="middle">STOPPING</text>
+      <rect class="box r fill-r" x="720" y="60" width="150" height="46" rx="10"/><text x="795" y="88" text-anchor="middle">TERMINATED</text>
+      <rect class="box p fill-p" x="360" y="210" width="130" height="46" rx="10"/><text x="425" y="238" text-anchor="middle">REPAIRING</text>
+      <rect class="box t fill-t" x="540" y="210" width="130" height="46" rx="10"/><text x="605" y="238" text-anchor="middle">SUSPENDING</text>
+      <rect class="box t fill-t" x="720" y="210" width="150" height="46" rx="10"/><text x="795" y="238" text-anchor="middle">SUSPENDED</text>
+      <path class="line" style="marker-end:url(#ah06)" d="M150 83 H188"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M310 83 H358"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M490 83 H538"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M670 83 H718"/>
+      <path class="line" style="marker-start:url(#ah06);marker-end:url(#ah06)" d="M425 108 V208"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M470 108 L560 208"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M670 233 H718"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M795 258 V300 H440 Q425 300 425 285 V258" transform="translate(0 0)"/>
+      <path class="line" style="marker-end:url(#ah06)" d="M795 58 V25 H425 V58"/>
+      <text class="sm" x="610" y="20" text-anchor="middle">iniciar (start) desde TERMINATED</text>
+      <text class="sm" x="620" y="322" text-anchor="middle">reanudar (resume) desde SUSPENDED</text>
+      <text class="sm" x="436" y="165">error / mantenimiento</text>
+      <text class="sm" x="520" y="170">suspender</text>
+    </svg>
+    <figcaption>Estados de una VM. REPAIRING: error interno o máquina subyacente no disponible; si la reparación acaba bien, la VM vuelve a uno de los estados anteriores.</figcaption>
+  </figure>
+  <div class="table-wrap"><table><thead><tr><th>Estado</th><th>Significado</th></tr></thead><tbody>
+    <tr><td><b>PROVISIONING</b></td><td>Se asignan recursos a la VM. Aún no está en ejecución.</td></tr>
+    <tr><td><b>STAGING</b></td><td>Se adquieren recursos y la VM se prepara para el primer inicio.</td></tr>
+    <tr><td><b>RUNNING</b></td><td>La instancia se está iniciando o ejecutando.</td></tr>
+    <tr><td><b>STOPPING</b></td><td>Se está deteniendo (solicitud o error). Estado temporal; después entra en TERMINATED.</td></tr>
+    <tr><td><b>REPAIRING</b></td><td>Se repara por error interno o porque la máquina subyacente no está disponible (mantenimiento). No se puede usar.</td></tr>
+    <tr><td><b>TERMINATED</b></td><td>VM detenida (por parada o falla). Se puede reiniciar o borrar.</td></tr>
+    <tr><td><b>SUSPENDING</b></td><td>VM en proceso de suspensión.</td></tr>
+    <tr><td><b>SUSPENDED</b></td><td>VM suspendida. Se puede reanudar o borrar.</td></tr>
+  </tbody></table></div>
+
+  <h3>Detener, suspender o restablecer una VM</h3>
+  <div class="callout info"><p>Suspendida o detenida: <b>no se generan costes de la VM</b>, pero <b>sí pagas</b> los recursos conectados (IP estáticas, datos de disco persistente). Las IP externas <b>efímeras se liberan</b> (al reiniciar se asignan nuevas); las IP externas <b>estáticas se conservan</b>.</p></div>
+  <div class="grid cols-3">
+    <div class="card red"><span class="icon">⏹</span><h4>Detener</h4>
+      <p>Señal de cierre <b>ACPI</b>; espera al cierre del SO invitado → <b>TERMINATED</b>.</p>
+      <ul><li>No necesitas la VM pero sí sus recursos: IP internas, dirección MAC y discos persistentes.</li><li>No conserva memoria del SO, estado del dispositivo ni de la aplicación.</li><li>Para cambiar propiedades que exigen parar el servicio.</li><li>Se puede reiniciar cuando se precise.</li></ul></div>
+    <div class="card teal"><span class="icon">⏸</span><h4>Suspender</h4>
+      <p>Señal de suspensión <b>ACPI S3</b> → <b>SUSPENDED</b>.</p>
+      <ul><li>Dejas de pagar costes principales y de memoria; pagas solo almacenamiento (más barato) para conservar el estado.</li><li>Reactivas rápido el SO y el estado de la aplicación.</li><li>Se puede reanudar cuando se necesite.</li></ul></div>
+    <div class="card yellow"><span class="icon">🔄</span><h4>Restablecer (reset)</h4>
+      <p>Reinicio <b>forzado</b>: limpia la memoria y devuelve la VM a su estado inicial.</p>
+      <ul><li>Conserva todos los datos de los discos persistentes.</li><li>No cambia propiedades de la VM.</li><li>Permanece en <b>RUNNING</b> durante el restablecimiento.</li></ul></div>
+  </div>
+
+  <h3>Instantáneas (snapshots)</h3>
+  <div class="grid cols-3">
+    <div class="card"><h4>Qué son</h4><ul><li>Copia <b>incremental</b> de discos persistentes zonales o regionales.</li><li>Compresión automática; sirven para restaurar en un disco nuevo.</li><li>GCE guarda varias copias en varias ubicaciones con sumas de verificación.</li><li>Se crean con la VM en ejecución; ciclo de vida independiente de la VM.</li></ul></div>
+    <div class="card green"><h4>Alcance</h4><ul><li>Recursos <b>globales</b>: accesibles por cualquier recurso del proyecto.</li><li>Se pueden <b>compartir entre proyectos</b> (vía Cloud Shell).</li></ul></div>
+    <div class="card red"><h4>Restricciones</h4><ul><li>No se puede cambiar la ubicación de almacenamiento de una existente.</li><li>Máx. <b>una vez cada 10 minutos</b> por disco; ampliable pidiendo aumento de máx. <b>6 solicitudes en 60 minutos</b>.</li><li>No se pueden editar los datos de una instantánea.</li></ul></div>
+  </div>
+  <div class="flow">
+    <div class="step"><b>Snapshot 1</b>Completa: todos los datos del disco</div>
+    <div class="step"><b>Snapshot 2</b>Solo datos nuevos o modificados desde la 1</div>
+    <div class="step"><b>Snapshot 3</b>Solo cambios desde la 2 (sin datos sin cambios de la 1 o 2)</div>
+  </div>
+  <p>Al <b>eliminar</b> una instantánea se marca de inmediato como <code>DELETED</code>; los datos necesarios para restaurar otra pasan a la siguiente instantánea, <b>aumentando su tamaño</b>.</p>
+  <h4>Compartir una instantánea entre proyectos</h4>
+  <pre class="cmd"><span class="c"># 1) Crear la instantánea indicando el proyecto de destino</span>
+gcloud compute snapshots create &lt;snapshot_name&gt; --source-disk &lt;param&gt; --project &lt;project-id-dest&gt;
+
+<span class="c"># 2) Tras completarla, crear el disco zonal/regional a partir de la instantánea</span>
+gcloud compute disks create &lt;disk-name&gt; --source-snapshot &lt;snapshot_name&gt; --project &lt;project-id-dest&gt;</pre>
+
+  <h3>OS Patch Management (administración de parches del SO)</h3>
+  <p>Aplica parches de SO a un conjunto de VM (Windows y Linux).</p>
+  <div class="grid cols-2">
+    <div class="card purple"><span class="icon">📊</span><h4>Informe de cumplimiento de parches</h4><p>Estadísticas del estado de parches en instancias Windows y Linux, con recomendaciones por instancia.</p></div>
+    <div class="card purple"><span class="icon">🗓️</span><h4>Implementación de parches</h4><p>Automatiza la actualización de parches de software y SO; programa trabajos de aplicación.</p></div>
+  </div>
+  <ul><li>Crear <b>aprobaciones</b> de parches (cuáles aplicar).</li><li><b>Programación flexible</b> de cuándo ejecutar.</li><li>Configuración avanzada de parches.</li><li>Gestión de los trabajos desde una ubicación personalizada.</li></ul>
+
+  <h3>Imágenes, plantillas y grupos de instancias</h3>
+  <h4>Imágenes</h4>
+  <p>Entorno operativo base de la instancia. Una vez registrada, crea réplicas exactas del disco original.</p>
+  <div class="grid cols-2">
+    <div class="card green"><h4>Públicas</h4><p>Las mantienen Google, comunidades open source y terceros. Accesibles desde todos los proyectos. <b>Sin coste adicional</b>, salvo algunas imágenes <b>premium</b>.</p></div>
+    <div class="card yellow"><h4>Personalizadas</h4><p>Solo disponibles en tu proyecto; se crean desde discos de arranque u otras imágenes. Sin coste a nivel de instancia, pero <b>cargo por almacenamiento de imágenes</b>.</p></div>
+  </div>
+  <p><b>Proceso</b> de creación de una imagen para un grupo de instancias (administrado o no):</p>
+  <div class="flow">
+    <div class="step"><b>1</b>Crear snapshot del disco</div>
+    <div class="step"><b>2</b>Crear imagen desde snapshot/disco/otra imagen</div>
+    <div class="step"><b>3</b>Plantilla de instancia con la imagen personalizada</div>
+    <div class="step"><b>4</b>Crear el MIG (o grupo no administrado)</div>
+    <div class="step green"><b>Opcional</b>Autoescalado en el MIG (best practice)</div>
+  </div>
+
+  <h4>Plantillas de instancias (instance templates)</h4>
+  <ul>
+    <li>Recurso para crear VM y <b>MIG</b>; <b>necesaria para crear un MIG</b>.</li>
+    <li>Define tipo de máquina, imagen de arranque o contenedor, etiquetas, script de inicio y otras propiedades.</li>
+    <li>Soporta <b>versionado</b>: si hay un problema, eliges una plantilla previa y la despliegas.</li>
+    <li><b>Recurso global</b>, no ligado a zona/región; pero si incluye recursos zonales, queda restringida a esa zona.</li>
+    <li><b>Sin cargo</b> por la plantilla; solo por los recursos que crea.</li>
+  </ul>
+  <pre class="cmd"><span class="c"># Plantilla con script de inicio</span>
+gcloud compute instance-templates create app-template --metadata-from-file startup-script=&lt;script-path&gt;</pre>
+  <div class="callout info"><p>En el fuente el nombre aparece como "app template" (con espacio); en la CLI el nombre debe ser un único identificador, por eso se escribe <code>app-template</code>.</p></div>
+
+  <h4>MIG vs grupo no administrado</h4>
+  <div class="table-wrap"><table><thead><tr><th>Característica</th><th>Grupo administrado (MIG)</th><th>Grupo no administrado</th></tr></thead><tbody>
+    <tr><td>Definición</td><td>VM tratadas como una entidad, basadas en una <b>plantilla</b></td><td>Conjunto de VM en <b>una sola zona, VPC y subred</b></td></tr>
+    <tr><td>Autoscaler</td><td>✅ Sí (sube/baja según demanda)</td><td>❌ No; sin escalado horizontal</td></tr>
+    <tr><td>Autorreparación</td><td>✅ Basada en la aplicación (health check)</td><td>❌</td></tr>
+    <tr><td>Cobertura</td><td>Zonal o <b>regional</b> (varias zonas de una región)</td><td>Una zona</td></tr>
+    <tr><td>Actualizaciones</td><td>Rolling update automatizado</td><td>Manual</td></tr>
+    <tr><td>Uso típico</td><td>Frontends, batch, apps con estado (BBDD, DNS, legacy)</td><td>Agrupar VM con configuración individual y aplicar balanceo de carga a flota gestionada por ti</td></tr>
+    <tr><td>Recomendación</td><td><b>✅ Preferido</b></td><td>Se recomienda <b>no usarlo</b> en favor de MIG</td></tr>
+  </tbody></table></div>
+
+  <h4>Servicios automatizados de un MIG</h4>
+  <div class="grid cols-4">
+    <div class="card green"><span class="icon">🛡️</span><h4>Alta disponibilidad</h4><ul><li>Mantiene las VM en ejecución</li><li>Autorreparación basada en la app</li><li>Cobertura regional o zonal*</li><li>Balanceo de carga</li></ul></div>
+    <div class="card"><span class="icon">📈</span><h4>Autoescalado</h4><p>Aumenta instancias con la demanda y reduce para bajar costes.</p></div>
+    <div class="card yellow"><span class="icon">🔁</span><h4>Actualizaciones automatizadas</h4><p>Despliegue seguro de nuevas versiones.</p></div>
+    <div class="card purple"><span class="icon">💾</span><h4>Cargas con estado</h4><p>BBDD, servidores DNS, apps monolíticas heredadas o batch de larga duración con checkpoints.</p></div>
+  </div>
+  <p>*Los MIG <b>regionales</b> ofrecen mayor disponibilidad que los zonales: distribuyen las instancias entre varias zonas de una región.</p>
+
+  <h4>Rolling update: maxSurge y maxUnavailable</h4>
+  <div class="grid cols-2">
+    <div class="card"><h4>maxSurge</h4><p>Máx. de instancias <b>sobreaprovisionadas</b>: cuántas instancias nuevas puede crear el MIG por encima de su <code>targetSize</code> durante la actualización.</p><p>Ejemplo del fuente: targetSize = 5 y maxSurge = 1 → máximo <b>6 instancias</b> durante la actualización.</p></div>
+    <div class="card red"><h4>maxUnavailable</h4><p>Cuántas instancias pueden estar <b>no disponibles</b> a la vez durante la actualización (cuántas se desconectan para actualizarse al mismo tiempo).</p></div>
+  </div>
+  <div class="grid cols-2">
+    <div class="card green"><h4>Actualización automática / proactiva</h4><p>Aplica los cambios por sí sola.</p></div>
+    <div class="card yellow"><h4>Selectiva / oportunista (opportunistic)</h4><p>Se aplica al iniciarla manualmente en instancias elegidas o al crear instancias nuevas.</p></div>
+  </div>
+  <div class="callout warn"><p>Los MIG <b>no admiten ficheros de configuración</b> para desplegar VM. Para desplegar por fichero de configuración se usa <b>Deployment Manager</b> (hoy discontinuado, ver más abajo).</p></div>
+  <div class="callout tip"><p><b>Troubleshooting:</b> si un MIG con autoescalado termina/apaga instancias repetidamente, <b>deshabilita los health checks</b> y <b>añade claves SSH al proyecto</b> para entrar a la instancia y resolver la incidencia.</p></div>
+
+  <h3>VM interrumpibles (Preemptible VM)</h3>
+  <p>Cómputo asequible para <b>batch y cargas tolerantes a fallos</b>. <span class="badge green">Descuento 60 %–91 %</span> Compute Engine puede detenerlas para reclamar capacidad. Si se detiene durante un trabajo, este se ralentiza pero no se para por completo.</p>
+  <div class="grid cols-2">
+    <div class="card red"><h4>Limitaciones</h4><ul>
+      <li>Pueden detenerse en cualquier momento por eventos del sistema (probabilidad baja, variable por día y zona).</li>
+      <li>Se detienen tras <b>24 horas</b> de ejecución.</li>
+      <li>Recursos finitos: no siempre disponibles.</li>
+      <li>No se migran en vivo a VM normal ni se reinician automáticamente.</li>
+      <li><b>Sin SLA</b>.</li>
+      <li>Los créditos de la capa gratuita de Compute Engine no aplican.</li></ul></div>
+    <div class="card yellow"><h4>Proceso de interrupción</h4>
+      <div class="flow v">
+        <div class="step"><b>1</b>Aviso: señal ACPI <b>G2 Soft Off</b></div>
+        <div class="step yellow"><b>2</b>Si no se detiene en <b>30 s</b>: ACPI <b>G3 Mechanical Off</b></div>
+        <div class="step red"><b>3</b>Estado de la instancia → <b>TERMINATED</b></div>
+      </div></div>
+  </div>
+  <pre class="cmd"><span class="c"># Crear una VM interrumpible</span>
+gcloud compute instances create &lt;nombre_vm&gt; --preemptible
+
+<span class="c"># Mantener el boot disk al interrumpirse (que no se elimine automáticamente)</span>
+gcloud compute instances create &lt;instance-name&gt; --preemptible --no-boot-disk-auto-delete</pre>
+  <div class="callout info"><p>El fuente escribe el segundo comando como <code>gcloud compute instances &lt;instance-name&gt; –preemptible –no-boot-disk-auto-delete</code> (omite el verbo). Aquí se muestra con <code>create</code>, que es la forma sintácticamente válida; las banderas son las del fuente.</p></div>
+  <div class="callout update"><p><b>Ampliación:</b> las <b>Spot VM</b> son el modelo actual que sustituye a las preemptible: mismo concepto de capacidad sobrante con descuento, pero <b>sin el límite de 24 h</b>. Siguen sin SLA y pueden ser reclamadas. Para el examen, "tolerante a fallos + coste mínimo" → Spot/preemptible.</p></div>
+
+  <h3>Shielded VM (VM protegida)</h3>
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">🔒</span><h4>Secure Boot</h4><p>Ejecuta solo software verificado por firma digital de todos los componentes con firmware UEFI.</p></div>
+    <div class="card"><span class="icon">🔑</span><h4>Measured Boot + vTPM</h4><p>Módulo de plataforma segura <b>virtual</b> para almacenar claves y otros secretos.</p></div>
+    <div class="card purple"><span class="icon">🧪</span><h4>Monitorización de integridad</h4><p>Compara las medidas de arranque con una referencia de confianza; devuelve verdadero si coincide, falso si no.</p></div>
+  </div>
+
+  <h3>Deployment Manager</h3>
+  <div class="callout update"><p><b>Discontinuado.</b> Soporte finalizado el <b>1-abr-2026</b>; nuevos usuarios bloqueados desde el <b>30-jun-2026</b>; dejará de funcionar tras el <b>30-jun-2027</b>. Reemplazo: <b>Infrastructure Manager (Infra Manager)</b>, basado en <b>Terraform</b> (estado en Cloud Storage; la herramienta <code>DM Convert</code> ayuda a migrar). En proyectos nuevos y en el examen actual piensa en <b>Terraform / Infra Manager</b>.</p></div>
+  <p>Servicio de implementación de infraestructura que automatiza la creación y administración de recursos con plantillas y archivos de configuración. Las plantillas son <b>YAML</b> y deben contener tres componentes:</p>
+  <div class="grid cols-3">
+    <div class="card"><h4><code>name</code></h4><p>Cadena que identifica el recurso en GCP.</p></div>
+    <div class="card green"><h4><code>type</code></h4><p>Tipo de recurso a implementar.</p></div>
+    <div class="card yellow"><h4><code>properties</code></h4><p>Parámetros del tipo (p. ej. zona o tipo de disco).</p></div>
+  </div>
+  <pre class="cmd"><span class="c"># Estructura genérica (ejemplo ilustrativo; el fuente muestra uno para un bucket de Cloud Storage)</span>
+resources:
+- name: &lt;nombre-del-recurso&gt;
+  type: &lt;tipo-de-recurso&gt;
+  properties:
+    &lt;parametro&gt;: &lt;valor&gt;</pre>
+  <h4>Comandos: <code>gcloud deployment-manager &lt;comando&gt;</code></h4>
+  <pre class="cmd"><span class="c"># Crear un deployment</span>
+gcloud deployment-manager deployments create my-deployment --config=config-file --description="My description"
+
+<span class="c"># Listar deployments de un proyecto</span>
+gcloud deployment-manager deployments list
+
+<span class="c"># Borrar un deployment</span>
+gcloud deployment-manager deployments delete my-deployment
+
+<span class="c"># Actualizar un deployment basado en un fichero</span>
+gcloud deployment-manager deployments update --config=new-file.yaml
+
+<span class="c"># Actualizar con vista previa (no ejecuta los recursos, permite ver la implementación antes)</span>
+gcloud deployment-manager deployments update my-deployment --config myfile.yaml --preview
+
+<span class="c"># Listar recursos de un deployment</span>
+gcloud deployment-manager resources list --deployment=my-deployment</pre>
+
+  <h3>Descuentos por uso continuo y CUD</h3>
+  <p><b>Descuentos por uso continuo (sustained use):</b> automáticos al ejecutar recursos durante una parte significativa del mes. Aplican a:</p>
+  <div class="grid cols-3">
+    <div class="card green"><h4>vCPU y memoria</h4><ul><li>Tipos predefinidos y personalizados de uso general</li><li>Optimizadas para procesamiento</li><li>Optimizadas para memoria</li><li>Nodos de instancia única</li></ul></div>
+    <div class="card yellow"><h4>Premium del 10 %</h4><p>El coste premium del <b>10 %</b> de los nodos de instancia única, aunque vCPU y memoria ya estén cubiertas por descuentos.</p></div>
+    <div class="card purple"><h4>GPU</h4><p>Dispositivos GPU.</p></div>
+  </div>
+  <div class="callout update"><p><b>Ampliación (CUD):</b> los <b>Committed Use Discounts</b> son descuentos <b>por compromiso</b> de 1 o 3 años en recursos (vCPU/memoria) o gasto, a cambio de pagar el compromiso aunque no se use. Aparecen en el examen frente a los descuentos por uso continuo (automáticos, sin compromiso). Los porcentajes concretos varían por tipo de máquina y no se detallan en el fuente.</p></div>
+
+  <h3>Soluciones híbridas y especializadas</h3>
+  <h4>VMware Engine</h4>
+  <p>Servicio totalmente administrado para ejecutar la plataforma <b>VMware</b> en GCP: continuidad operativa, menor TCO, aprovisionamiento a pedido, pago por uso y optimización de capacidad. Se ejecuta de forma nativa sobre infraestructura física de GCP; Google administra infraestructura, red y servicios de gestión. Incluye <b>vSphere, vCenter, vSAN, NSX-T, HCX</b> y demás herramientas.</p>
+  <div class="grid cols-2">
+    <div class="card"><h4>Beneficios</h4><ul><li>Agilidad de la infraestructura</li><li>Solución de problemas, asistencia y supervisión</li><li>Seguridad</li><li>Plataforma híbrida</li><li>Supervisión conveniente</li><li>Costo menor</li><li>Continuidad operativa y compatibilidad de políticas</li></ul></div>
+    <div class="card green"><h4>Casos de uso</h4><ul><li>Retirada o migración de centros de datos a la nube</li><li>Escalabilidad de capacidad a pedido</li><li>Recuperación ante desastres y escritorios virtuales</li><li>Potenciar aplicaciones y BBDD de alto rendimiento</li><li>Unificar DevOps en VMware y Google Cloud</li></ul></div>
+  </div>
+
+  <h4>Bare Metal</h4>
+  <p>Entorno seguro para cargas especializadas en <b>servidores físicos de alto rendimiento</b>: software de virtualización de terceros o aplicaciones que requieren <b>acceso directo y de bajo nivel</b> al servidor. Solución administrada con servidores preparados para <b>HPE o Atos</b>.</p>
+  <div class="grid cols-2">
+    <div class="card teal"><h4>Responsabilidad de Google</h4><p>Infraestructura central, red, seguridad física y de red, monitorización de hardware; conexión de <b>Cloud Interconnect de baja latencia</b> en el entorno del cliente.</p></div>
+    <div class="card red"><h4>Responsabilidad del cliente</h4><p>Software, aplicaciones y datos que se usan y almacenan en el entorno Bare Metal.</p></div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Servidor</th><th>Núcleos CPU</th><th>vCPU</th><th>Sockets</th><th>Memoria</th><th>Plataforma CPU</th><th>Ethernet</th></tr></thead><tbody>
+    <tr><td colspan="7"><b>Uso general</b></td></tr>
+    <tr><td><code>o2-standard-16-metal</code></td><td>8</td><td>16</td><td>2</td><td>192 GB</td><td>Intel Xeon Gold, serie 5200, 3,8 GHz</td><td>4 × 25 GbE</td></tr>
+    <tr><td><code>o2-standard-32-metal</code></td><td>16</td><td>32</td><td>2</td><td>384 GB</td><td>Intel Xeon Gold, serie 6200, 3,2 GHz</td><td>4 × 25 GbE</td></tr>
+    <tr><td><code>o2-standard-48-metal</code></td><td>24</td><td>48</td><td>2</td><td>768 GB</td><td>Intel Xeon Gold, serie 6200, 3,0 GHz</td><td>4 × 25 GbE</td></tr>
+    <tr><td><code>o2-standard-112-metal</code></td><td>56</td><td>112</td><td>2</td><td>1,5 TB</td><td>Intel Xeon Platinum, serie 8200, 2,7 GHz</td><td>4 × 25 GbE</td></tr>
+    <tr><td colspan="7"><b>Uso general con alta capacidad de memoria</b></td></tr>
+    <tr><td><code>o2-highmem-224-metal</code></td><td>112</td><td>224</td><td>4</td><td>3 TB</td><td>Intel Xeon Platinum, serie 8200, 2,7 GHz</td><td>4 × 25 GbE</td></tr>
+    <tr><td colspan="7"><b>Optimización de memoria</b></td></tr>
+    <tr><td><code>o2-ultramem-672-metal</code></td><td>336</td><td>672</td><td>12</td><td>18 TB</td><td>Intel Xeon Platinum, serie 8200, 2,7 GHz</td><td>6 × 25 GbE</td></tr>
+    <tr><td><code>o2-ultramem-896-metal</code></td><td>448</td><td>896</td><td>16</td><td>24 TB</td><td>Intel Xeon Platinum, serie 8200, 2,7 GHz</td><td>6 × 25 GbE</td></tr>
+  </tbody></table></div>
+  <details class="fold"><summary>Disponibilidad regional de Bare Metal (según el fuente)</summary>
+    <div class="table-wrap"><table><thead><tr><th>Región</th><th>Ubicación</th></tr></thead><tbody>
+      <tr><td><code>asia-northeast1</code></td><td>Tokio, Japón, APAC</td></tr>
+      <tr><td><code>asia-northeast3</code></td><td>Seúl, Corea del Sur, APAC</td></tr>
+      <tr><td><code>asia-southeast1</code></td><td>Jurong West, Singapur, APAC</td></tr>
+      <tr><td><code>australia-southeast1</code></td><td>Sídney, Australia, APAC</td></tr>
+      <tr><td><code>europe-west2</code></td><td>Londres, Inglaterra, Europa</td></tr>
+      <tr><td><code>europe-west3</code></td><td>Fráncfort, Alemania, Europa</td></tr>
+      <tr><td><code>europe-west4</code></td><td>Puerto de Ems, Países Bajos, Europa</td></tr>
+      <tr><td><code>europe-west6</code></td><td>Zúrich, Suiza, Europa</td></tr>
+      <tr><td><code>northamerica-northeast1</code></td><td>Montreal, Quebec, Canadá, Norteamérica</td></tr>
+      <tr><td><code>northamerica-northeast2</code></td><td>Toronto, Ontario, Canadá, Norteamérica</td></tr>
+      <tr><td><code>southamerica-east1</code></td><td>Osasco, São Paulo, Brasil, Sudamérica</td></tr>
+      <tr><td><code>us-central1</code></td><td>Council Bluffs, Iowa, EE.UU., Norteamérica</td></tr>
+      <tr><td><code>us-east4</code></td><td>Ashburn, Virginia, EE.UU., Norteamérica</td></tr>
+      <tr><td><code>us-west2</code></td><td>Los Ángeles, California, EE.UU., Norteamérica</td></tr>
+    </tbody></table></div>
+  </details>
+
+  <h4>Google Distributed Cloud</h4>
+  <p>Cartera de soluciones de hardware y software totalmente administradas que extiende la infraestructura y servicios de Google Cloud <b>al perímetro y a tus centros de datos</b>. Ideal para procesamiento de datos local, procesamiento perimetral, modernización local, <b>soberanía</b>, seguridad de datos estricta y requisitos de privacidad. Permite migrar/modernizar apps y procesar datos localmente con servicios de GCP (BBDD, ML, análisis de datos, gestión de contenedores y de terceros).</p>
+  <div class="grid cols-4">
+    <div class="card"><h4>Red perimetral de Google</h4></div>
+    <div class="card green"><h4>Operador perimetral</h4></div>
+    <div class="card yellow"><h4>Cliente perimetral</h4></div>
+    <div class="card purple"><h4>Centro de datos del cliente</h4></div>
+  </div>
+  <div class="grid cols-2">
+    <div class="card teal"><span class="icon">📡</span><h4>Distributed Cloud Edge</h4><p>Totalmente administrado; acerca infraestructura y servicios de GCP a donde se generan y consumen los datos. Permite a proveedores de telecomunicaciones (CSP) ejecutar <b>5G Core</b> y <b>RAN</b> en el perímetro.</p></div>
+    <div class="card red"><span class="icon">🏛️</span><h4>Distributed Cloud Hosted</h4><p><b>No requiere conectividad a GCP</b> para administrar infraestructura, servicios, API o herramientas; usa un plano de control local administrado por Anthos. Para cargas <b>sensibles</b> y <b>soberanía digital</b>.</p></div>
+  </div>
+  <div class="callout update"><p><b>Anthos → GKE Enterprise.</b> El fuente dice que Anthos habilita Distributed Cloud; Anthos se rebautizó <b>GKE Enterprise</b> y sus capacidades se integraron en GKE o en productos separados (Config Sync, Policy Controller, <b>Cloud Service Mesh</b>, Google Distributed Cloud). Ver cap. 07.</p></div>
+
+  <h3>¿Cuándo usar qué? (cómputo)</h3>
+  <div class="table-wrap"><table><thead><tr><th>Necesidad</th><th>GCE</th><th>GKE</th><th>Cloud Run</th><th>App Engine</th></tr></thead><tbody>
+    <tr><td>Modelo</td><td>IaaS (VM)</td><td>Contenedores orquestados</td><td>Serverless (contenedores)</td><td>PaaS serverless</td></tr>
+    <tr><td>Control del SO / software a medida / licencias</td><td>✅ Máximo</td><td>Medio (nodos Standard)</td><td>❌</td><td>Limitado (flexible > estándar)</td></tr>
+    <tr><td>Lift &amp; shift de apps existentes</td><td>✅</td><td>Si ya están en contenedores</td><td>Si ya están en contenedores</td><td>❌</td></tr>
+    <tr><td>Microservicios en contenedores a escala</td><td>Posible, más trabajo</td><td>✅</td><td>✅ (sin gestionar clúster)</td><td>Posible</td></tr>
+    <tr><td>Escala a cero / sin operar infraestructura</td><td>❌</td><td>Autopilot: parcial</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Apps con estado, BBDD en VM, heredadas</td><td>✅ (MIG con estado)</td><td>StatefulSet</td><td>❌</td><td>❌</td></tr>
+  </tbody></table></div>
+  <div class="callout update"><p><b>Ampliación (conocimiento general del examen):</b> el criterio habitual es "lo más administrado que cumpla los requisitos": Cloud Run / App Engine → GKE Autopilot → GKE Standard → GCE. Tabla de apoyo para otras necesidades:</p></div>
+  <div class="table-wrap"><table><thead><tr><th>Si el enunciado dice…</th><th>Elige</th></tr></thead><tbody>
+    <tr><td>Migrar VMware sin refactorizar</td><td>VMware Engine</td></tr>
+    <tr><td>Servidores físicos, acceso directo al hardware (p. ej. Oracle, HPE/Atos)</td><td>Bare Metal</td></tr>
+    <tr><td>Nube en el perímetro / on-prem, soberanía, sin conexión a GCP</td><td>Distributed Cloud (Edge / Hosted)</td></tr>
+    <tr><td>Batch tolerante a fallos, coste mínimo</td><td>Preemptible / Spot VM</td></tr>
+    <tr><td>Uso 24x7 previsible a 1-3 años</td><td>CUD (compromiso)</td></tr>
+    <tr><td>Uso alto no planificado en el mes</td><td>Descuento por uso continuo (automático)</td></tr>
+  </tbody></table></div>
+
+  <div class="callout exam"><p><b>Reglas rápidas:</b></p>
+    <p>• "Sin SLA / máx. 24 h / 60-91 % dto." → <b>Preemptible</b> (Spot sin límite de 24 h).</p>
+    <p>• "Autoescalado, autorreparación, rolling update" → <b>MIG</b>; grupo no administrado <b>no</b> autoescala.</p>
+    <p>• "Mayor disponibilidad" → MIG <b>regional</b> (varias zonas).</p>
+    <p>• "Detenida" → pagas IP estáticas y discos; "suspendida" → pagas almacenamiento del estado.</p>
+    <p>• "Compartir snapshot entre proyectos" → <code>gcloud compute snapshots create … --project</code> + <code>disks create --source-snapshot</code>.</p>
+    <p>• "Plantilla de instancia" = recurso <b>global</b>, versionable, gratis.</p>
+    <p>• "Arranque seguro / vTPM / integridad" → <b>Shielded VM</b>.</p>
+    <p>• "IaC" → <b>Terraform / Infra Manager</b> (Deployment Manager está discontinuado).</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Un trabajo batch de renderizado tolera interrupciones y debe costar lo mínimo. ¿Qué VM eliges y qué debes saber de su ciclo de vida?</summary><p>VM <b>preemptible</b> (o Spot): descuento 60-91 %. Se detiene como máximo a las 24 h (preemptible), sin SLA, sin migración en vivo ni reinicio automático. Al interrumpirse: ACPI G2 Soft Off, a los 30 s G3 Mechanical Off y pasa a TERMINATED. Para conservar el disco de arranque se usa <code>--no-boot-disk-auto-delete</code>.</p></details>
+  <details class="qa"><summary>Un MIG con autoescalado termina y recrea instancias en bucle. ¿Cómo investigas?</summary><p>Deshabilita los <b>health checks</b> (que provocan la reparación continua) y añade <b>claves SSH al proyecto</b> para entrar a la instancia y diagnosticar. También puedes habilitar la consola en serie (<code>serial-port=TRUE</code>) para ver problemas de arranque.</p></details>
+  <details class="qa"><summary>Debes actualizar la aplicación de un MIG sin caída de servicio. ¿Qué parámetros usas?</summary><p>Rolling update con <b>maxSurge</b> (instancias extra sobre targetSize; con targetSize 5 y maxSurge 1 llega a 6) y <b>maxUnavailable</b> (instancias fuera de servicio a la vez). Modo <b>proactivo</b> para aplicarlo automáticamente u <b>oportunista</b> para aplicarlo solo al crear/seleccionar instancias.</p></details>
+  <details class="qa"><summary>Una VM sin IP externa necesita descargar parches de Internet. ¿Qué configuras?</summary><p><b>Private Google Access</b> en la <b>subred</b> de la instancia (para APIs/servicios de Google). Para Internet general haría falta además Cloud NAT (ver cap. de red).</p></details>
+  <details class="qa"><summary>Una empresa quiere mover su vSphere on-prem a GCP sin reescribir las VM, y otra necesita servidores físicos HPE para una app que requiere acceso de bajo nivel. ¿Qué servicios?</summary><p>Primera: <b>VMware Engine</b> (vSphere, vCenter, vSAN, NSX-T, HCX en infraestructura de Google). Segunda: <b>Bare Metal</b> (servidores HPE/Atos en el entorno de la solución, con Cloud Interconnect de baja latencia; el cliente gestiona software, apps y datos).</p></details>
+</section>

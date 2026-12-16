@@ -1,0 +1,209 @@
+<section class="chapter" id="cap-02" data-title="Cloud DNS" data-icon="🔎">
+  <div class="chapter-head"><div class="chapter-num">02</div>
+    <div><h2>Cloud DNS</h2><p class="lead">Zonas públicas y privadas, DNSSEC, split horizon, reenvío, políticas de servidor y peering de DNS: la resolución de nombres híbrida es una pregunta recurrente del examen PNE.</p></div></div>
+
+  <div class="callout info"><p>Correcciones al fuente: «zoan» → zona, «DNBS» → DNS, «Activer Directory» → Active Directory; «intercambio de tráfico de DNS» = <b>DNS peering</b>; el formato de importación por defecto de <code>gcloud dns record-sets import</code> es registros YAML (el de zona BIND se activa con <code>--zone-file-format</code>). Contenido añadido por el redactor va marcado como <span class="badge upd">ampliación</span> o <span class="badge upd">actualizado</span>.</p></div>
+
+  <h3>Qué es Cloud DNS</h3>
+  <p>Servicio DNS <b>global, resiliente y de alto rendimiento</b> que publica tus dominios en el DNS global de forma rentable, sin administrar servidores ni software DNS propios. Permite publicar zonas y registros.</p>
+  <div class="grid cols-2">
+    <div class="card green"><span class="icon">🌍</span><h4>Zona pública</h4><p>Visible para la <b>Internet pública</b>. Cloud DNS actúa como servidor autoritativo.</p></div>
+    <div class="card purple"><span class="icon">🔒</span><h4>Zona privada</h4><p>Visible solo desde <b>una o más redes VPC</b> que tú especifiques. Aloja registros que solo se ven en tu organización.</p></div>
+  </div>
+
+  <h3>Ecosistema DNS en Google Cloud</h3>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🏷️</span><h4>DNS interno</h4><p>Crea automáticamente nombres DNS para las <b>VM y balanceadores internos</b> de Compute Engine.</p></div>
+    <div class="card teal"><span class="icon">🔎</span><h4>Cloud DNS</h4><p>Zona DNS de baja latencia y alta disponibilidad. Servidor autoritativo para zonas públicas o privadas.</p></div>
+    <div class="card yellow"><span class="icon">🗂️</span><h4>Managed Service for Microsoft AD</h4><p>Servicio endurecido (<i>hardened</i>) y de alta disponibilidad que ejecuta Microsoft Active Directory, con controlador de dominio.</p></div>
+    <div class="card red"><span class="icon">📣</span><h4>DNS público de Google</h4><p>No forma parte de Google Cloud: agente de resolución de DNS <b>abierto y recursivo</b>.</p></div>
+    <div class="card purple"><span class="icon">🧾</span><h4>Cloud Domains</h4><p>Registrador de dominios (<i>domain registrar</i>): comprar, transferir y administrar dominios, con API.</p></div>
+  </div>
+
+  <h3>DNSSEC</h3>
+  <p>Autentica las respuestas de búsqueda de dominio: evita que un atacante <b>manipule o envenene</b> las respuestas. <span class="badge red">No cifra ni da privacidad</span> a las consultas.</p>
+  <p>Hay que habilitarlo en <b>tres sitios</b> para protección completa:</p>
+  <div class="flow">
+    <div class="step green"><b>1. Zona DNS</b>Al habilitarlo, Cloud DNS gestiona solo la creación y rotación de claves (<code>DNSKEY</code>) y firma los datos con <code>RRSIG</code>.</div>
+    <div class="step yellow"><b>2. Registro del TLD</b>Debe existir un registro <code>DS</code> que autentique el <code>DNSKEY</code> de la zona. Se activa en el <b>registrador de dominios</b>.</div>
+    <div class="step purple"><b>3. Resolvedor</b>Usar un agente de resolución que <b>valide las firmas</b> de dominios firmados.</div>
+  </div>
+  <div class="callout exam"><p>«Respuestas DNS falsificadas / envenenamiento de caché» → <b>DNSSEC</b>. Si el enunciado olvida el <code>DS</code> en el registrador, la cadena de confianza queda rota aunque la zona esté firmada.</p></div>
+
+  <h3>Tipos de registros soportados</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo</th><th>Descripción</th><th>Tipo</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><code>A</code></td><td>Dirección IPv4</td><td><code>NAPTR</code></td><td>Indicador de autoridad encargada de la asignación de nombres</td></tr>
+      <tr><td><code>AAAA</code></td><td>Dirección IPv6</td><td><code>NS</code></td><td>Servidor de nombres</td></tr>
+      <tr><td><code>ALIAS</code></td><td>Registro de alias</td><td><code>PTR</code></td><td>Registro de puntero (inverso)</td></tr>
+      <tr><td><code>CAA</code></td><td>Autorización de autoridad certificadora</td><td><code>SOA</code></td><td>Inicio de autoridad</td></tr>
+      <tr><td><code>CNAME</code></td><td>Nombre canónico</td><td><code>SPF</code></td><td>Sender Policy Framework</td></tr>
+      <tr><td><code>DNSKEY</code></td><td>Clave DNSSEC de otro operador para transferencia segura</td><td><code>SRV</code></td><td>Localizador de servicios</td></tr>
+      <tr><td><code>DS</code></td><td>Huella digital de la clave DNSSEC para la zona delegada segura</td><td><code>SSHFP</code></td><td>Huella digital de SSH para clientes SSH</td></tr>
+      <tr><td><code>HTTPS</code></td><td>Vinculación del servicio HTTPS</td><td><code>SVCB</code></td><td>Vinculación de servicio</td></tr>
+      <tr><td><code>IPSECKEY</code></td><td>Datos de puerta de enlace de túnel IPsec y claves públicas</td><td><code>TLSA</code></td><td>Autenticación de TLS</td></tr>
+      <tr><td><code>MX</code></td><td>Intercambio de correo</td><td><code>TXT</code></td><td>Texto</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Split horizon DNS (horizonte dividido)</h3>
+  <p>Se crean <b>dos zonas para el mismo dominio</b>: una privada para la red interna y otra pública para Internet. Mismo nombre, <b>respuestas distintas según quién pregunte</b>. Ejemplo: versión de desarrollo si la consulta viene de la red de desarrollo; versión de producción si viene de Internet.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 330" role="img" aria-label="Split horizon: la misma consulta app.example.com devuelve 10.0.1.5 desde una VM de la VPC (zona privada) y 203.0.113.10 desde Internet (zona pública)">
+      <defs><marker id="ah02s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box t fill-t" x="20" y="20" width="330" height="290" rx="14"/>
+      <text x="36" y="46">VPC (red interna)</text>
+      <rect class="box" x="50" y="80" width="140" height="56" rx="10"/><text x="72" y="105">VM cliente</text><text class="sm" x="64" y="124">app.example.com ?</text>
+      <rect class="box p fill-p" x="200" y="200" width="130" height="80" rx="10"/><text x="212" y="228">Zona PRIVADA</text><text class="sm" x="212" y="248">example.com</text><text class="sm" x="212" y="266">app → 10.0.1.5</text>
+      <path class="line" d="M120 136 L120 240 L198 240" style="marker-end:url(#ah02s)"/>
+      <text class="sm" x="40" y="190">consulta interna</text>
+      <rect class="box r fill-r" x="410" y="20" width="330" height="290" rx="14"/>
+      <text x="426" y="46">Internet</text>
+      <rect class="box" x="440" y="80" width="140" height="56" rx="10"/><text x="458" y="105">Usuario externo</text><text class="sm" x="454" y="124">app.example.com ?</text>
+      <rect class="box g fill-g" x="580" y="200" width="140" height="80" rx="10"/><text x="592" y="228">Zona PÚBLICA</text><text class="sm" x="592" y="248">example.com</text><text class="sm" x="592" y="266">app → 203.0.113.10</text>
+      <path class="line" d="M510 136 L510 240 L578 240" style="marker-end:url(#ah02s)"/>
+      <text class="sm" x="430" y="190">consulta pública</text>
+    </svg>
+    <figcaption>Split horizon: dos zonas para el mismo dominio; la visibilidad de la zona privada se limita a las VPC vinculadas. (Direcciones de ejemplo.)</figcaption>
+  </figure>
+
+  <h3>Reenvío, políticas de servidor y peering</h3>
+  <p>Cloud DNS ofrece <b>zonas de reenvío</b> y <b>políticas de servidor</b> para resolver nombres entre on-premises y Google Cloud, y <b>zonas de peering</b> entre VPC.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Mecanismo</th><th>Dirección</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td><b>Zona de reenvío</b></td><td>VPC → on-prem (saliente)</td><td>Consultar DNS locales para el dominio corporativo. Enfoque preferido.</td></tr>
+      <tr><td><b>Política de servidor entrante</b></td><td>On-prem → VPC</td><td>Los hosts locales consultan zonas privadas de Cloud DNS (IP internas de DNS y zonas de peering).</td></tr>
+      <tr><td><b>Política de servidor saliente</b></td><td>VPC → servidores alternativos</td><td>Enviar las consultas a <i>alternative name servers</i> (p. ej. para supervisar/filtrar el DNS localmente).</td></tr>
+      <tr><td><b>Zona de peering</b></td><td>VPC A → VPC B</td><td>Evitar reenvío saliente desde muchas VPC: una VPC centraliza la resolución.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Reenvío saliente (zona de reenvío)</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 780 250" role="img" aria-label="Reenvío saliente: VM en VPC consulta a Cloud DNS, que reenvía desde 35.199.192.0/19 por Interconnect o VPN al DNS on-premises; el Cloud Router anuncia 35.199.192.0/19 para el retorno">
+      <defs><marker id="ah02f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="15" y="20" width="400" height="210" rx="14"/><text x="30" y="46">Google Cloud · VPC</text>
+      <rect class="box" x="35" y="90" width="100" height="54" rx="10"/><text x="55" y="122">VM</text>
+      <rect class="box t fill-t" x="185" y="90" width="140" height="54" rx="10"/><text x="203" y="113">Cloud DNS</text><text class="sm" x="196" y="132">zona de reenvío corp.</text>
+      <rect class="box y fill-y" x="300" y="170" width="100" height="44" rx="10"/><text x="312" y="190">Cloud Router</text><text class="sm" x="308" y="206">anuncia /19</text>
+      <path class="line" d="M135 117 L183 117" style="marker-end:url(#ah02f)"/>
+      <path class="line" d="M255 144 L255 192 L298 192" style="stroke-dasharray:5 4"/>
+      <rect class="box p fill-p" x="560" y="20" width="205" height="210" rx="14"/><text x="575" y="46">On-premises</text>
+      <rect class="box" x="580" y="90" width="165" height="54" rx="10"/><text x="598" y="113">Servidor DNS local</text><text class="sm" x="596" y="132">acepta 35.199.192.0/19</text>
+      <path class="line" d="M325 117 L578 117" style="marker-end:url(#ah02f)"/>
+      <text class="sm" x="365" y="104">Interconnect / VPN · UDP/TCP 53</text>
+      <text class="sm" x="360" y="150">origen: 35.199.192.0/19</text>
+      <text class="sm" x="430" y="200">Retorno: ruta a /19 anunciada por Cloud Router</text>
+    </svg>
+    <figcaption>Las consultas de reenvío salen desde 35.199.192.0/19; el firewall local, el servidor DNS y las rutas de retorno deben permitirlo.</figcaption>
+  </figure>
+
+  <h4>Reenvío entrante (política de servidor entrante)</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 780 230" role="img" aria-label="Reenvío entrante: el DNS on-premises reenvía de forma condicional hacia la dirección IP de reenvío entrante en la VPC, que resuelve zonas privadas de Cloud DNS">
+      <defs><marker id="ah02i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box p fill-p" x="15" y="20" width="230" height="190" rx="14"/><text x="30" y="46">On-premises</text>
+      <rect class="box" x="35" y="80" width="190" height="60" rx="10"/><text x="52" y="105">Servidor DNS local</text><text class="sm" x="48" y="125">reenvío condicional gcp.corp</text>
+      <rect class="box fill-b" x="330" y="20" width="435" height="190" rx="14"/><text x="345" y="46">Google Cloud · VPC con política entrante</text>
+      <rect class="box y fill-y" x="355" y="80" width="150" height="60" rx="10"/><text x="370" y="105">IP de reenvío</text><text class="sm" x="368" y="125">entrante (IP interna)</text>
+      <rect class="box t fill-t" x="580" y="80" width="165" height="60" rx="10"/><text x="595" y="105">Zonas privadas</text><text class="sm" x="595" y="125">+ DNS interno + peering</text>
+      <path class="line" d="M225 110 L353 110" style="marker-end:url(#ah02i)"/>
+      <path class="line" d="M505 110 L578 110" style="marker-end:url(#ah02i)"/>
+      <text class="sm" x="250" y="100">vía Interconnect/VPN</text>
+    </svg>
+    <figcaption>Para que on-prem resuelva nombres de Google Cloud se necesita una política de servidor entrante (el fuente indica que solo se puede crear con gcloud).</figcaption>
+  </figure>
+
+  <h4>DNS peering</h4>
+  <figure class="diagram">
+    <svg viewBox="0 0 780 240" role="img" aria-label="DNS peering: varias VPC consumidoras tienen una zona de peering hacia una VPC productora central que reenvía al DNS on-premises; no reenvía transitivamente">
+      <defs><marker id="ah02p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="15" y="20" width="200" height="80" rx="12"/><text x="30" y="46">VPC A (consumidora)</text><text class="sm" x="30" y="68">zona de peering → VPC C</text>
+      <rect class="box fill-b" x="15" y="140" width="200" height="80" rx="12"/><text x="30" y="166">VPC B (consumidora)</text><text class="sm" x="30" y="188">zona de peering → VPC C</text>
+      <rect class="box t fill-t" x="310" y="70" width="210" height="100" rx="12"/><text x="325" y="96">VPC C (productora)</text><text class="sm" x="325" y="118">zonas privadas + reenvío</text><text class="sm" x="325" y="136">resuelve con su propio orden</text>
+      <rect class="box p fill-p" x="610" y="85" width="155" height="70" rx="12"/><text x="625" y="115">DNS on-premises</text>
+      <path class="line" d="M215 60 L308 100" style="marker-end:url(#ah02p)"/>
+      <path class="line" d="M215 180 L308 140" style="marker-end:url(#ah02p)"/>
+      <path class="line" d="M520 120 L608 120" style="marker-end:url(#ah02p)"/>
+      <text class="sm" x="530" y="108">reenvío</text>
+    </svg>
+    <figcaption>Relación unidireccional y con un único salto transitivo; no depende de VPC Network Peering.</figcaption>
+  </figure>
+
+  <div class="callout update"><p><span class="badge upd">actualizado</span> <b>Zonas de reenvío</b>: destino <b>tipo 1</b> (rutas de subred de la VPC), <b>tipo 2</b> (rutas dinámicas o estáticas personalizadas sin etiquetas de red; típicamente on-prem) o <b>tipo 3</b> (Internet). Enrutamiento <b>estándar</b> vs <b>privado</b>; hasta <b>50 destinos</b>; la caché de reenvío dura ≤ 60 s (o el TTL si es menor). Las VM deben usar el servidor de metadatos <code>169.254.169.254</code>. <b>No hay enrutamiento transitivo</b> hacia destinos de reenvío: usa <b>zonas de peering</b> (unidireccionales, un único salto transitivo, independientes de VPC Network Peering).</p></div>
+  <div class="callout update"><p><span class="badge upd">actualizado</span> <b>Límites</b>: 1 000 zonas de peering por red; respuesta UDP máx. 1 440 bytes; 100 000 consultas/10 s por red VPC y zona; 1 política de respuesta (RPZ) por red VPC.</p></div>
+
+  <h3>Buenas prácticas</h3>
+  <h4>Zonas privadas</h4>
+  <ul>
+    <li><b>VPC Compartida</b>: aloja todas las zonas privadas en el <b>proyecto host</b>; así todos los proyectos de servicio acceden a los registros vinculados a la VPC Compartida.</li>
+    <li><b>Automatiza</b> la creación de registros para que los equipos fijen los suyos en subdominios concretos. Alternativa: descriptores Terraform en un repositorio de código con pull requests, dando <code>roles/dns.admin</code> a una cuenta de servicio en el proyecto host.</li>
+    <li><b>Mínimo privilegio</b> en IAM: evita roles básicos (dan acceso más allá de Cloud DNS); usa los roles específicos de DNS.</li>
+  </ul>
+  <div class="callout update"><p><span class="badge upd">actualizado</span> El fuente cita <b>Cloud Source Repositories</b> y <b>Cloud Deployment Manager</b> como ejemplos: ambos están obsoletos/en retirada (Deployment Manager sin soporte desde abr-2026; Source Repositories en fin de venta). Usa Terraform / Infrastructure Manager y GitHub/GitLab/Secure Source Manager.</p></div>
+
+  <h4>Reenvío y políticas de servidor</h4>
+  <ul>
+    <li><b>Zonas de reenvío</b> para consultar servidores locales (enfoque preferido): conservas los nombres internos de Compute Engine y las IP públicas se resuelven sin salto extra por un servidor local.</li>
+    <li>Si necesitas <b>supervisar o filtrar</b> el DNS en local → <b>servidores de nombres alternativos</b>.</li>
+    <li><b>Política de servidor entrante</b> para que hosts locales consulten zonas privadas del proyecto (IP internas y zonas de peering).</li>
+  </ul>
+
+  <h4>Firewalls y rutas para el tráfico DNS</h4>
+  <div class="grid cols-3">
+    <div class="card red"><span class="icon">🧱</span><h4>Firewall local</h4><p>Aceptar consultas de Cloud DNS desde <code>35.199.192.0/19</code>, puertos <b>TCP y UDP 53</b>.</p></div>
+    <div class="card yellow"><span class="icon">🖥️</span><h4>Servidor DNS local</h4><p>Configurarlo para aceptar solicitudes del rango <code>35.199.192.0/19</code>.</p></div>
+    <div class="card green"><span class="icon">🛣️</span><h4>Cloud Router</h4><p>Añadir un <b>anuncio de ruta</b> para <code>35.199.192.0/19</code> para que el tráfico fluya desde on-prem a las IP de reenvío.</p></div>
+  </div>
+
+  <h4>Acceder desde on-prem a registros en Google Cloud</h4>
+  <p>Cloud DNS solo usa zonas de reenvío para llegar a registros privados en DNS locales. Para lo contrario hay opciones según tu software DNS:</p>
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">↪️</span><h4>Reenvío condicional <span class="badge green">recomendado</span></h4><p>El DNS local reenvía zonas/subdominios concretos a las IP de reenvío en Google Cloud. Menos complejidad y supervisión centralizada de todas las solicitudes en los servidores locales.</p></div>
+    <div class="card yellow"><span class="icon">📮</span><h4>Delegación</h4><p>Si la zona privada de GCP es <b>subdominio</b> de la zona local, delégalo con entradas <code>NS</code>. Los clientes hablan directamente con las IP de reenvío; el firewall debe permitirlo.</p></div>
+    <div class="card red"><span class="icon">🚫</span><h4>Transferencia de zona</h4><p><b>No soportada</b> por Cloud DNS: no sincroniza registros con DNS locales.</p></div>
+  </div>
+  <div class="callout warn"><p><b>DNS peering hacia servidores locales: no recomendado.</b> Puede crear problemas de tráfico de retorno: Google Cloud solo acepta respuestas de servidores DNS si se enrutan a la <b>VPC desde la que se originó la consulta</b>.</p></div>
+
+  <h3>Comandos</h3>
+  <pre class="cmd"><span class="c"># Importar un fichero de zona (registros en YAML) reemplazando todo lo existente</span>
+gcloud dns record-sets import &lt;zone-file_name&gt; --zone=&lt;cloud-dns-zone&gt; --delete-all-existing --replace-origin-ns
+
+<span class="c"># Importar un fichero en formato de zona BIND</span>
+gcloud dns record-sets import &lt;zone-file_name&gt; --zone-file-format --zone=&lt;cloud-dns-zone&gt;
+
+<span class="c"># Política de servidor ENTRANTE (on-prem → VPC)</span>
+gcloud dns policies create &lt;name&gt; --networks=&lt;vpc-list&gt; --enable-inbound-forwarding
+
+<span class="c"># Política de servidor SALIENTE (VPC → servidores alternativos)</span>
+gcloud dns policies create &lt;name&gt; --networks=&lt;vpc-list&gt; --alternative-name-servers=&lt;alternative-name-servers&gt; --private-alternative-name-servers=&lt;private-alternative-name-servers&gt;</pre>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Elige</th></tr></thead>
+    <tbody>
+      <tr><td>VM en VPC deben resolver <code>*.corp.local</code> alojado on-prem</td><td>Zona de reenvío (tipo 2 si va por VPN/Interconnect)</td></tr>
+      <tr><td>Servidores on-prem deben resolver nombres de zonas privadas de Cloud DNS</td><td>Política de servidor entrante + reenvío condicional local</td></tr>
+      <tr><td>Muchas VPC, un único punto de reenvío hacia on-prem</td><td>Zona de peering hacia una VPC central con la zona de reenvío</td></tr>
+      <tr><td>Mismo nombre, IP interna vs IP pública</td><td>Split horizon (zona privada + pública)</td></tr>
+      <tr><td>Inspeccionar/filtrar todo el DNS en local</td><td>Política saliente con servidores alternativos</td></tr>
+      <tr><td>Evitar suplantación/envenenamiento de respuestas</td><td>DNSSEC (zona + DS en registrador + resolvedor validador)</td></tr>
+      <tr><td>Sincronizar zonas con DNS locales por transferencia</td><td>No posible: usa reenvío condicional o delegación</td></tr>
+      <tr><td>VPC Compartida con zonas privadas</td><td>Alojarlas en el proyecto host</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout exam"><p>Reglas rápidas: <b>entrante</b> = on-prem pregunta a GCP; <b>saliente/zona de reenvío</b> = GCP pregunta a on-prem; <b>peering</b> ≠ VPC Network Peering. Rango clave <code>35.199.192.0/19</code>: firewall + DNS local + anuncio en Cloud Router. Si falla la resolución híbrida, comprueba esas tres cosas.</p></div>
+
+  <div class="callout update"><p><span class="badge upd">ampliación</span> Orden de resolución en una VPC (conocimiento general, no verificado en el material de esta guía): si hay política saliente con servidores alternativos, estos tienen prioridad; si no, se elige la zona privada/reenvío/peering con el <b>sufijo más largo</b> que coincida; después DNS interno y, por último, DNS público. Consulta la documentación oficial antes de apoyarte en detalles.</p></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Las VM de una VPC no resuelven <code>db.corp.example</code>, alojado en DNS on-premises conectado por Cloud VPN con BGP. Ya existe una zona de reenvío. ¿Qué compruebas?</summary><p>Que el firewall y el DNS locales acepten consultas desde <code>35.199.192.0/19</code> (TCP/UDP 53) y que Cloud Router anuncie esa ruta para el retorno. También que el destino sea de tipo 2 (alcanzable por ruta dinámica) y que las VM usen <code>169.254.169.254</code>.</p></details>
+  <details class="qa"><summary>Los servidores on-prem deben resolver <code>*.gcp.example.com</code> de una zona privada. ¿Qué configuras?</summary><p>Una política de servidor DNS con reenvío entrante en la VPC, y en el DNS local un reenvío condicional hacia las IP de reenvío entrante (o delegación <code>NS</code> si <code>gcp.example.com</code> es subdominio de la zona local). Cloud DNS no admite transferencia de zona.</p></details>
+  <details class="qa"><summary>Quince VPC de spokes deben resolver nombres on-prem sin crear 15 zonas de reenvío. ¿Qué diseño?</summary><p>Una VPC central con la zona de reenvío y zonas de peering desde las 15 VPC hacia ella. Recuerda: peering unidireccional con un único salto transitivo, y no hacia DNS locales directamente (problemas de tráfico de retorno).</p></details>
+  <details class="qa"><summary>Quieres que <code>app.example.com</code> devuelva IP internas a las VM y la IP pública a Internet. ¿Cómo?</summary><p>Split horizon: zona pública y zona privada para <code>example.com</code>, esta última vinculada a las VPC internas.</p></details>
+  <details class="qa"><summary>La zona está firmada con DNSSEC, pero los resolvedores validadores devuelven SERVFAIL. ¿Cuál es la causa más probable?</summary><p>Falta (o es incorrecto) el registro <code>DS</code> en el TLD vía registrador: sin él no hay cadena de confianza. Habilitar DNSSEC en la zona no basta; hay que activarlo en el registrador.</p></details>
+
+  <div class="callout info"><p><b>No verificado:</b> el fuente dice que la política entrante «solo se puede crear mediante gcloud»; no lo he contrastado con la documentación actual (la consola puede ofrecerlo). Tampoco se verificó el orden de resolución ampliado ni el uso de Cloud DNS con Cloud Domains más allá del fuente.</p></div>
+</section>

@@ -1,0 +1,67 @@
+<section class="chapter" id="cap-00" data-title="El examen y cómo usar la guía" data-icon="🎯">
+  <div class="hero">
+    <div class="dots"></div>
+    <h1>Guía visual · Google Cloud Professional Cloud Network Engineer</h1>
+    <p>Resumen visual y actualizado del temario de redes de Google Cloud, construido a partir de tus apuntes y contrastado con la documentación oficial. Cada capítulo termina con preguntas de escenario de ingeniería de red.</p>
+    <div class="stats">
+      <div class="stat"><b>2 h</b>duración</div>
+      <div class="stat"><b>50–60</b>preguntas test / multi-selección</div>
+      <div class="stat"><b>200 USD</b>tasa de registro</div>
+      <div class="stat"><b>EN · JA</b>idiomas del examen</div>
+    </div>
+  </div>
+
+  <div class="chapter-head"><div class="chapter-num">00</div>
+    <div><h2>El examen y cómo usar la guía</h2><p class="lead">Qué evalúa el PCNE, cómo se reparte y cómo encaja cada capítulo.</p></div></div>
+
+  <div class="callout update"><p>Datos contrastados con la <a href="https://cloud.google.com/learn/certification/guides/cloud-network-engineer">página oficial de la certificación</a>: la <b>nueva versión del examen</b> en inglés está activa desde el <b>24 de abril de 2026</b> (reestructurada, con menos repetición). Tus apuntes originales no incluían esta sección.</p></div>
+
+  <h3>Qué evalúa el examen</h3>
+  <p>El Professional Cloud Network Engineer diseña, implementa y gestiona la infraestructura de red de Google Cloud: arquitecturas de alta disponibilidad, escalables, resilientes y seguras. Domina VPC, enrutamiento, balanceo de carga, Cloud NAT y Cloud DNS; la conectividad híbrida y multicloud con Cloud Interconnect y Cloud VPN; el diagnóstico con Google Cloud Observability y Network Intelligence Center; y la seguridad de red (Cloud NGFW, firewalls de VPC, Secure Web Proxy, VPC Service Controls y Cloud Armor).</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">📐</span><h4>1. Diseñar y planificar la red VPC</h4><p>Topología, direccionamiento, rutas, Shared VPC, peering. <span class="badge purple">~21 % (oficial)</span></p></div>
+    <div class="card green"><span class="icon">🧱</span><h4>2. Implementar la red VPC</h4><p>Subredes, rutas, firewall, acceso privado a servicios.</p></div>
+    <div class="card yellow"><span class="icon">🧩</span><h4>3. Servicios de red gestionados</h4><p>Cloud DNS, balanceo de carga, CDN, NAT.</p></div>
+    <div class="card red"><span class="icon">🔗</span><h4>4. Interconectividad híbrida y multicloud</h4><p>Interconnect, VPN, Cloud Router, NCC.</p></div>
+    <div class="card teal"><span class="icon">📡</span><h4>5. Gestionar, monitorizar y solucionar problemas</h4><p>Network Intelligence Center, logs, métricas.</p></div>
+    <div class="card purple"><span class="icon">🛡️</span><h4>6. Seguridad de red</h4><p>Cloud NGFW, VPC-SC, Cloud Armor, Secure Web Proxy.</p></div>
+  </div>
+  <div class="callout info"><p>Solo el peso de la sección 1 (~21 %) está confirmado en la guía oficial. Fuentes no oficiales indican aproximadamente 20 / 16 / 16 / 14 / 13 % para las otras cinco; tómalo como orientación y confirma el reparto en la guía vigente.</p></div>
+
+  <h3>Datos prácticos</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Concepto</th><th>Detalle</th></tr></thead>
+    <tbody>
+      <tr><td>Duración / formato</td><td>2 horas · 50–60 preguntas de opción múltiple y multi-selección</td></tr>
+      <tr><td>Idiomas</td><td>Inglés y japonés</td></tr>
+      <tr><td>Tasa</td><td>200 USD (más impuestos si aplican)</td></tr>
+      <tr><td>Experiencia recomendada</td><td>3+ años en la industria, con 1+ años diseñando y gestionando soluciones en Google Cloud</td></tr>
+      <tr><td>Modalidad</td><td>En línea con supervisión remota o en centro de pruebas</td></tr>
+      <tr><td>Requisitos previos</td><td>Ninguno</td></tr>
+    </tbody></table></div>
+
+  <h3>Mapa de la guía</h3>
+  <div class="flow">
+    <div class="step"><b>01 VPC</b>rutas, PSA, acceso serverless</div>
+    <div class="step green"><b>02 DNS</b>zonas, reenvío, peering</div>
+    <div class="step yellow"><b>03 Balanceo</b>tipos, afinidad, NEG</div>
+    <div class="step red"><b>04 Híbrida</b>Interconnect, VPN, BGP</div>
+    <div class="step purple"><b>05 Seguridad</b>NGFW, VPC-SC, Armor</div>
+  </div>
+  <div class="flow">
+    <div class="step"><b>06 Servicios</b>CDN, NAT, NCC, tiers</div>
+    <div class="step green"><b>07 Operaciones</b>NIC, monitorización</div>
+    <div class="step yellow"><b>08 GKE</b>redes de clúster</div>
+    <div class="step red"><b>09 Anexo</b>glosario, health checks</div>
+    <div class="step purple"><b>10 Chuleta</b>decisiones rápidas</div>
+  </div>
+
+  <h3>Cómo leer los avisos</h3>
+  <div class="grid cols-2">
+    <div class="callout exam"><p>Regla o trampa típica del examen.</p></div>
+    <div class="callout update"><p>Cambio respecto a los apuntes originales (verificado con documentación oficial).</p></div>
+    <div class="callout tip"><p>Atajo para recordar o decidir.</p></div>
+    <div class="callout warn"><p>Error común o limitación importante.</p></div>
+  </div>
+  <p><span class="badge upd">upd</span> marca contenido ampliado o corregido respecto al documento original. Lo marcado como «ampliación» procede de conocimiento general y no se ha contrastado con la documentación oficial; confírmalo antes de darlo por válido.</p>
+</section>

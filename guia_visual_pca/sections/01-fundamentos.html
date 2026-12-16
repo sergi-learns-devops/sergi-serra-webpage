@@ -1,0 +1,278 @@
+<section class="chapter" id="cap-01" data-title="Fundamentos y jerarquía" data-icon="🏗️">
+  <div class="chapter-head"><div class="chapter-num">01</div>
+    <div><h2>Fundamentos de GCP, jerarquía de recursos y facturación</h2>
+    <p class="lead">Cómo se organiza todo en Google Cloud (Organización → Carpetas → Proyectos → Recursos), cómo se hereda la política y cómo se paga. Base de casi todas las preguntas de IAM y gobierno del examen PCA.</p></div></div>
+
+  <h3>Sobre Google Cloud Platform (GCP)</h3>
+  <p>Son servicios de computación en la nube que el propio Google utiliza para sus servicios (Gmail, Maps, entre otros).</p>
+  <div class="callout info"><p>Todos los servicios de GCP proporcionan herramientas que cumplen la normativa <b>PCI DSS</b> sobre la protección de la información de las tarjetas de pago de los clientes.</p></div>
+
+  <div class="grid cols-4">
+    <div class="card"><span class="icon">🌍</span><h4>34 regiones</h4><p>Ubicaciones geográficas</p></div>
+    <div class="card red"><span class="icon">🏢</span><h4>101 zonas</h4><p>Dentro de las regiones</p></div>
+    <div class="card yellow"><span class="icon">📡</span><h4>147 ubicaciones de red perimetral</h4><p>Edge locations</p></div>
+    <div class="card green"><span class="icon">🗺️</span><h4>+200 países y territorios</h4><p>Disponibilidad</p></div>
+  </div>
+  <p><small>Fuente de las cifras: 14 de junio de 2022.</small></p>
+  <div class="callout update"><p>Las cifras de regiones, zonas y edge locations son las del documento original (jun-2022) y crecen con el tiempo; no se han re-verificado. Para el examen importa el concepto (región &gt; zona &gt; edge), no el número exacto.</p></div>
+
+  <h3>Configura un entorno de solución en la nube: la jerarquía de recursos</h3>
+  <p>Dentro de GCP existe una <b>jerarquía de recursos</b> para organizar y administrar las entidades de forma jerárquica. Está dividida así:</p>
+  <ul>
+    <li>Organización</li><li>Carpetas</li><li>Proyectos</li><li>Recursos</li>
+  </ul>
+  <p>Esta organización jerárquica permite establecer <b>políticas de control de acceso</b> y la administración de identidades y accesos (<b>IAM</b>).</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 430" role="img" aria-label="Jerarquía de recursos de GCP: Organización, Carpetas, Proyectos y Recursos, con herencia de políticas IAM y de organización hacia abajo">
+      <defs><marker id="ah01" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="250" y="10" width="260" height="56" rx="10"/>
+      <text x="380" y="34" text-anchor="middle">🏢 Organización (nodo raíz)</text>
+      <text class="sm" x="380" y="53" text-anchor="middle">Workspace / Cloud Identity · sin superior</text>
+      <rect class="box y fill-y" x="90" y="120" width="220" height="50" rx="10"/>
+      <text x="200" y="142" text-anchor="middle">📁 Carpeta A (Departamento)</text>
+      <text class="sm" x="200" y="160" text-anchor="middle">punto de herencia + delegación</text>
+      <rect class="box y fill-y" x="450" y="120" width="220" height="50" rx="10"/>
+      <text x="560" y="142" text-anchor="middle">📁 Carpeta B (Entidad legal)</text>
+      <text class="sm" x="560" y="160" text-anchor="middle">aislamiento entre proyectos</text>
+      <rect class="box g fill-g" x="20" y="230" width="170" height="50" rx="10"/>
+      <text x="105" y="252" text-anchor="middle">📦 Proyecto 1</text>
+      <text class="sm" x="105" y="269" text-anchor="middle">ID · número · nombre</text>
+      <rect class="box g fill-g" x="215" y="230" width="170" height="50" rx="10"/>
+      <text x="300" y="252" text-anchor="middle">📦 Proyecto 2</text>
+      <text class="sm" x="300" y="269" text-anchor="middle">ID · número · nombre</text>
+      <rect class="box g fill-g" x="475" y="230" width="170" height="50" rx="10"/>
+      <text x="560" y="252" text-anchor="middle">📦 Proyecto 3</text>
+      <text class="sm" x="560" y="269" text-anchor="middle">ID · número · nombre</text>
+      <rect class="box p fill-p" x="20" y="340" width="170" height="50" rx="10"/>
+      <text x="105" y="362" text-anchor="middle">🖥️ VM Compute Engine</text>
+      <text class="sm" x="105" y="379" text-anchor="middle">recurso</text>
+      <rect class="box p fill-p" x="215" y="340" width="170" height="50" rx="10"/>
+      <text x="300" y="362" text-anchor="middle">📨 Tema Pub/Sub</text>
+      <text class="sm" x="300" y="379" text-anchor="middle">recurso</text>
+      <rect class="box p fill-p" x="475" y="340" width="170" height="50" rx="10"/>
+      <text x="560" y="362" text-anchor="middle">🪣 Bucket Cloud Storage</text>
+      <text class="sm" x="560" y="379" text-anchor="middle">recurso</text>
+      <path class="arr" style="marker-end:url(#ah01)" d="M330 66 L220 118"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M430 66 L540 118"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M160 170 L110 228"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M240 170 L290 228"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M560 170 L560 228"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M105 280 L105 338"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M300 280 L300 338"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M560 280 L560 338"/>
+      <path class="line" d="M715 20 L715 400"/>
+      <path class="arr" style="marker-end:url(#ah01)" d="M715 20 L715 405"/>
+      <text class="sm" x="705" y="215" text-anchor="end" transform="rotate(-90 705 215)">herencia IAM + políticas (transitiva, hacia abajo)</text>
+    </svg>
+    <figcaption>La política vigente en un recurso = política del propio recurso ∪ política heredada de sus recursos principales.</figcaption>
+  </figure>
+
+  <h4>Árbol con herencia de políticas</h4>
+  <div class="tree">
+    <div class="node">🏢 Organización <span class="badge purple">Política X</span></div>
+    <div class="arrow">⬇ hereda X</div>
+    <div class="node">📁 Carpeta <span class="badge purple">X (heredada)</span> <span class="badge yellow">+ Y (propia)</span></div>
+    <div class="arrow">⬇ hereda X + Y</div>
+    <div class="node">📦 Proyecto <span class="badge purple">X</span> <span class="badge yellow">Y</span> <span class="badge green">+ Z (propia)</span></div>
+    <div class="arrow">⬇ hereda X + Y + Z</div>
+    <div class="row">
+      <div class="node">🖥️ Compute Engine (VM)</div>
+      <div class="node">📨 Tema de Pub/Sub</div>
+      <div class="node">🪣 Depósito de Cloud Storage</div>
+    </div>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🎯</span><h4>Propósito de la jerarquía</h4>
+      <ul>
+        <li>Proporciona una <b>jerarquía de propiedad</b>: el ciclo de vida de un recurso se vincula a su superior inmediato.</li>
+        <li>Proporciona <b>puntos de conexión y herencia</b> para el control de acceso y las políticas de la organización.</li>
+        <li>Todos los recursos, excepto el nodo organización, tienen un elemento superior.</li>
+      </ul></div>
+    <div class="card purple"><span class="icon">➕</span><h4>Política vigente</h4>
+      <p>Es la <b>unión</b> de la política establecida en el recurso y la política heredada de sus recursos principales. La herencia es <b>transitiva</b>.</p>
+      <p>Las políticas de organización se aplican en cuanto a recursos.</p></div>
+  </div>
+
+  <div class="callout exam"><p><b>Herencia = unión, solo hacia abajo.</b> Un permiso concedido en un nivel superior no puede quitarse en uno inferior con IAM «allow» (la unión solo suma). Por eso se asigna al nivel más bajo posible (mínimo privilegio).</p></div>
+  <div class="callout update"><p><b>Ampliación (conocimiento general, no está en el documento original):</b> <b>Organization Policy</b> (restricciones como <code>constraints/compute.requireOsLogin</code> o restringir ubicaciones de recursos) define <i>qué se puede hacer</i> (guardarraíles), mientras que IAM define <i>quién puede hacerlo</i>. Ambas se heredan por la jerarquía. Existen además políticas IAM «deny» y etiquetas (tags) como complemento moderno.</p></div>
+
+  <h3>¿Qué es una organización?</h3>
+  <p>Es el <b>nodo raíz</b> en la jerarquía de recursos de GCP. Es el recurso principal de las carpetas y los proyectos. Está estrechamente asociado con una cuenta de <b>Google Workspace</b> o <b>Cloud Identity</b>. Cuando un usuario con cuenta de Google Workspace o Cloud Identity crea un proyecto, se le aprovisiona automáticamente un recurso de organización.</p>
+  <div class="grid cols-2">
+    <div class="card purple"><span class="icon">👑</span><h4>Roles de la organización</h4>
+      <ul>
+        <li><b>Administrador de la organización</b>: control sobre todos los recursos de la nube; útil para auditar.</li>
+        <li><b>Creador de proyectos</b>: controla la creación del proyecto; control sobre quién puede crear proyectos.</li>
+      </ul></div>
+    <div class="card"><span class="icon">🛠️</span><h4>Roles de administrador de recursos</h4>
+      <ul>
+        <li><b>Administrador</b>: control total sobre todos los recursos.</li>
+        <li><b>Visor</b>: ver acceso a todos los recursos.</li>
+      </ul></div>
+  </div>
+
+  <h3>¿Qué es un recurso de carpeta?</h3>
+  <p>Constituyen un mecanismo de agrupación adicional y suponen <b>límites de aislamiento entre proyectos</b>. Se consideran <i>sub-organizaciones</i> dentro de la organización. Se usan para diferenciar entidades legales, departamentos y equipos dentro de una empresa.</p>
+  <ul>
+    <li>Las carpetas permiten la <b>delegación de derechos de administración</b>.</li>
+    <li>Actúan como <b>punto de herencia</b> de políticas de IAM y de la organización.</li>
+  </ul>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🔧</span><h4>Administrador</h4><p>Control total sobre las carpetas.</p></div>
+    <div class="card green"><span class="icon">➕</span><h4>Creador</h4><p>Explora la jerarquía y crea carpetas.</p></div>
+    <div class="card teal"><span class="icon">👁️</span><h4>Visor</h4><p>Ve carpetas y proyectos debajo de un recurso.</p></div>
+  </div>
+
+  <h3>¿Qué es un proyecto en GCP?</h3>
+  <p>Puede considerarse la <b>entidad organizadora básica</b>. Está compuesto por la configuración, permisos y otros metadatos. Los recursos de un mismo proyecto pueden trabajar en conjunto, sujetos a las reglas de regiones y zonas. <b>Un proyecto no puede acceder a los recursos de otro</b>, a menos que se emplee una <b>VPC compartida</b> o el <b>intercambio de tráfico entre redes de VPC (VPC peering)</b>. Los proyectos se pueden <b>migrar a otra organización</b>.</p>
+
+  <h4>Todos los proyectos consisten en:</h4>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">🆔</span><h4>Dos identificadores</h4>
+      <ul><li><b>ID de proyecto</b>: identificador global único asignado por GCP.</li>
+      <li><b>Número de proyecto</b>: se asigna automáticamente al crearlo; de solo lectura.</li></ul></div>
+    <div class="card yellow"><span class="icon">✏️</span><h4>Nombre para mostrar</h4><p>Mutable (se puede cambiar).</p></div>
+    <div class="card green"><span class="icon">🔄</span><h4>Estado del ciclo de vida</h4>
+      <ul><li><code>ACTIVE</code></li><li><code>LIFECYCLE_STATE_UNSPECIFIED</code></li><li><code>DELETE_REQUESTED</code></li><li><code>DELETE_IN_PROGRESS</code></li></ul></div>
+    <div class="card purple"><span class="icon">🏷️</span><h4>Etiquetas</h4><p>Para filtrar proyectos.</p></div>
+    <div class="card teal"><span class="icon">🕒</span><h4>Hora de creación</h4><p>Marca temporal del proyecto.</p></div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Identificador</th><th>Quién lo asigna</th><th>¿Cambia?</th><th>¿Único?</th></tr></thead>
+    <tbody>
+      <tr><td><b>ID de proyecto</b></td><td>GCP (global)</td><td>No</td><td>Sí, globalmente</td></tr>
+      <tr><td><b>Número de proyecto</b></td><td>Automático al crear</td><td>No (solo lectura)</td><td>Sí</td></tr>
+      <tr><td><b>Nombre para mostrar</b></td><td>El usuario</td><td>Sí (mutable)</td><td>No necesariamente</td></tr>
+    </tbody></table></div>
+
+  <h4>Crear, borrar y recuperar un proyecto</h4>
+  <div class="flow">
+    <div class="step green"><b>Crear</b>Menú principal → IAM → Manage Resources</div>
+    <div class="step red"><b>Borrar</b>El proyecto pasa a DELETE_REQUESTED</div>
+    <div class="step yellow"><b>Recuperar (≤ 30 días)</b>IAM → Manage Resources → Resources Pending Deletion</div>
+  </div>
+  <ul>
+    <li>En un proyecto debe haber <b>un mínimo de un usuario</b>. Se pueden agregar tantos usuarios como se quiera y asignarles varios permisos.</li>
+    <li>Para gestionar permisos correctamente se puede usar <b>Cloud Identity</b> (hay que ser propietario de un dominio): producto de Identidad como Servicio (IDaaS) y gestión de la movilidad empresarial.</li>
+  </ul>
+
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🧰</span><h4>Roles de administrador de recursos (proyecto)</h4>
+      <ul>
+        <li><b>Creador</b>: crea nuevos proyectos (propietario automático) y migra nuevos proyectos a la organización.</li>
+        <li><b>Eliminador</b>: elimina proyectos.</li>
+      </ul></div>
+    <div class="card yellow"><span class="icon">🔑</span><h4>Roles básicos dentro de proyectos</h4>
+      <ul>
+        <li><b>Owner / Propietario</b>: acceso completo a todos los recursos.</li>
+        <li><b>Editor</b>: edita el acceso a la mayoría de los recursos.</li>
+        <li><b>Viewer</b>: acceso de lectura a la mayoría de los recursos.</li>
+        <li><b>Browser / Navegador</b>: lectura para navegar en la jerarquía del proyecto (carpeta, organización y política IAM). <b>No</b> permite ver los recursos del proyecto.</li>
+      </ul></div>
+  </div>
+
+  <h4>Comparativa de roles básicos</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rol básico</th><th>Alcance</th><th>Ver recursos</th><th>Editar recursos</th><th>Acceso total</th></tr></thead>
+    <tbody>
+      <tr><td><b>Owner</b> (Propietario)</td><td>Todos los recursos</td><td>✅</td><td>✅</td><td>✅ acceso completo</td></tr>
+      <tr><td><b>Editor</b></td><td>La mayoría de los recursos</td><td>✅</td><td>✅ (edita el acceso a la mayoría)</td><td>❌</td></tr>
+      <tr><td><b>Viewer</b></td><td>La mayoría de los recursos</td><td>✅ (lectura)</td><td>❌</td><td>❌</td></tr>
+      <tr><td><b>Browser</b> (Navegador)</td><td>Jerarquía del proyecto (carpeta, organización, política IAM)</td><td>❌ no ve los recursos</td><td>❌</td><td>❌</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p><b>Mínimo privilegio:</b> los roles básicos (Owner/Editor/Viewer) son muy amplios y afectan a todos los servicios del proyecto. En el examen, si el enunciado pide «acceso granular» o «solo lo necesario» → <b>roles predefinidos</b> (o personalizados), no básicos. Y evita asignarlos a cuentas de servicio por defecto con <code>roles/editor</code>.</p></div>
+
+  <h3>Las API en los proyectos</h3>
+  <p>En los proyectos podemos habilitar las <b>API</b>: interfaces programáticas para los servicios de GCP que permiten automatizar los flujos de trabajo mediante un lenguaje de programación.</p>
+  <pre class="cmd"><span class="c"># Eliminar un proyecto de GCP</span>
+gcloud projects delete &lt;project_id&gt;
+
+<span class="c"># Listar las API habilitadas en un proyecto</span>
+<span class="c"># 1) conocer el Project ID</span>
+gcloud projects list
+<span class="c"># 2) listar los servicios habilitados</span>
+gcloud services list --project &lt;project_id&gt;</pre>
+  <div class="callout info"><p>El documento original escribe <code>gcloud project list</code>; el comando correcto de la CLI es <code>gcloud projects list</code> (en plural), como se muestra arriba.</p></div>
+
+  <h3>¿Qué es un recurso?</h3>
+  <p>Son los componentes fundamentales que conforman todos los servicios de Google Cloud. Un recurso puede ser: <b>máquinas virtuales de Compute Engine</b>, <b>temas de Pub/Sub</b> o <b>depósitos (buckets) de Cloud Storage</b>.</p>
+
+  <h3>Cuenta de facturación (Cloud Billing)</h3>
+  <p>Define <b>quién paga</b> por un conjunto determinado de recursos de Google Cloud. Para usar los servicios hay que tener una cuenta de facturación válida y <b>vincularla a los proyectos</b>. También se requiere una cuenta de facturación para pagar el uso de las API de <b>Google Maps Platform</b>.</p>
+
+  <div class="tree">
+    <div class="node">💳 Cuenta de facturación</div>
+    <div class="arrow">⬇ se vincula a</div>
+    <div class="row"><div class="node">📦 Proyecto 1</div><div class="node">📦 Proyecto 2</div><div class="node">📦 Proyecto N</div></div>
+  </div>
+
+  <h4>Flujo: crear y vincular una cuenta de facturación</h4>
+  <div class="flow">
+    <div class="step"><b>1. Crear</b>Menú principal → Billing → Manage Billing Accounts</div>
+    <div class="step green"><b>2. Seleccionar proyecto</b>Elegir el proyecto a vincular</div>
+    <div class="step yellow"><b>3. Vincular</b>Menú principal → Billing → «Vincular una cuenta de facturación»</div>
+    <div class="step purple"><b>4. Elegir cuenta</b>En el desplegable, la nueva cuenta creada para ese proyecto</div>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card red"><span class="icon">⏸️</span><h4>Deshabilitar facturación</h4>
+      <p>Facturación → «Administración de cuentas» → tres puntos a la derecha del proyecto → <b>«Inhabilitar facturación»</b> → confirmar de nuevo.</p></div>
+    <div class="card red"><span class="icon">🔒</span><h4>Cerrar una cuenta de facturación</h4>
+      <p>Botón homónimo en la pantalla anterior, en el margen superior. Los gastos en servicios asociados se detendrán y se pasarán a la cuenta principal.</p></div>
+  </div>
+
+  <h3>Cómo crear un presupuesto</h3>
+  <div class="callout warn"><p>Primero, la cuenta de facturación debe tener los permisos: <code>billing.budgets.create</code>, <code>billing.budgets.get</code> y <code>billing.budgets.list</code>.</p></div>
+  <div class="flow">
+    <div class="step red"><b>1. Permisos</b>billing.budgets.create / get / list</div>
+    <div class="step"><b>2. Consola → Facturación</b>Abrir la sección de facturación</div>
+    <div class="step green"><b>3. «Presupuestos y Alertas»</b>Crear un nuevo presupuesto</div>
+    <div class="step yellow"><b>4. (Opcional) Exportación</b>«Exportación de la facturación» → BigQuery</div>
+  </div>
+  <p>También se puede exportar la facturación a una base de datos de <b>BigQuery</b>, donde los datos se recopilan, ordenan y filtran para su análisis posterior. Se habilita en «Exportación de la facturación» dentro de la sección de facturación.</p>
+  <div class="callout exam"><p>«Analizar el coste por proyecto/etiqueta con SQL» → <b>exportación de facturación a BigQuery</b>. «Avisar cuando el gasto llegue a un umbral» → <b>presupuesto + alertas</b> (las alertas no detienen el gasto por sí solas).</p></div>
+
+  <h3>Roles relacionados con la facturación</h3>
+  <p>Asignar el rol al usuario/grupo a nivel de organización: <code>roles/billing.admin</code>.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rol</th><th>Descripción</th><th>Nivel de operación</th></tr></thead>
+    <tbody>
+      <tr><td><code>roles/billing.creator</code></td><td>Creador de cuentas de facturación</td><td>Organización / cuenta de facturación</td></tr>
+      <tr><td><code>roles/billing.admin</code></td><td>Administrador de cuentas de facturación (<b>no puede crear</b> cuentas)</td><td>Organización / cuenta de facturación</td></tr>
+      <tr><td><code>roles/billing.costsManager</code></td><td>Administrador de costes de la cuenta de facturación</td><td>Organización / cuenta de facturación</td></tr>
+      <tr><td><code>roles/billing.viewer</code></td><td>Visor de cuentas de facturación</td><td>Organización / cuenta de facturación</td></tr>
+      <tr><td><code>roles/billing.user</code></td><td>Usuario de la cuenta de facturación</td><td>Organización / cuenta de facturación</td></tr>
+      <tr><td><code>roles/billing.projectManager</code></td><td>Administrador de la cuenta de facturación</td><td>Organización, carpeta <b>o proyecto</b></td></tr>
+    </tbody></table></div>
+  <p>Los <b>5 primeros</b> roles operan a nivel de organización o cuenta de facturación. El <b>último</b> puede operar a nivel de organización, carpeta o proyecto.</p>
+
+  <div class="callout tip"><p><b>Rol vs permiso.</b> No confundir: <b>Rol</b> → <code>roles/billing.admin</code>; <b>Permiso</b> → <code>billing.accounts.get</code>. Los permisos se definen usando el plural (<code>billing.accounts…</code>); el rol viene definido por el prefijo <code>roles/</code>.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Elige…</th></tr></thead>
+    <tbody>
+      <tr><td>Agrupar por departamento/entidad legal y delegar administración</td><td><b>Carpetas</b></td></tr>
+      <tr><td>Aplicar una política a toda la empresa</td><td><b>Organización</b> (nodo raíz)</td></tr>
+      <tr><td>Controlar quién puede crear proyectos</td><td>Rol <b>Creador de proyectos</b> (organización)</td></tr>
+      <tr><td>Comunicar recursos de proyectos distintos</td><td><b>VPC compartida</b> o <b>VPC peering</b></td></tr>
+      <tr><td>Analizar gasto con SQL</td><td><b>Exportación de facturación a BigQuery</b></td></tr>
+      <tr><td>Quién puede crear cuentas de facturación</td><td><code>roles/billing.creator</code> (el <code>billing.admin</code> no puede)</td></tr>
+      <tr><td>Recuperar un proyecto borrado</td><td>En <b>≤ 30 días</b> desde «Resources Pending Deletion»</td></tr>
+    </tbody></table></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Una política IAM se concede en una carpeta y otra distinta en el proyecto hijo. ¿Cuál es la política efectiva sobre una VM del proyecto?</summary>
+    <p>La <b>unión</b> de la política del recurso, la del proyecto y la heredada de la carpeta y la organización. La herencia es transitiva y solo baja por la jerarquía.</p></details>
+  <details class="qa"><summary>Un departamento necesita autonomía para administrar sus proyectos, pero la empresa quiere mantener políticas comunes. ¿Qué recurso usas?</summary>
+    <p>Una <b>carpeta</b> por departamento: permite delegar derechos de administración y sirve de punto de herencia de IAM y políticas de la organización.</p></details>
+  <details class="qa"><summary>Se borró un proyecto por error hace 10 días. ¿Se puede recuperar?</summary>
+    <p>Sí, hasta <b>30 días</b> desde IAM → Manage Resources → Resources Pending Deletion. Pasado ese plazo, no.</p></details>
+  <details class="qa"><summary>¿Qué rol necesita un usuario que debe crear cuentas de facturación y cuál NO puede hacerlo?</summary>
+    <p><code>roles/billing.creator</code> crea cuentas; <code>roles/billing.admin</code> las administra pero <b>no puede crearlas</b>.</p></details>
+  <details class="qa"><summary>Un auditor debe poder navegar la jerarquía y ver la política IAM, pero no ver los recursos del proyecto. ¿Qué rol básico encaja?</summary>
+    <p><b>Browser (Navegador)</b>: lectura para navegar en la jerarquía (incluidas carpeta, organización y política IAM), sin ver los recursos.</p></details>
+</section>

@@ -1,0 +1,2208 @@
+Google Cloud Certified Professional Cloud Architect
+Sobre Google Cloud Platform (GCP)
+Son servicios de computación en la nube que, incluso Google, utiliza para sus servicios como dataGmail, Maps, entre otras.
+
+Todos los servicios de GCP proporcionan herramientas que cumplan la normativa PCI DSS sobre la protección de la información de las tarjetas de pago de los clientes.
+
+GCP está disponible en:
+	•	34 regiones.
+	•	101 zonas
+	•	147 ubicaciones de red perimetral
+	•	Disponible en más de 200 países y territorios.
+Fuente: 14 de junio de 2022
+
+
+
+Configura un entorno de solución en la nube
+Antes de empezar, debemos tener claro que dentro de GCP existe una jerarquía de recursos como una forma de organizar y administrar las entidades jerárquicamente.
+La jerarquía de recursos está dividida de la siguiente manera:
+	•	Organización
+	•	Carpetas
+	•	Proyectos
+	•	Recursos
+
+Toda esta organización jerárquica te permite establecer políticas de control de acceso y la administración de identidades y accesos (IAM).
+
+El propósito de la jerarquía de recursos de GCP, incluye los siguientes aspectos:
+	•	Proporciona una jerarquía de propiedad, con la que se vincula el ciclo de vida de un recurso a su superior inmediato en la jerarquía.
+	•	Proporciona puntos de conexión y herencia para el control de acceso y las políticas de la organización.
+Todos los recursos, excepto el nodo organización, tienen un elemento superior.
+
+La política vigente para un recurso es la unión de la política establecida en el recurso y la política heredada de sus recursos principales. Esta herencia es transitiva.
+
+Las políticas de organización, se aplican en cuanto a recursos.
+
+¿Qué es una organización?
+Es el nodo raíz en la jerarquía de recursos de GCP. Es el recurso principal de las carpetas y recursos de proyectos. Está estrechamente asociado con una cuenta de Google Workspace o Cloud Identity.
+Cuando un usuario con cuenta de Google Workspace o Cloud Identity crea un proyecto, se le aprovisiona automáticamente un recurso de organización.
+
+Contiene los siguientes roles:
+	•	Administrador de la organización: control sobre todos los recursos de la nube; útil para auditar.
+	•	Creador de proyectos: controla la creación del proyecto; control sobre quién puede crear proyectos.
+
+Dispone de los siguientes roles de administrador de recursos:
+	•	Administrador: control total sobre todos los recursos.
+	•	Visor: ver acceso a todos los recursos.
+¿Qué es un recurso de carpeta?
+Constituyen un mecanismo de agrupación adicional y suponen límites de aislamiento entre proyectos. Se consideran sub organizaciones dentro de la organización. Se pueden usar para diferenciar distintas entidades legales, departamentos y equipos dentro de una empresa.
+
+Las carpetas permiten la delegación de derechos de administración.
+
+Las carpetas actúan como punto de herencia de políticas para las políticas de IAM y de la organización.
+
+Dispone de los siguientes roles de administrador de recursos:
+	•	Administrador: control total sobre las carpetas.
+	•	Creador: explora la jerarquía y crea carpetas.
+	•	Visor: ve carpetas y proyectos debajo de un recurso.
+¿Qué es un proyecto en GCP?
+Puede considerarse la entidad organizadora básica. Están compuestos por la configuración, permisos y otros metadatos. Los recursos dentro de un mismo proyecto pueden trabajar en conjunto, sujetos a las reglas de las regiones y zonas. Un proyecto no puede acceder a los recursos de otro, a menos que se emplee una VPC compartida o el intercambio de tráfico entre redes de VPC.
+
+Los proyectos se pueden migrar a otra organización.
+
+Todos los proyectos consisten en lo siguiente:
+	•	Dos identificadores:
+	•	ID de proyecto (identificador global único del proyecto asignado por GCP).
+	•	Número de proyecto (se asigna automáticamente cuando se crea y es de solo lectura).
+	•	Nombre para mostrar mutable.
+	•	Estado del ciclo de vida: ACTIVE, LIFECYCLE_STATE_UNSPECIFIED, DELETE_REQUESTED y DELETE_IN_PROGRESS.
+	•	Etiquetas para filtrar proyectos.
+	•	Hora de creación.
+
+Para generar un nuevo proyecto, nos deberemos dirigir dentro del menú principal a “IAM → Manage Resources”.
+En caso de borrar un proyecto, se puede recuperar en un plazo de 30 días. Si lo quisieramos recuperar, se podrá hacer desde “IAM → Manage Resources → Resources Pending Deletion”.
+
+En los proyectos debe haber un mínimo de un usuario. Se pueden agregar tantos usuarios como queramos a los proyectos y asignarle varios permisos.
+Dispone de los siguientes roles de administrador de recursos:
+	•	Creador: crea nuevos proyectos (propietario automático) y migra nuevos proyectos a la organización.
+	•	Eliminador: elimina proyectos.
+
+Dentro de los proyectos, hay los siguientes roles básicos:
+	•	Owner o Propietario: acceso completo a todos los recursos.
+	•	Editor: edita el acceso a la mayoría de los recursos.
+	•	Viewer: acceso de lectura a la mayoría de los recursos.
+	•	Browser o Navegador: acceso de lectura para navegar en la jerarquía de un proyecto, incluida la carpeta, organización y política IAM. No permite ver los recursos de un proyecto.
+
+Para garantizar una correcta administración de los permisos en nuestros proyectos, podemos usar Cloud Identity. Se deberá ser propietario de un dominio. Es un producto de Identidad como Servicio y gestión de la movilidad empresarial.
+
+En los proyectos podemos habilitar las API. ¿Qué son las API?
+Son interfaces programáticas para los servicios de GCP. Te permite automatizar los flujos de trabajo mediante el uso de un lenguaje de programación.
+
+Como eliminar un proyecto de GCP:
+gcloud projects delete <project_id>
+
+Listar las API habilitadas en un proyecto de GCP:
+	•	gcloud project list (para conocer el Project ID)
+	•	gcloud services list - -project <project_id> (para listar los servicios habilitados)
+
+¿Qué es un recurso?
+Son los componentes fundamentales que conforman todos los servicios de Google Cloud. Un recurso puede ser: máquinas virtuales de Compute Engine, temas de Pub/Sub o depósitos de Cloud Storage.
+Cuenta de facturación o Cloud Billing
+Define quién paga por un conjunto determinado de recursos de Google Cloud. Para usar los servicios se debe tener una cuenta de facturación válida y vincularla a los proyectos de Google Cloud.
+También se requiere de una cuenta de facturación para pagar el uso de las API de Google Maps Platform.
+
+Para crear una cuenta de facturación nos debemos dirigir a “Menú principal → Billing → Manage Billing Accounts”.
+Una vez esté generada, debemos vincular la cuenta a un proyecto. Para vincularla, primero debemos seleccionar el proyecto y después, nos vamos a “Menú principal → Billing → Vincular una cuenta de facturación”. En el desplegable, seleccionamos la nueva cuenta de facturación que hemos creado para este proyecto en particular.
+
+Para deshabilitar una cuenta de facturación, debemos dirigirnos a la opción “Administración de cuentas” dentro del apartado de facturación. En los tres puntos que hay a la derecha del proyecto, seleccionamos la opción de “Inhabilitar facturación”. Confirmamos nuevamente para inhabilitar la cuenta.
+
+Para cerrar una cuenta de facturación, haremos clic en el botón homónimo que hay en la pantalla anterior, en el margen superior. Los gastos en servicios asociados a esta cuenta se detendrán y se pasarán a la cuenta principal.
+Como crear un presupuesto
+Primero de todo, la cuenta de facturación debe tener los siguientes permisos:
+	•	billing.budgets.create.
+	•	billing.budgets.get y billing.budgets.list.
+
+En la sección de facturación de la consola de GCP, seleccionamos la opción “Presupuestos y Alertas” para crear un nuevo presupuesto.
+
+También podemos realizar una exportación de la facturación a una base de datos de BigQuery, donde los datos se podrán recopilar, ordenar, filtrar para su análisis posterior. Para habilitarlo, haremos clic en “Exportación de la facturación” dentro de la sección de facturación.
+
+Roles relacionados con la cuenta de facturación:
+	•	Asignar el rol al usuario/grupo a nivel de organización: roles/billing.admin.
+
+Roles relacionados con la facturación:
+
+Rol
+Descripción
+roles/billing.creator
+Creador de cuentas de facturación
+roles/billing.admin
+Administrados de cuentas de facturación (no puede crear cuentas).
+roles/billing.costsManager
+Administrador de costes de la cuenta de facturación.
+roles/billing.viewer
+Visor de cuentas de facturación.
+roles/billing.user
+Usuario de la cuenta de facturación.
+roles/billing.projectManager
+Administrador de la cuenta de facturación.
+
+Los 5 primeros roles operan a nivel de organización o cuenta de facturación. El último rol puede operar a nivel de organización, carpeta o proyecto.
+
+NOTA SOBRE ROLES/PERMISOS: no confundir un rol con un permiso:
+	•	Rol: roles/billing.admin
+	•	Permiso: billing.accounts.get
+
+Para diferenciarlos correctamente, los permisos están definidos usando el plural. El rol viene definido por el uso de “roles/”.
+Recursos de Administración de Acceso e Identidad -  Cloud IAM
+Permite crear y administrar permisos para los recursos de Google Cloud. IAM unifica el control de acceso para los servicios de GCP en un solo sistema y presenta un conjunto de operaciones coherente.
+
+La Gestión de Identidades y Accesos (IAM) permite a los administradores decidir quienes tendrán autorización para usar determinados recursos. Otorga un control y una visibilidad absolutos para gestionar los recursos de GCP de forma centralizada.
+
+Básicamente nos deja especificar:
+
+Una buena práctica en Cloud IAM es seguir el principio del mínimo privilegio: asignar los permisos necesarios y suficientes para desempeñar actividades dentro de la empresa.
+Funciones o Roles de Cloud IAM
+Hay tres tipos de roles o funciones de Cloud IAM:
+Roles básicos
+Se aplican a todos los servicios de Google Cloud en un proyecto y afectan a todos los recursos del proyecto. Ofrecen niveles de acceso fijos y detallados: propietario, editor y visor.
+
+También existe un rol llamado “Administrador de Facturación” que permite administrar la facturación y agregar y eliminar administradores sin permisos para administrar recursos del proyecto.
+
+Cada proyecto puede tener varios propietarios, editores, visores y administradores de facturación.
+
+Los roles predefinidos permiten especificar donde se pueden aplicar los roles. Esto proporciona a los miembros un acceso granular a recursos de GCP específicos y evita el acceso no deseado a otros recursos. Se tratan de una colección de permisos.
+Ofrecen permisos más detallados sobre servicios particulares.
+
+Los roles personalizados permiten definir un conjunto preciso de permisos. Por ejemplo: con este tipo de roles podemos limitar que un operador de Compute Engine pueda encender y apagar instancias, pero que no las pueda modificar.
+
+Miembros de IAM
+En este apartado vamos a ver quién puede hacer qué en los recursos de GCP. Hay 5 tipos diferentes de miembros:
+	•	Cuenta de Google: representa cualquier persona que interactúa con GCP. Esto puede ser cualquier dirección de correo asociada a Google (gmail.com u otros dominios).
+	•	Grupos de Google: es una colección con nombres de cuenta de Google y cuentas de servicio. Cada grupo tiene una dirección de correo única asociada. Son útiles para aplicar una política de acceso a una colección de usuarios. Esto es considerado una buena práctica de Google y seguir el principio de privilegio mínimo.
+	•	Dominios de Google Workspace: representan el nombre de dominio en Internet de la organización. Al crear un nuevo usuario, se asocia una cuenta a ese dominio.
+	•	Dominios de Cloud Identity: permite administrar usuarios en grupos mediante la consola de administración de Google, pero no pagan ni reciben los productos colaborativos de Google Workspace.
+	•	Cuentas de servicio o Service Account: es una cuenta que pertenece a la aplicación, en vez de a un individuo o usuario. Al ejecutar código, se especifica dicha cuenta para que lo ejecute. Se pueden crear tantas cuentas de servicio como sea necesario para representar a los componentes lógicos de la aplicación.
+
+Nota: no se puede usar Cloud IAM para crear o administrar sus usuarios o grupos.
+
+Comandos de gcloud para IAM:
+	•	Copiar un rol de IAM a un proyecto diferente:
+gcloud iam roles copy –source <rol-existente> –destination=<role-id> –dest-project=<dest-project-id>
+
+	•	Actualizar un rol de IAM:
+gcloud iam roles update <roles/role> –project=<project-id> –permissions=permission1,permission2
+	•	Crear un rol personalizado de IAM:
+gcloud iam roles create <custom-role> –project=<project_id> –title=<role-name> –description=<role description> –permissions=permission1,permission2
+¿Qué pasa si tengo un directorio corporativo diferente?
+¿Cómo puedo sincronizar mi directorio de usuarios con GCP? Se puede hacer mediante Google Cloud Directory Sync manteniendo los mismos datos de inicio.
+Ofrece una sincronización unidireccional programada. Los cambios realizados en GCP no afectará al arbol de Active Directory o LDAP.
+
+Single Sign-On (SSO)
+GCP ofrece la posibilidad de inicio de sesión único (SSO). Si el usuario que intenta iniciar sesión en Google está registrado en el sistema, Google le dará acceso. En caso contrario, le pedirá las claves de acceso. Esto permite revocar el acceso a GCP.
+
+El SSO también equivale a realizar una autenticación por federación vía SAML2.0. Este es el método más efectivo y seguro a la hora de aprovisionar usuarios hacia Cloud Identity.
+
+Se puede usar Cloud Identity para configurar SAML SSO.
+Si SAML2 no es compatible, es recomendable usar una solución de terceros (ADFS, Ping u Okta).
+Google Cloud Audit Logs - Registros de Auditorias de Cloud
+Escriben registros de auditoria para ayudarte a responder las preguntas “¿quién hizo qué, dónde y cuándo?” en sus recursos de Google Cloud.
+
+Ayudan a las entidades de seguridad, auditoría y cumplimiento a mantener los registros de auditoría en Google Cloud.
+
+Con estos registros, la empresa puede obtener el mismo nivel de transparencia en las actividades administrativas y en el acceso a los datos en Google Cloud que el nivel que existe en entornos locales. Estos registros ayudan al equipo de Asistencia de Google Cloud a solucionar problemas con su cuenta.
+Tipos de registros de auditoría
+Hay diferentes tipos de registro de auditoría:
+	•	Registros de auditoría de actividad del administrador: contienen entradas de registro para las llamadas a las API y otras acciones que modifican la configuración o los metadatos de los recursos. Ejemplo: registran en qué momento los usuarios crean instancias de VM o permisos de IAM.
+	•	Registros de auditoría de acceso a los datos: contienen llamadas a las API que leen la configuración o los metadatos de los recursos, así como llamadas a la API controladas por el usuario que crea, modifican o leen datos de los recursos que proporciona el usuario.
+	•	Registros de auditoría de eventos del sistema: contienen entradas de registro para las acciones de GCP que modifican la configuración de los recursos. Los sistemas de Google generan registros de auditoría de eventos del sistema, no la impulsa una acción directa del usuario.
+	•	Registros de auditoría de política denegada: se registran cuando un servicio de GCP rechaza el acceso a un usuario o a una cuenta de servicio debido a un incumplimiento de política de seguridad. Las políticas de seguridad están determinadas por los Controles del servicio de VPC, que proporcionan los registros de auditoría denegados por políticas a Cloud Logging. Se generan de manera predeterminada y se cobra por el almacenamiento del registro. Son un tipo de registro que no se pueden inhabilitar, pero se pueden usar los filtros de exclusión para evitar que se transfieran y almacenen.
+
+Para ver todos estos registros, los podemos ver desde la opción de “Logging” en el apartado de “Operaciones” de la consola de GCP.
+Para ver un panel simplificado de los registros de GCP, haremos clic en la pestaña “Actividad” en la página de GCP.
+Gestión de cuentas de servicio - Service Account
+Proporcionan una identidad para llevar a cabo interacciones de servidor a servidor.
+
+Las cuentas de servicio se identifican mediante una dirección de correo electrónico:
+
+Existen tres tipos de cuentas de servicio:
+	•	Creadas por el usuario: se pueden crear tantas cuentas de servicio como sean necesarias y asignarlas a cualquier instancia de VM.
+	•	Cuentas de servicio predeterminadas: creadas automáticamente por proyecto con un nombre y una dirección de correo generados automáticamente al que se le concede el rol de editor. Por ejemplo: cuenta de servicio para Compute Engine o App Engine.
+	•	Cuentas de servicio administradas por Google para ejecutar procesos internos de Google en su nombre. Por ejemplo: ejecutar un contenedor de Cloud Run y que el servicio acceda a cualquier tema de Pub/Sub. Estas cuentas no se enumeran en la página de “Cuentas de servicio”.
+
+Las cuentas de servicio cuentan con permisos:
+	•	Cuentas de servicio creadas por el usuario → Roles predefinidos.
+	•	Cuentas de servicio predeterminadas → Roles básicos y predefinidos (roles/editor).
+	•	Cuentas de servicio administradas por Google → Roles básicos (roles/editor).
+	•	Los roles de las cuentas de servicio se pueden asignar a grupos o usuarios.
+
+¿Cómo se autentican las cuentas de servicio? Se autentican con claves:
+	•	Administradas por GCP: no se pueden descargar y rotan de manera automática con un máximo de 2 semanas.
+	•	Administradas por el usuario: el usuario se encarga de crear y rotar las claves. Estas claves sí que se pueden descargar. El usuario es el único responsable de la gestión y seguridad de las claves
+
+Las cuentas de servicio se pueden borrar y recuperar, en caso de borrado por accidente. Se puede recuperar una cuenta de servicio si cumple con los siguientes criterios:
+	•	Se borró la cuenta de servicio hace menos de 30 días. Tras pasar estos 30 días, la cuenta se eliminará de forma permanente.
+	•	No existe una cuenta de servicio con el mismo nombre que la cuenta de servicio que se ha borrado. No se puede recuperar la cuenta de servicio original debido a que coincide con el nombre de la nueva cuenta.
+¿Cómo recuperar una cuenta de servicio borrada por accidente?
+Para recuperar una cuenta, se debe indicar su ID numérico. Este identificador es de 21 dígitos, el cual identifica de manera única la cuenta de servicio.
+
+Por ejemplo: si se borra una cuenta y se crea una con el mismo nombre, esta segunda tendrá un ID numérico totalmente diferente.
+
+Para recuperarla, se debe ir al “Explorador de registros” e introducir la siguiente consulta:
+
+resource.type="service_account" resource.labels.email_id="SERVICE_ACCOUNT_EMAIL" "DeleteServiceAccount"
+
+Tras esto, debemos buscar el ID numérico y ejecutar el siguiente comando de gcloud:
+
+gcloud beta iam service-accounts undelete <ACCOUNT_ID>
+Recursos de Almacenamiento
+Para hacer un desglose de los recursos de almacenamiento, hay que tener en cuenta lo siguiente:
+	•	Base de datos: tienen almacenamiento, pero la clave es el software para acceder a ella.
+	•	Almacenamiento: GCP tiene ofertas distintas para un almacenamiento simple sin ninguna preocupación por la estructura del software de la BBDD.
+Almacenamiento en disco persistente - Persistent Disk Storage
+Este tipo de almacenamiento va conectado directamente a instancias individuales de Compute Engine o GKE (Google Kubernetes Engine). Es un tipo de almacenamiento en bloques y de alto rendimiento. Los discos son de tipo HDD o SSD con una capacidad máxima de hasta 64 TB. 
+
+Tiene dos características interesantes:
+	•	Escalabilidad sin tiempo de inactividad: agregar fácilmente más almacenamiento sin tiempo de interrupción.
+	•	Cifrado automático: seguridad de los datos.
+
+Permite compartir datos entre varias instancias con la función multilector. Ni el coste ni el rendimiento grupal se verán afectados.
+
+Los volúmenes son independientes: el almacenamiento no está ubicado en el mismo sitio que las instancias. Así puedes desconectar o mover tus discos para guardar los datos aunque hayas eliminado las instancias. El rendimiento del disco persistente escala de forma automática con el tamaño: puedes modificar el tamaño de los discos existentes o agregar más discos persistentes a una instancia para cumplir requisitos de rendimiento y espacio.
+Tipos de disco
+Al configurar un disco persistente, puedes seleccionar diferentes tipos de disco:
+	•	Discos duros persistentes estándar (pd-standard): respaldados por unidades de disco duro estándar (HDD). Macrodatos y grandes cargas de trabajo.
+	•	Discos persistentes balanceados (pd-balanced): respaldados por unidades de estado sólido (SSD). Alternativa a los discos persistentes SSD que balancean el rendimiento y el costo. Para aplicaciones empresariales estándar. Mejor precio por GB.
+	•	Unidades de estado sólido (SSD) que respaldan a los discos persistentes SSD (pd-ssd). Para estadísticas de escalamiento horizontal, BBDD y caché persistente. Cargas de trabajo sensibles al rendimiento.
+	•	Unidades de estado sólido (SSD) que respaldan a los discos persistentes extremos (pd-extreme). Rendimiento sistemáticamente alto para cargas de trabajo de acceso aleatorio y con capacidad de procesamiento masiva. Diseñados para cargas de trabajo de BBDD de alta gama. En comparación a otros tipos de disco, pueden aprovisionar las IOPs deseadas. Para aplicaciones empresariales como SAP HANA y Oracle.
+
+Los 4 primeros tipos son admitidos en todos los tipos de máquinas para discos persistentes zonales.
+
+Para el último tipo, para discos persistentes zonales, son admitidos los siguientes tipos de máquinas:
+
+	•	n2-standard con 64 o más vCPU.
+	•	n2-highmem-64
+	•	n2-highmem-80
+	•	m1-megamem-06
+	•	m2-ultramem-208
+	•	m2-ultramem-416
+
+Para los discos persistentes regionales, son admitidos los siguientes tipos de máquinas:
+
+	•	N1
+	•	N2
+	•	N2D
+	•	E2
+
+Características de los discos persistentes:
+	•	Este tipo de discos se pueden redimensionar una vez la VM está apagada.
+	•	Se pueden redimensionar tanto si están adjuntos a una VM como si no lo están.
+	•	Se puede incrementar el tamaño del disco.
+Snapshots - Instantáneas de discos persistentes
+Respaldan de manera incremental los datos de tus discos persistentes. Después de crear una instantánea del estado del disco actual, se puede usar para restablecer datos a un disco nuevo. Compute Engine almacena varias copias en varias ubicaciones con sumas de verificación automáticas para garantizar la integridad de los datos.
+
+Se pueden crear instantáneas desde discos incluso mientras están conectados a instancias de VM en ejecución.
+
+
+Almacenamiento de alto rendimiento - SSD local
+Es un tipo de almacenamiento efímero y de alto rendimiento. Estos discos están conectados de manera física al servidor que aloja la instancia. Este acoplamiento ofrece:
+	•	Rendimiento superior.
+	•	IOPS muy altos.
+	•	Baja latencia en comparación con otras opciones de almacenamiento en bloque.
+
+Los datos en este tipo de almacenamiento están encriptados mediante una clave de cifrada efímera.
+
+Los datos solo persisten hasta que se detiene o se borra la instancia.
+
+Cada disco SSD local tiene un tamaño de 375 GB. Se pueden conectar hasta 24 particiones de SSD local para un total de 9 TB de espacio de almacenamiento por instancia. También se pueden formatear varios SSD locales y activarlos en un solo volumen lógico.
+
+Los datos son persistentes en los siguientes eventos:
+	•	Reinicio del SO invitado.
+	•	Instancia configurada para la migración en vivo y la instancia pasa por un evento de mantenimiento del host.
+	•	Si el sistema de alojamiento experimenta un error de host.
+
+Los datos no persisten en los siguientes eventos:
+	•	Cierre SO invitado o forzar la detención de la instancia.
+	•	Si se configura como preemptible instance y la instancia pasa por el proceso de interrupción.
+	•	Si se configura la instancia para que se detenga en eventos de mantenimiento de host.
+	•	Si el sistema host experimenta un error de host.
+	•	Si se configura un SSD local de forma incorrecta para que se vuelva inalcanzable.
+	•	Si inhabilitas la facturación del proyecto.
+¿Cuál es el uso de un SSD local?
+Están diseñados para un almacenamiento temporal para cargas de trabajo como:
+	•	Media Rendering.
+	•	Análisis de datos.
+	•	Caché.
+	•	Espacio de procesamiento.
+
+Cloud Storage
+Almacenamiento de objetos (en cestas o buckets) para empresas de todos los tamaños. Almacena cualquier cantidad de datos y recupéralos las veces que quieras.
+Su API viene habilitada de forma predeterminada.
+
+Los nombres de los buckets deben cumplir unos requisitos:
+	•	Nombre único global.
+	•	Solo pueden contener letras minúsculas, números y caracteres especiales.
+	•	Deben empezar y terminar por una letra o un número.
+
+Hay diferentes tipos de ubicación donde almacenar los datos:
+	•	Multi-región: para distribuir los datos fuera de la red de Google y en amplias redes geográficas. Hay 3 regiones disponibles: us, eu y asia.
+	•	Dual-región: alta disponibilidad y baja latencia en 2 regiones.
+	•	Región: latencia mínima dentro de una sola región.
+
+También podemos controlar el acceso a los objetos. Los hay de dos tipos:
+	•	Uniforme: garantiza el acceso uniforme a todos los objetos del bucket mediante el uso exclusivo de permisos a nivel de bucket (IAM).
+	•	Preciso: especifica el acceso a objetos indivuduales mediante el uso de permisos a nivel de objeto (LCA) además de los permisos a nivel de bucket (IAM).
+¿Cómo crear un bucket desde Google Cloud Shell?
+Para crear un bucket con valores predeterminados desde la línea de comandos de Google Cloud Shell, debemos hacer uso del siguiente comando:
+ gsutil mb gs://nombre-bucket
+ Para personalizar los valores de creación de un nuevo bucket haremos uso del siguiente comando:
+gsutil mb -p <id-proyecto> -c <clase-storage> -l <localización> -b* on gs://nombre-bucket
+*Para especificar el tipo de control de acceso.
+
+También se puede realizar diversas operaciones dentro de los buckets:
+	•	Listar objetos: gsutil ls
+	•	Ver tamaño del bucket: gsutil du gs://nombre-bucket
+	•	Eliminar un bucket y todo su contenido: gsutil rm -r gs://nombre-bucket
+
+
+Cloud Storage FUSE - gfuse
+FUSE: FileSystem in Userspace
+
+Es un adaptador FUSE de código abierto que te permite activar los depósitos de Cloud Storage como sistemas de archivos en sistemas Linux o MacOS. Proporciona una manera para que las aplicaciones suban y descarguen objetos de Cloud Storage mediante semánticas de sistema de archivos estándar.
+
+Se pueden ejecutar en cualquier lugar con conectividad a Cloud Storage.
+
+No se considera como un sistema de archivos NFS o CIFS en el backend.
+Clases de almacenamiento disponibles
+
+
+Standard Storage
+Para datos a los que se accede con frecuencia (datos “activos”) o los que se almacenan por períodos breves. Se usa para almacenar datos a los que se accede en todo el mundo:
+	•	Contenido web.
+	•	Streaming de video.
+	•	Ejecución de cargas de trabajo interactivas.
+	•	Entrega de datos para aplicaciones móviles y videojuegos.
+	•	Binarios y/u Object Data.
+	•	Datos no estructurados.
+Nearline Storage
+Servicio de almacenamiento de bajo costo y muy duradero para almacenar datos a los que se accede con poca frecuencia o en promedio una vez al mes. Es mejor opción que Standard Storage en situaciones en las que la una disponibilidad ligeramente menor. Duración de almacenamiento mínima de 30 días. Se usa para:
+	•	Copias de seguridad.
+	•	Contenido multimedia.
+	•	Archivo de datos.
+	•	Disaster Recovery
+Coldline Storage
+Servicio de almacenamiento de muy bajo costo y muy duradero para almacenar datos a los que se accede con poca frecuencia o como máximo una vez al trimestre. Duración de almacenamiento mínima de 90 días. Se usa para:
+	•	Leer o modificar datos una vez por trimestre
+	•	Copias de seguridad.
+Archive Storage
+Servicio de almacenamiento más duradero y de menor costo. Duración mínima de almacenamiento de 365 días. Es la mejor opción para acceder a los datos al menos una vez al año. 
+Se usa para:
+	•	Almacenamiento de datos fríos o copias de seguridad.
+	•	Recuperación ante desastres (Disaster Recovery).
+
+Autoclass
+Nueva característica de Cloud Storage que pasa automáticamente los objetos en un bucket a la clase de almacenamiento apropiada en función del patrón de acceso de cada objeto. La función mueve los datos a los que no se accede a las clases de almacenamiento en frío para reducir los costes de almacenamiento y los datos a los que se accede en el almacenamiento estándar a fin de optimizar los accesos futuros.
+
+Simplifica y automatiza el ahorro de costes para los datos de Cloud Storage. Cuando se habilita en un bucket, no se aplican cargos por eliminación temprana, por cargos de recuperación ni por transacciones de clases de almacenamiento.
+
+Cuando se habilita la opción, Autoclass administra todos los aspectos de las clases de almacenamiento de un bucket:
+	•	Los objetos que se agregan o reescriben comienzan como Standard Storage, incluso si se especifica una clase diferente en la solicitud.
+	•	Los objetos realizan una transición a clases de almacenamiento más frías en caso de no acceder a ellos.
+	•	Cuando se lee un objeto, este se traslada a Standard Storage.
+
+Los objetos almacenados en un bucket con Autoclass habilitado que sean inferiores a 128 KB no serán administrados por esta función. Esta acción se aplicará el 6 de marzo de 2023.
+
+Todas las clases de almacenamiento tienen los siguientes aspectos en común:
+	•	Almacenamiento ilimitado sin tamaño mínimo de objeto.
+	•	Acceso mundial y ubicaciones de almacenamiento en todo el mundo.
+	•	Baja latencia.
+	•	Alta durabilidad (99,999999999% de durabilidad anual).
+	•	Redundancia geográfica si los datos se almacenan en una región doble o múltiple.
+
+Podemos cambiar la clase de almacenamiento que hemos determinado previamente en la creación del bucket. 
+Este cambio solo afectará al bucket y a los nuevos objetos que se suban a él. Los objetos ya almacenados seguirán teniendo la misma clase de almacenamiento. Para cambiar la clase de estos objetos, lo deberemos hacer mediante Google Cloud Shell. El comando en cuestión es el siguiente:
+gsutil rewrite -s <clase-storage> gs://nombre-bucket/objeto
+gsutil rewrite -s <clase-storage> gs://nombre-bucket/** (esto afectará a todos los objetos dentro de ese bucket)
+
+También es posible automatizar la clase de almacenamiento de objetos a través de los ciclos de vida dentro de un bucket. Para ello, dentro del bucket, nos dirigimos a la pestaña de “ciclo de vida (lifecycle)” y creamos una regla. Hay que tener en cuenta que los cambios pueden tardar 24 horas en aplicarse.
+Asimismo, se puede crear una regla que borre los objetos. Si se eliminan, los objetos no se pueden recuperar.
+
+Para cambiar la clase de almacenamiento vía gsutil:
+gsutil lifecycle set <path-json-file.json> gs://mybucket
+
+Este comando solo soporta ficheros tipo JSON.
+
+Control de versiones en Cloud Storage
+El control de versiones tiene las siguientes características:
+	•	Se puede activar el control de versiones en un bucket para conservar versiones anteriores de un objeto.
+	•	El control de versiones de objetos no protege los datos si se borra todo el bucket.
+	•	el control de versiones de objetos aumenta los costes de almacenamiento. Para mitigarlo de forma parcial se debe configurar la administración del ciclo de vida de los objetos.,
+	•	La configuración de la administración del ciclo de vida se puede usar como en los siguientes ejemplos:
+	•	Cambiar la clase de almacenamiento de objetos con más de X días.
+	•	Borrar objetos creados antes de una fecha específica.
+	•	Conservar solo X versiones más recientes si el control de versiones tá habilitado en objetos.
+	•	Cada configuración de administración de ciclo de vida contiene un conjunto de regalas. Consideraciones para las reglas:
+	•	Acción DELETE tiene prioridad sobre cualquier acción SetStorageClass.
+	•	Acción SetStorageClass que cambia de una clase de almacenamiento de precio más bajo tiene prioridad.
+	•	Una regla de ciclo de vida tiene las siguientes acciones:
+	•	Delete: borra el objeto cuando este cumple con todas las condiciones especificadas en la regla.
+	•	SetStorageClass: cambia la clase de almacenamiento de un objeto cuando cumple las condiciones de la regla.
+	•	AbortIncompleMultipartUpload: anula la carga multiparte incompleta y borra las partes asociadas cuando la carga multiparte cumple las condiciones de la regla.
+
+En Cloud Storage se pueden encriptar los objetos de dos maneras:
+	•	Customer-Managed Encryption Keys (CMEK): crear y administrar tus claves de encriptación mediante Cloud Key Management Services.
+	•	Customer-Supplied Encryption Keys: creas y administras tus propias claves de encriptación.
+
+En caso de usar el segundo método para encriptar objetos, se usa una configuración boto para definir la clave de encriptación.
+
+En Cloud Storage, se nos pueden dar los siguientes códigos de estado (Status Codes):
+	•	2xx → Successful requests.
+	•	4xx, 5xx → Failed or error requests.
+	•	3xx → Request that requiere redirect.
+Políticas de retención y bloqueos de las políticas de retención
+Estas funciones pueden proporcionar almacenamiento inmutable en Cloud Storage:
+	•	Si un bucket tiene una política de retención, los objetos solo pueden ser borrados o reemplazados una vez su edad es mayor que el período de retención.
+	•	Una vez bloqueamos una política de retención, no puedes borrar o reducir el período de retención que tiene.
+	•	Una política de retención se aplica de forma retroactiva a los objetos existentes en el bucket y también, a los objetos nuevos que se agreguen después.
+
+¿Cómo podemos monitorizar los efectos de las políticas de ciclo de vida (Lifecycle) de Cloud Storage en objetos específicos?
+Se pueden consultar en dos sitios: logs de acceso y en el tiempo de expiración del metadato (Expiration time metadata).
+
+Borrar de forma no definitiva - Soft Delete
+En marzo de 2024, se introdujo la característica de borrar de forma no definitiva o soft delete. Este cambio aplica tanto a los nuevos buckets como a los existentes con una protección por defecto de 7 días.
+
+Proporciona una protección adicional nivel de bucket para los datos contra la eliminación accidental o maliciosa, debido a que conserva los objetos borrados durante un período de tiempo específico. Durante este período, se pueden restablecer los objetos borrados. Una vez finaliza este período, Cloud Storage borra los objetos de forma permanente.
+
+Se puede confirmar con un mínimo de 7 días y hasta un máximo de 90 días. También es posible inhabilitar por completo esta característica.
+
+
+
+¿Qué ocurre cuando borro un objeto con la función soft delete habilitada? Cloud Storage realiza las siguientes acciones:
+	•	Se mueve el objeto a un estado borrado de forma no definitiva. En este estado, el objeto es invisible para el bucket, menos cuando enumeras o se restablece el objeto.
+	•	Retiene el objeto borrado durante el período de retención configurado. Durante este período, no se puede modificar el objeto.
+	•	Protege los metadatos de la versión más reciente del objeto.
+	•	Borra el objeto de forma permanente desuès de que finaliza el período de retención.
+Cloud Filestore
+Almacenamiento de archivos de alto rendimiento y totalmente gestionado. Es un tipo de almacenamiento conectado a la red (NAS).
+
+Ofrece dos niveles de rendimiento distintos:
+	•	Estándar o BASIC_HDD (HDD) con capacidad de 1 a 64 TB de capacidad.
+	•	Premium o  BASIC_SSD (SSD) con capacidad de 2,5 a 64 TB de capacidad.
+ Hay una tercera opción llamada ENTERPRISE diseñada para aplicaciones fundamentales (SAP). Tiene un rango de capacidad de 1 a 10 TB. Antes de crear este tipo de instancia, se debe realizar una solicitud y recibir una aprobación para un aumento de cuota Enterprise. Se parte de una cuota inicial de 0. Tiene una disponibilidad regional.
+
+Hay una cuarta opción llamada HIGH_SCALE_SSD (SSD de escala masiva) que proporciona un mayor rendimiento. Tiene una capacidad entre 10 y 100 TB.
+Cloud Storage para Firebase
+Servicio de almacenamiento de objetos potente, simple y rentable construido para el escalamiento de Google.
+Se creó para desarrolladores de apps que necesitan almacenar y entregar contenido generado por usuarios, como fotos y videos.
+Otras maneras de agregar datos a Cloud Storage
+
+Herramientas de transferencia de Google Cloud Shell
+Conjunto de herramientas que ayudan a subir datos directamente desde un ordenador hacia Google Cloud Storage. Se suele usar esta opción para pequeñas transferencias hasta unos pocos terabytes. Estas herramientas incluyen: consola de Google Cloud, vía JSON API y mediante línea de comandos GSUTIL. Permite transferir un máximo de 5 TB por archivo*. En caso de que la transferencia sea mayor, se deberá usar otra de las opciones de transferencia.
+
+*Según la documentación de Google Cloud, indica que mediante el comando gsutil es recomendable para transferencias de menos de 1 TB desde las instalaciones o desde otra región de Cloud Storage.
+
+Para un conjunto de datos pequeños, se puede usar el comando gsutil rsync:
+gsutil rsync <directorio-local> gs://mybucket/folder
+
+Para subir, copiar o descargar información de un bucket, se pueden usar los siguientes comandos:
+	•	Subir información: gsutil cp <directorio-local> gs://mybucket/folder
+	•	Descargar información: gsutil cp gs://mybucket/folder
+
+Para prevenir que se sobreescriba el contenido de objetos existentes, hacer uso del flag -n:
+
+gsutil cp -n gs://my-bucket/*.txt .
+
+Para realizar una copia de una gran cantidad de ficheros, se puede realizar una copia parallel multi-threaded/multi-processing en paralelo, usar el flag -m:
+
+gsutil -m cp -r <directory> GS://mybucket
+
+Para mover información desde local a un bucket o viceversa:
+gsutil mv <directorio-local> gs://mybucket // gsutil mv gs://mybucket <directorio-local>
+
+También se puede usar para renombrar todos los objetos con un prefijo dado para tener un nuevo prefijo:
+gsutil mv gs://mybucket/oldprefix gs://mybucket/newprefix
+
+Cargas Compuestas Paralelas - Parallel Composite Uploads
+Estrategia para cargar archivos grandes. Se divide un archivo hasta en 32 fragmentos. Tipo de carga ideal si la velocidad de la red y el disco son factores limitantes.
+
+Hay que tener en cuenta las siguientes consideraciones:
+	•	Usar Standard Storage debido a que otras clases están sujetas a tarifas de eliminación temprana.
+	•	No usar estas cargas para buckets que tienen una política de retención.
+	•	Este tipo de cargas vienen deshabilitadas de forma predeterminada.
+
+Tiene compatibilidad con gsutil cp modificando los siguientes parámetros:
+	•	parallel_composite_upload_threshold: tamaño total mínimo del archivo para realizar la carga compuesta.
+	•	parallel_composite_upload_component_size: tamaño máximo de cada objeto temporal.
+
+Con el comando gsutil, existe una opción para realizar un diagnóstico del rendimiento. Esta opción se conoce como gsutil perfdiag. De este modo, se podrá ejecutar un diagnóstico para solucionar problemas de rendimiento.
+
+Para más información, visitar la documentación del comando.
+Servicio de transferencia de almacenamiento
+Servicios seguros y de bajo coste para transferir datos desde fuentes locales (On-Premise) o de otras nubes (AWS S3 y Azure).
+
+El servicio de transferencia de almacenamiento tiene las siguientes restricciones:
+	•	Menos de mil millones de archivos por transferencia.
+	•	100 agentes o menos por proyectos de transferencia.
+	•	Límite del ancho de banda superior a 1 Mbps.
+Transfer Appliance
+Es una buena opción para migrar grandes cantidades de datos sin no dispones de un gran ancho de banda. Permite una transferencia de datos fluida, segura y rápida a Google Cloud.
+Transfer Appliance es una caja física ofrecida en dos versiones: TA40 (40 TB) y TA300 (300 TB). Se recomienda cuando la carga de datos es igual o superior a 10 TB.
+
+GSUTIL y Cloud Storage Transfer Services son buenas opciones para copiar información desde on-premises u otro proveedor cloud hacia GCP.
+BigQuery Data Transfer Service
+Automatiza el movimiento de datos en BigQuery de forma programada y administrada. Después de configurar una transferencia de datos, este servicio carga los datos en BigQuery de manera automática y con frecuencia.
+Clases adicionales
+Cloud Storage admite varias clases de almacenamiento adicionales; sin embargo, estas clases no se pueden configurar con Cloud Console. Estas clases son:
+	•	Multi-Regional Storage: equivalente a Standard Storage, excepto que solo se usa para objetos almacenados en multirregiones o regiones dobles.
+	•	Regional Storage: equivalente a Standard Storage, excepto que solo se usa para objetos almacenados en regiones.
+	•	Durable Reduced Availability (DRA) Storage.
+Recursos de almacenamiento para los servicios de bases de datos
+Se usan como estructura para los datos que no se almacenan en buckets o cestas. Ofrece un servicio gestionado para las bases de datos en GCP.
+Solución Bare Metal para Oracle
+Base de datos de tipo relacional para migrar cargas de trabajo de Oracle a GCP mediante lift-and-shift. Se trata de una infraestructura fiable, certificada, segura, de alto rendimiento y totalmente gestionada en una red de baja latencia. Se usa para:
+	•	Aplicaciones antiguas.
+	•	Retirada de centros de datos.
+Cloud SQL
+Servicio de bases de datos completamente administrado que te ayuda a configurar, mantener y administrar bases de datos relacionales en GCP.
+
+Hay tres tipos distintos de bases de datos:
+	•	MySQL versiones 5.6, 5.7 (predeterminada) y 8.0.
+	•	PostgreSQL versiones 9.6, 10, 11, 12, 13 (predeterminada) y 14.
+	•	SQL Server versiones 2017 y 2019 (Web, Express, Enterprise y Standard).
+
+Cloud SQL es una buena opción para bases de datos que se ejecutan en un solo servidor. Los usuarios pueden escoger el tipo de máquina y disco.
+
+Incluyen cifrado automático de datos y escalabilidad (vertical) perfecta a medida que aumentan los datos: hasta 96 núcleos de CPU, más de 624 GB de RAM, 40000 IOPS y 30 TB de almacenamiento, así como réplicas de lectura. También incluye compatibilidad entre regiones.
+Se usa para:
+	•	ERP.
+	•	CRM.
+	•	Comercio electrónico y Web.
+	•	Aplicaciones SaaS.
+
+Para conectarse a una base de datos haremos uso del comando:
+
+gcloud sql connect <mi_instancia> –user=root
+
+​​
+¿Qué es una instancia de Cloud SQL?
+Cada instancia de Cloud SQL funciona con una instancia de Google Cloud. Dispone de la opción de alta disponibilidad (HA) que proporciona una VM en espera en otra zona con una configuración idéntica a la original.
+
+Cuando configuras una instancia con alta disponibilidad (HA), puedes seleccionar una zona principal y una zona secundaria.
+
+Se aplican las siguientes condiciones cuando se usa una zona secundaria:
+	•	Zonas predeterminadas como ANY en la zona principal y ANY (diferente de la primaria) para la zona secundaria.
+	•	Si se especifican las zonas principales y secundarias, las zonas deben ser distintas.
+
+Cuando habilitas HA necesitas una segunda instancia configurada como failover replica en la misma región, pero en una zona diferente.
+
+La base de datos se almacena en un disco persistente (persistent disk). También dispone de una dirección IP estática para garantizar una conexión persistente entre una aplicación y la instancia de Cloud SQL.
+
+Cloud SQL permite realizar copias de seguridad automatizadas y la posibilidad de realizar recuperación en un momento dado (Point-in-time-recovery).
+
+Para esta recuperación es necesario activar las siguientes opciones en la instancia de Cloud SQL:
+	•	Copias de seguridad automáticas (automatic backup).
+	•	Registro binario (binary registry).
+
+Dentro de Cloud SQL, está disponible la posibilidad de crear instancias de MS SQL Server. Para configurar una solución en alta disponibilidad en varias zonas, debemos usar lo siguiente:
+	•	Windows Server Failover Clustering.
+	•	SQL Server AlwaysOn Availability Groups.
+
+Esquema general de la instancia de Cloud SQL
+Cloud Spanner
+Base de datos relacional completamente administrada con escalamiento ilimitado, coherencia sólida y disponibilidad de hasta un 99,999%. Soporta escalabilidad horizontal a través de regiones.
+
+Los datos son cifrados en reposo y en tránsito. Cloud Spanner está integrado con Cloud Identity para soportar el uso de cuentas de usuarios a través de aplicaciones. Con Cloud Identity y Access Management a controlar las autorizaciones para realizar operaciones en recursos de Cloud Spanner.
+
+Cada nodo de Cloud Spanner puede proporcionar hasta 2000 QPS (Queries per Second).
+
+Optimiza el rendimiento fragmentando automáticamente los datos en función del número de solicitudes y del tamaño de los datos.
+
+Se usa para:
+	•	Videojuegos.
+	•	Registro financiero global.
+	•	Cadena de suministro o administración de inventarios.
+	•	Aplicaciones logísticas que necesitan información precisa.
+
+Cloud BigTable
+Servicio de base de datos NoSQL escalable y totalmente gestionado para grandes cargas de trabajo analíticas y operativas de gran tamaño con una disponibilidad de hasta el 99,999%. Es una base de datos del tipo clave-valor.
+
+Al ser escalable puede escalar hasta miles de millones de filas y miles de columnas, lo que permite almacenar terabytes o, incluso, petabytes de datos. Ideal para almacenar cantidades grandes de datos con una sola clave y con una latencia muy baja. Admite una capacidad alta de procesamiento de lectura y escritura con baja latencia (inferior a 10 ms).
+
+Para interactuar con una BigTable a través de gcloud haremos uso del comando cbt.
+
+Se integra fácilmente con herramientas de Big Data (Hadoop, Dataflow y Dataproc).
+
+Se puede usar BigTable para: 
+	•	Análisis de datos financiero.
+	•	Internet de las cosas (IoT).
+	•	Datos de marketing.
+	•	Datos de grafos.
+	•	Datos de series temporales.
+Tipos de datos admitidos
+Trata todos los datos como strings de bytes sin procesar para todos los propósitos. Solo intenta determinar el tipo cuando quiere aumentar las operaciones: debe ser un número entero de 64 bits codificado como un valor big-endian de 8 bytes.
+
+BigTable no se puede usar directamente con Data Studio. La única manera de poder conectar es mediante BigQuery. El esquema sería el siguiente:
+
+BigTable → Data Studio
+BigTable → BigQuery → Data Studio √
+
+En BigTable, para minimizar la carga operacional, se debería crear un clúster múltiple en la instancia de BigTable y utilizar la replicación de BigTable para sincronizar los clústeres.
+
+
+Firestore
+Anteriormente conocido como Cloud Datastore.
+Bases de datos de documentos NoSQL que proporciona ajuste de escala automático, alto rendimiento y facilidad para el desarrollo de aplicaciones. Es una base de datos de tipo serverless y totalmente gestionada. Se usa para:
+	•	Desarrollo de aplicaciones móviles, web y del Internet de las cosas (IoT).
+	•	Sincronización en tiempo real.
+	•	Sincronización sin conexión.
+
+Dispone de un emulador que permite la emulación local del entorno de producción de Firestore. Se puede usar para desarrollar y probar aplicaciones de forma local.
+
+En Firestore, en caso de que falten índices, es necesario crearlos de nuevo. Para ello, existe un comando que nos permite crear estos índices:
+
+gcloud datastore indexes create <index-file.yaml>
+
+Según las best practices de Firestore, sugiere realizar operaciones por lotes en vez de operaciones individuales para lecturas, escrituras y eliminaciones. Estas operaciones son más eficientes debido a que realizan operaciones múltiples con la misma sobrecarga que una individual.
+
+
+Memorystore
+Servicio administrado para Redis y Memcached para almacenar datos en memoria en nodos personalizables. Ofrece alta disponibilidad y un acuerdo de nivel de servicio (SLA) de un 99,9% de disponibilidad. Se trata de una solución de bases de datos segura. 
+Se usa para:
+	•	Almacenamiento en caché.
+	•	Videojuegos.
+	•	Marcadores de juegos.
+	•	Chats de redes sociales o feeds de noticias.
+
+Permite un escalado de instancias hasta un máximo de 300 GB y admite hasta 12 Gbps de capacidad de procesamiento de red.
+
+Memorystore con Memcached dispone de dos niveles de servicio:
+	•	Compartido (por defecto): gratuito y con capacidades de caché sobre la base del “mejor esfuerzo”.
+	•	Dedicado: facturado por GB por hora de tamaño de caché y con capacidad de caché fija asignada exclusivamente a la aplicación.
+Para almacenar valores en caché en una sola clave hace que las consultas se mantengan en caché en vez de hacer la consulta en la BBDD directamente.
+
+Se recomienda usar el nivel dedicado y creando una clave del hash de la consulta.
+
+Firebase
+Base de datos NoSQL de sincronización en tiempo real que almacena datos como documentos JSON. Permite almacenar, sincronizar y buscar datos de app a escala global. Arquitectura de tipo serverless. Se usa para: 
+	•	Aplicaciones de chat y mensajería.
+	•	Optimización de anuncios basados en el comportamiento del usuario.
+	•	Inicios de sesión móviles.
+
+Hay otros tipos de bases de datos NoSQL disponibles en GCP:
+	•	MongoDB Atlas: servicio de bases de datos mundiales en la nube para aplicaciones modernas.
+	•	Servicios de Google Cloud Partners: soluciones gestionadas de nuestra red de partners de código abierto, incluidos MongoDB, Datastax, Redis Labs y Neo4j.
+
+BigQuery
+Almacén de datos empresarial completamente administrado. Ayuda a administrar y analizar datos con funciones integradas. Tiene una arquitectura serverless y con aprendizaje automático. Permite usar consultas de SQL para devolver grandes volúmenes de datos sin la necesidad de administrar infraestructura. Su motor de análisis distribuido y escalable permite consultar terabytes en segundos y petabytes en minutos.
+
+Maximiza la flexibilidad debido a que separa el motor de procesamiento que analiza datos de las opciones de almacenamiento.
+
+Se puede usar su interfaz mediante la consola de GCP y la herramienta de línea de comandos. Proporciona su propio programa por línea de comandos llamado bq, en vez de utilizar el comando gcloud.
+
+BiQuery está integrado con Cloud IAM con unos roles predefinidos:
+	•	dataViewer: permite al usuario listar proyectos y tablas; y obtener datos de la tabla y metadatos. Permite realizar query.
+	•	dataEditor: mismos permisos que el rol anterior. Añade permisos para crear y modificar tablas y conjuntos de datos(datasets).
+	•	dataOwner: similar al rol de dataEditor, pero también puede crear, modificar y eliminar conuntos de datos.
+	•	metadataViewer: da permisos para listar tablas, proyectos y conjuntos de datos.
+	•	user: este rol de usuario da permisos para listar proyectos y tablas, ver metadatos, crear conjuntos de datos y crear trabajos (jobs).
+	•	jobUser: puede listar proyectos y crear trabajos (jobs) y consultas (queries).
+	•	admin: puede realizar todas las operaciones en los recursos de BigQuery.
+
+BigQuery factura basándose en la cantidad de información almacenada y a la cantidad de datos escaneados cuando responde a consultas. Como buena práctica y para evitar sobrecostes, se recomienda optimizar las consultas para que devuelva la información necesaria. 
+
+Para ver la estructura de la tabla o ver un ejemplo de la información, se recomienda usar la vista preliminar (Preview Option) o el comando bq head en la línea de comandos. BigQuery proporciona el comando --dry-run que devuelve una estimación del número de bytes (estimation of the number of bytes read) que serían devueltos si la consulta fuese ejecutada.
+
+Diseñado para tener una durabilidad anual del 99,999999999% (11 nueves).
+
+BigQuery puede cargar diferentes tipos de formatos de archivo: CSV, JSON, Avro, ORC, y Parquet. Para cargar ficheros locales existen ciertas limitaciones: límite de ficheros de 10 MB o 16000 filas. Para solucionar esta limitación, deberemos hacer uso de la línea de comandos.
+
+Para crear una vista, se necesita el siguiente permiso: bigquery.datasets.create
+
+Para crear tablas particionadas de BigQuery, son necesarios los siguientes permisos:
+	•	bigquery.tables.create
+	•	bigquery.tables.updateData
+	•	bigquery.tables.create
+	•	bigquery.tables.getData → para acceder a los datos que escribes en la tabla.
+
+Hay la posibilidad de que los datos de BigQuery expiren al cabo de un tiempo. Para ello, debemos crear una tabla particionada por fecha/tiempo (time) con el valor de expiración. Cuando la partición expira, los datos son eliminados.
+
+En caso de auditorias, los auditores no están autorizados a ver datos de PII en los registros de actividad del administrador. Para cumplir con el requisito, hay disponible un panel que proporciona acceso a los registros históricos de BigQuery y, a pedido, a los registros de actividad del administrador de Cloud Logging.
+
+Con lo cual: si se habilita la exportación de Logging a BigQuery y se usan ACL y vistas para el alcance de los datos compartidos con el auditor.
+
+Flujo de trabajo para real-time analytics
+En estos casos el flujo de trabajo es el siguiente:
+	•	Cloud Pub/Sub para recoger la información de los sensores.
+	•	DataFlow para el análisis de datos.
+	•	Bigquery para guardar los resultados.
+BigQuery Data Transfer Service
+Servicio especializado para cargar información desde otros servicios en la nube, como Google Ads y Google Ads Managers. También soporta la transferencia desde otros servicios de almacenamiento Cloud como AWS S3.
+Se puede programar la automatización y la administración de la carga de trabajos recurrentes desde AWS S3 a BigQuery. Para hacer esta tarea se requieren los siguientes permisos:
+	•	bigquery.transfers.update
+	•	bigquery.datasets.update
+
+
+¿Qué tipo de BBDD debería usar?
+
+
+
+OLTP - On-Line Transaction Processing: Cloud SQL y Cloud Spanner son de este tipo.
+OLAP - On-Line Analytical Processing: BigQuery corresponde a este tipo.
+NoSQL: corresponde a Firestore y Cloud BigTable.
+
+
+
+Recursos de Red
+Los recursos de red son los recursos más importantes para que el resto de recursos funcionen correctamente dentro de GCP.
+Es un tema complejo, pero de fácil despliegue dentro de GCP.
+Cloud IDS - Intrusion Detection System
+Sistema de detección de intrusos de Cloud.
+Servicio administrado que ayuda a detectar cierto malware, spyware, ataques de comando y control y otras amenazas basadas en la red. Funciona mediante la creación de una red interconectada con VM duplicadas.
+Cloud DNS
+Servicio de sistema de nombres de dominio (DNS) global, resiliente y de alto rendimiento que publica sus nombres de dominio en el DNS global de una manera rentable. Te permite publicar tus zonas y registros en el DNS sin la carga de administrar tus propios servidores y software DNS.
+
+Cloud DNS ofrece 2 tipos de zonas:
+	•	Zonas públicas: visible para la Internet pública.
+	•	Zonas privadas: visible desde una o más redes VPC que se especifiquen.
+
+Cloud Load Balancing
+Servicio gestionado y definido por software que te permite ubicar recursos de GCP detrás de una sola dirección IP que sea accesible manera externa o interna para la red VPC. Se encarga de distribuir el tráfico a través de múltiples instancias de tu aplicación. Distribuyendo la carga, el balanceo reduce el riesgo de que la aplicación experimente problemas de rendimiento.
+Permite entregar contenido lo más cerca posible de los usuarios en un sistema que puede responder a más de un millón de consultas por segundo.
+Hay diferentes tipos de balanceadores de carga en GCP:
+	•	Global Load Balancing:
+	•	Load Balancer HTTP(S) externo: para tráfico HTTP(S). Balanceador de carga más común para una aplicación web típica. 
+	•	Load Balancer Proxy SSL: balanceador de carga de proxy inverso que distribuye el tráfico SSL proveniente de Internet a instancias de VM en tu red de VPC. Diseñado para el tráfico que no es HTTP(S).
+	•	Load Balancer TCP Proxy: balanceador de cargas de proxy inverso que distribuye el tráfico TCP proveniente de Internet a instancias de VM en la red de VPC. Diseñado para el tráfico TCP en puertos conocidos específicos, como el puerto SMTP (25).
+	•	Regional Load Balancing:
+	•	Load Balancer TCP/UDP regional: balanceador de cargas regionales de transferencia. Distribuye el tráfico externo entre instancias de VM en la misma región.
+	•	Load Balancer HTTP(S) interno: balanceador de carga de capa 7 basados en proxy que te permite ejecutar y escalar los servicios detrás de una dirección IP interna. Distribuye el tráfico HTTP y HTTPS a los backends alojadso en GCE y GKE.
+	•	Load Balancer TCP/UDP interno: balanceador de carga regional que se compila en la pila de virtualización de red de Andromeda. Distribuye el tráfico entre las instancias de VM internas en la misma región en una red VPC.
+
+
+
+Google Cloud admite IPv6 en balanceadores de carga de proxy como:
+	•	Global External HTTPS Load Balancer.
+	•	External SSL Proxy Load Balancer.
+	•	External TCP Proxy Load Balancer.
+
+En los Load Balancer externos (globales, regionales y clásicos) e internos, se pueden configurar los mapas de URL. Son un conjunto de reglas que sirven para enrutar solicitudes entrantes HTTPS a servicios de backend o buckets específicos.
+
+Un mapa de URL mínimo coincide con todas las rutas de solicitudes entrantes.
+
+
+Diferencias entre el balanceo de cargas global y regional:
+	•	Balanceo de cargas global cuando tus backends se distribuyan en varias regiones, los usuarios necesiten acceso a las mismas aplicaciones y contenido, y se proporcione acceso mediante una sola dirección IP anycast. Se puede proporcionar mediante IPv4 e IPv6.
+	•	Balanceo de cargas regional cuando tus backends se encuentren en una región. Solamente usan IPv4. Emplea el nivel de servicio de red Estándar.
+
+Diferencias entre balanceo de cargas interno y externo:
+	•	Balanceadores de cargas internos: distribuyen el tráfico a instancias dentro de GCP.
+	•	Balanceadores de cargas externos: distribuyen el tráfico proveniente de Internet a la red VPC de GCP. Requiere el uso del nivel Premium de los niveles de servicio de red.
+Servicios de emparejamiento de red de GCP
+También conocido como peering, es el procedimiento de interconectar dos redes separadas para que puedan intercambiar tráfico. Por ejemplo: interconectar los recursos de GCP con la red privada de una empresa o un centro de procesamiento de datos.
+Hay dos soluciones principales para esto:
+GCP Direct Peering - Intercambio de tráfico directo
+Funciona creando una conexión dedicada entre una red privada y la red perimetral de Google.
+
+Se usa solo para servicios de Google Workspace. No se usa para acceder a los recursos de computación de GCP.
+Carrier Peering - Intercambio de tráfico por proveedores
+Funciona a través de un proveedor de servicios como Verizon. Te permite acceder a las aplicaciones de Google para obtener servicios de red empresarial que conectan tu infraestructura con Google. Te permite obtener conexiones con mayor disponibilidad y menor latencia. Se suele usar por temas de seguridad para exponer solamente una parte de la red a la Internet pública para acceder a los recursos de GCP
+Conectividad híbrida de Google Cloud
+Cloud Interconnect
+Ofrece conexiones de nivel empresarial a GCP mediante los servicios de Google para:
+Dedicated Interconnect - Interconexión dedicada
+Conexión física específica entre Google y tu red local. Te permite transferir grandes cantidades de datos entre redes. Puede ser más rentable que pagar por más ancho de banda en la Internet pública.
+
+Tiene una disponibilidad (SLA) del 99’99%.
+
+De forma predeterminada, la capacidad de los adjuntos es de 10 Gbps, pero puede tener un máximo de 20 Gbps o 50 Gbps. Se usa para solucionar problemas de latencia.
+
+Para casos de Disaster Recovery, se recomienda usar Dedicated Interconnect con Cloud VPN HA en caso de que falle la primera.
+Google Partner Interconnect
+La interconexión de partner proporciona conectividad entre tu red local y tu red de VPC a través de un proveedor de servicios compatible. Los proveedores de servicios tienen conexiones físicas existentes a la red de Google que ponen a disposición de sus clientes. Después de establecer la conectividad con un proveedor de servicios, puedes solicitarles una interconexión de partner. Tras aprovisionar tu conexión, puedes comenzar a pasar tráfico entre tus redes a través de la red del proveedor de servicios.
+
+Cloud VPN
+Es un servicio de red para proteger el tráfico de red entre GCP (VPC) y algún otro punto de conexión mediante una conexión IPsec. Una puerta de enlace de VPN encripta el tráfico que viaja entre las dos redes y la otra puerta de enlace VPN lo desencripta. Es una buena manera de garantizar que los datos proceden desde la Internet pública estén seguros antes de que lleguen a GCP. También permite conectar dos instancias de Cloud VPN entre sí.
+
+Cloud VPN permite usar ECMP siempre y cuando el túnel esté disponible.
+
+Ofrece dos tipos de VPN:
+VPN clásica
+Tienen una única interfaz y una única dirección IP externa, y admiten túneles en los que se usa enrutamiento dinámico (BGP) o estático (basado en rutas o políticas). Proporciona un SLA del 99,9% de disponibilidad.
+Nota: ciertas funciones dejarán de estar disponibles a partir del 31 de marzo de 2022.
+
+Componentes básicos para desplegar una VPN:
+	•	Cloud VPN Gateway
+	•	Cloud Router
+	•	Peer Gateway
+VPN con alta disponibilidad
+Es una solución de Cloud VPN que permite conectar de forma segura tu red local con una red VPC a través de una conexión de VPN con IPsec en una sola región. Proporciona un SLA del 99,99% de disponibilidad.
+Tabla de comparación
+Función
+VPN con alta disponibilidad
+VPN Clásica
+SLA
+Del 99,99% cuando se configura con dos interfaces y dos direcciones IP externas.
+Del 99,9%.
+Creación de direcciones IP externas y reglas de reenvío
+Direcciones IP externas creadas a partir de un grupo; no requiere de reglas de reenvío.
+Se deben crear direcciones IP externas y reglas de reenvío.
+Opciones de enrutamiento compatibles
+Enrutamiento dinámico (BGP).
+Enrutamiento estático.
+Enrutamiento dinámico (BGP).
+Dos túneles desde una puerta de enlace de Cloud VPN a la misma puerta de enlace de intercambio de tráfico
+Compatible
+No compatible
+Recursos API
+Conocido como el recurso vpn-gateway
+Conocido como el recurso target-vpn-gateway
+Cloud Router
+Servicio de GCP completamente distribuido y administrado que usa el Protocolo de Puerta de Enlace Fronteriza (BGP), que programa rutas dinámicas personalizadas y escala con tu tráfico de red. Sirve para redes heredadas como para redes VPC. Proporciona servicios de BGP para los siguientes productos de GCP:
+	•	Interconexión dedicada.
+	•	Interconexión de socio (Google Partner Interconnect).
+	•	VPN con alta disponibilidad (HA).
+	•	Dispositivo Router (parte de Network Connectivity Center).
+
+Cloud Router usa BGP para intercambiar rutas de manera dinámica entre tu red de VPC de GCP y tu red local. Los cambios de prefijo y de siguiente salto se propagan de forma automática entre tu red de VPC y tu red local sin la necesidad de usar rutas estáticas.
+
+Cloud Router puede bloquear inundaciones SYN*.
+
+*Ataque medio abierto: es un tipo de ataque de denegación de servicios (DDoS) que intenta que un servidor no esté disponible para el tráfico legítimo, consumiendo todos sus recursos de red.
+Cloud VPC - Virtual Private Cloud
+Es una versión virtual de una red física, implementada dentro de la red de producción de Google, mediante Andromeda. Los proyectos pueden contener varias redes VPC. Los nuevos proyectos comienzan con una red predeterminada (default) que tiene una subred en cada región. Proporciona conectividad de red a recursos de GCE, GKE, entre otros.
+
+Son recursos globales.
+
+Subredes en GCP
+Si habilitamos Private Google Access (Acceso Privado a Google), permitiremos a las instancias de VM con solo dirección IP privada alcanzar la IP pública de los servicios y API de Google. Cuando se habilita, las instancias en la subred que únicamente tengan IP privada podrán enviar tráfico a las API y servicios de Google a través de la ruta por defecto (0.0.0.0/0).
+
+Cada subred control el rango de direcciones IP usadas por las instancias que están alojadas en esa subred.
+
+Las subredes son recursos regionales. Es decir, solo se puede crear una subred en una región.
+
+Si las subredes están dentro de la misma red VPC, tendrán interconexión entre ellas.
+
+Es posible expandir el rango de direcciones IP de una subred dentro de una VPC. El prefijo de la longitud de la subred debe ser más pequeño que el prefijo original. Para expandir el rango se debe usar el siguiente comando de gcloud:
+gcloud compute network subnets expand-ip-range <my-subnet> –region=region –prefix-length=X
+
+El tamaño mínimo para un rango principal o secundario de subredes es de 8 direcciones IP (/29).
+
+Rangos de IPv4 válidos para las subredes. Direcciones IP privadas de RFC 1918:
+	•	10.0.0.0/8
+	•	172.16.0.0/12
+	•	192.168.0.0/16
+
+Identity-Aware Proxy - IAP
+Servicio global de GCP. Permite establecer una capa de autorización central para las operaciones a las que se accede mediante HTTPS.
+
+Se puede usar para la redirección de TCP. Te permite establecer un túnel encriptado a través del cual poder reenviar tráfico SSH, RDP y otros tipos de tráfico a instancias de VM. De este modo, puedes conectarte a instancias Linux/Windows que no tengan dirección IP externa mediante el túnel de tráfico SSH/RDP a través de IAP.
+
+Al usar este túnel, los proxies de IAP se conectan a la IP interna principal de nic0 en la VM.
+Cloud Firewall - Reglas de Firewall de VPC
+Se aplican a un proyecto y a una red determinada.
+Permiten o rechazan las conexiones hacia o desde las instancias de VM según la configuración que especifiques. Las reglas habilitadas siempre se aplican, ya que protegen las instancias sin importar configuración ni sistema operativo, incluso si no se iniciaron.
+
+Las reglas de firewall de VPC tienen las siguientes características:
+	•	Cada regla se aplica a la conexión entrante o saliente, pero no a ambas.
+	•	Admiten conexiones IPv4. Conexiones IPv6 también son compatibles con las VPC que tienen este protocolo habilitado. Puedes especificar direcciones o bloques IPv4 o IPv6 en notación CIDR (IP + máscara: 192.168.1.0/24).
+	•	Cada regla puede contener rangos IPv4 o IPv6, pero no ambos.
+	•	Cada accesión de regla de firewall es allow o deny. Las reglas afectan siempre y cuando se apliquen.
+	•	Al crear una regla debes seleccionar una red VPC debido a que su configuración está asociada a ella, aunque la regla se aplique a nivel de instancia.
+	•	Reglas de firewall de VPC no vuelven a ensamblar paquetes TCP fragmentados. Solo se aplica al primer fragmento porque contiene el encabezado TCP.
+
+Tipo de máquina de la instancia
+Cantidad máxima de conexiones con estado
+Máquinas de núcleo compartido
+130.000
+Instancias con 1 a 8 CPU virtuales
+130.000 conexiones por vCPU
+Instancias de más de 8 CPU virtuales
+1.040.000 conexiones en total
+ Por defecto, vienen las siguientes reglas predeterminadas:
+Nombre de la regla
+Dirección
+Prioridad
+Rangos de origen
+Acción
+Protocolo y puertos
+Descripción
+default-allow-internal
+ingress
+65534
+10.128.0.0/9
+allow
+tcp: 0-65535
+upd: 0-65535
+Permite conexiones entrantes a VM desde otras VM dentro de la misma VPC.
+default-allow-ssh
+ingress
+65534
+0.0.0.0/0
+allow
+tcp: 22
+Permite conexiones SSH, SCP o SFTP.
+default-allow-rdp
+ingress
+65534
+0.0.0.0/0
+allow
+tcp: 3389
+Permite conexiones RDP de Microsoft.
+default-allow-icmp
+ingress
+65535
+0.0.0.0/0
+allow
+icmp
+Permite usar la herramienta ping
+
+Las redes VPC de modo automático crean subredes en cada región de forma automática. En cambio, las redes VPC de modo personalizado comienzan sin subredes, lo que ofrece un control total en la creación de subredes. Se pueden crear más de una subred por región.
+
+Se pueden usar etiquetas de red (network tags) y reglas de firewall para segmentar el tráfico. 
+Serverless VPC Access - Acceso a VPC sin servidores
+Te permite conectar directamente a la VPC desde entornos sin servidores como Cloud Run, App Engine y Cloud Functions. Esta configuración permite que el entorno sin servidores envíe solicitudes a la red VPC mediante DNS interno y direcciones IP internas.
+
+Tiene dos beneficios principales:
+	•	Las solicitudes enviadas a la red de VPC nunca se exponen a Internet.
+	•	La comunicación a través de este acceso puede tener menos latencia en comparación con Internet.
+VPC Service Controls
+Mejoran la capacidad de mitigar el riesgo de robo de datos de los servicios de GCP, como Cloud Storage y BigQuery. Puedes usar estos controles para crear perímetros que protejan los recursos y datos de los servicios que especifiques de forma explícita.
+
+Dispone de controles para proteger los servicios de Google Cloud. Los clientes dentro de un perímetro que tienen acceso privado a los recursos no tienen acceso a recursos no autorizados fuera del perímetro.
+
+De esta manera, solo se pueden tener acceso a los recursos siempre que se esté dentro de la red corporativa.
+
+Shared VPC
+Puedes conectar recursos de Google Cloud de varios proyectos a una red VPC común para que se conecten entre sí de manera segura y eficiente mediante las IP internas de esa red.
+
+Conecta proyectos dentro de la misma organización. Los proyectos puede estar en la misma carpeta o en carpetas distintas.
+
+Al usar una VPC compartida, debes asignar un proyecto como host y conectarle uno o más proyectos de servicio.
+
+Es útil para aislar permisos y acceso a los recursos.
+
+VPC Peering
+Permite la conectividad de las direcciones IP internas entre dos redes VPC, sin importar si pertenecen al mismo proyecto o a la misma organización. El tráfico permanece dentro de la red de Google y no se desvía a la Internet pública.
+Cloud DNS
+Es una BBDD distribuida y jerárquica que te permite almacenar direcciones IP y otros datos, y buscarlos por nombre. Te permite publicar tus zonas y registros en el DNS sin la carga de administrar tus propios servidores y software DNS.
+
+Ofrece zonas públicas y zonas de DNS administradas privadas. Una zona pública es visible para la Internet pública, mientras que una zona privada solo es visible desde una o más redes VPC que especifiques.
+Cloud CDN - Content Delivery Network
+También conocido como Red de Distribución de Contenidos.
+Usa la red perimetral global de Google para entregar contenido más cerca de los usuarios, lo que acelera los sitios web y aplicaciones.
+
+Funciona con el balanceo de cargas de HTTP(S) externo para entregar el contenido a los usuarios. Este balanceador proporciona puertos y direcciones IP de frontend que reciben solicitudes y los backend que responden a ellas.
+
+El contenido de Cloud CDN se puede obtener por varios tipos de backends:
+	•	Grupo de instancias.
+	•	Grupos de extremos de red (NEG) zonales.
+	•	NEG sin servidores: uno o más servicios de App Engine, Cloud Run o Cloud Functions.
+	•	NEG de Internet para backends externos.
+	•	Buckets en Cloud Storage.
+
+Prácticas recomendadas para ayudar a optimizar la tasa de aciertos de caché (Caché hit ratio) en Cloud CDN:
+	•	Almacenar en caché el contenido estático mediante el uso del encabezado de control de caché.
+	•	No almacenar en caché el contenido específico del usuario.
+	•	Usar claves de caché personalizadas para mejorar la tasa de aciertos de caché para que Cloud CDN no fragmente la caché de forma innecesaria.
+	•	Permiten omitir o incluir cualquier combinación de protocolo, host, y string de consulta.
+
+En Cloud CDN, estos backends también se denominan servidores de origen.
+
+
+Traffic Director
+Es un plano de control administrado para redes de aplicaciones. Te permite entregar servicios globales y con alta disponibilidad con capacidades avanzadas de red de aplicaciones, como la administración del tráfico y la observabilidad.
+
+Te ayuda a resolver estos tipos de desafíos en una implementación moderna basada en servicios.
+
+Admite la malla de servicios y muchos otros patrones de implementación que se ajustan a tus necesidades. Por ejemplo: ayuda en la ejecución de micro servicios en una malla de servicios global.
+
+Cloud Armor
+Es un servicio que ayuda a proteger tu infraestructura y aplicaciones de los ataques de denegación de servicio distribuidos (DDoS) de capa 3 o capa 4, ataques volumétricos de capa 7 y otros ataques dirigidos a aplicaciones. Aprovecha la red global y la infraestructura distribuida de Google para detectar y absorber ataques, y filtrar tráfico mediante políticas de seguridad configurables por el usuario de la red de Google.
+Cloud Armor Managed Protection Plus
+Suscripción de servicio de protección de aplicaciones administradas que combina Google Clodu Armor WAF y DDoS Protection con servicios y capacidades adicionales.
+
+Cloud NAT
+Servicio de traducción de direcciones de red administrado, distribuido y definido por software.
+Permite que ciertos recursos sin direcciones IP externas creen conexiones salientes a Internet. Proporciona conectividad saliente para los siguientes recursos:
+	•	Instancias de GCE sin direcciones IP externas.
+	•	Clústeres privados de GKE.
+	•	Instancias de Cloud Run mediante el acceso a VPC sin servidores.
+	•	Instancias de Cloud Functions a través del acceso a VPC sin servidores.
+	•	Instancias de entorno estándar de App Engine a través del acceso a VPC sin servidores.
+
+Network Connectivity Center
+Producto de conectividad de red que emplea una arquitectura de concentrador y radio para administrar la conectividad híbrida. Cada recurso de conectividad se representa como un radio. Cada radio se adjunta a un recurso de administración central conocido como concentrador.
+
+Incluye el dispositivo router. Esta función permite instalar un dispositivo virtual de red de terceros en GCP y usarlo para intercambiar rutas en Cloud Router.
+
+Con estas funciones, puedes realizar:
+	•	Conexión de una red externa de GCP con un router SD-WAN de terceros u otro dispositivo virtual.
+	•	Usar la red de Google como una red de área extensa (WAN) para conectar sitios que están fuera de GCP.
+	•	Supervisar el tráfico dentro de un proyecto de GCP mediante un firewall de terceros.
+	•	Usar un router virtual de terceros para conectar redes VPC entre sí.
+Network Intelligence Center
+Proporciona una sola consola para administrar la visibilidad, supervisión y la solución de problemas de la red de GCP.
+
+Contiene 4 funciones:
+	•	Topología de red.
+	•	Pruebas de conectividad.
+	•	Firewall Insights: recomendaciones de firewall*.
+	•	Dashboard de rendimiento
+
+*Para ver detalles es necesario habilitar el registro (logs) de las reglas de firewall. Si no queremos incurrir en costes de almacenamiento, podemos deshabilitar los campos de metadatos expandiendo los detalles de los registros.
+Network Service Tier
+Permiten seleccionar diferentes redes de calidad (niveles) para el tráfico saliente a Internet.
+Service Directory - Directorio de servicios
+Es un lugar único para publicar, descubrir y conectarse a servicios de manera consistente y confiable, independientemente de su entorno. Admite servicios en entornos de GCP, multinube y locales y puede escalar hasta miles de servicios y terminales para un solo proyecto.
+Recursos de procesamiento
+Antes de entrar en los recursos de procesamiento, vamos a tratar brevemente sobre la calculadora de precios de GCP: https://cloud.google.com/products/calculator?hl=es
+
+También existe Google Recommendor que proporciona recomendaciones y estadísticas para usar recursos en Google Cloud. Son recomendaciones y estadísticas por producto o servicio y se genera a partir de métodos heurísticos, aprendizaje automático y uso actual de los recursos. Genera recomendaciones en función de las métricas del sistema recopiladas por Cloud Monitoring durante los últimos 8 días.
+
+Por ejemplo, detecta si una instancia de VM tiene poco uso, recomienda cambiar el tamaño de la máquina para ahorrar costes.
+
+Los recursos de procesamiento de GCP incluyen: Compute Engine (GCE), Kubernetes Engine (GKE), App Engine, Cloud Run y Cloud Functions.
+Google Compute Engine (GCE)
+Servicio de computación seguro y personalizable con el que puedes crear y ejecutar máquinas virtuales en la infraestructura de Google. Ofrece escalamiento, rendimiento y el valor que te permite iniciar con facilidad grandes clústeres de procesamiento. No hace falta realizar inversiones iniciales, y puedes ejecutar miles de CPU virtuales (vCPU) en un sistema que ofrece rendimiento rápido y coherente.
+
+Las instancias de Compute Engine tienen un número máximo de NICs que pueden ser añadidas. Este número es de 8 NICs por instancia.
+
+Sobre el número máximo de interfaces de red por instancia, también debemos tener en cuenta otros dos factores: el tipo de máquina y el número de vCPU.
+
+Instancias de Compute Engine (VM)
+Pueden ejecutar imágenes públicas de Linux y Windows que proporciona Google, así como imágenes personalizadas privadas que se pueden crear o importar desde tus sistemas existentes. También permite implementar contenedores de Docker en instancias que ejecutan la imagen pública de Container-Optimized OS.
+
+Puedes usar un conjunto de tipos de máquinas predefinidos o crear tus propios tipos personalizados. En estas, podrás elegir la cantidad de vCPU, memoria RAM y almacenamiento.
+
+Se aplican descuentos, como por ejemplo, por el tiempo de encendido de la VM (pueden ser del 25-30%).
+
+En las instancias de Compute Engine se puede ampliar el tamaño del disco en caliente.
+
+Si el disco usa el sistema de archivos ext4, lo puedes extender con el siguiente comando:
+sudo resize2fs /dev/device_name
+
+Si el disco usa el sistema de archivos xfs, se puede extender con:
+sudo xfs_growfs mount_dir
+
+Si una instancia no tiene IP externa y precisa acceder a Internet para instalar algún parche de seguridad, se necesita habilitar Private Google Access a nivel de la subred a la cual la instancia está vinculada.
+
+Cuando se configura un startup script en una instancia, ocurre lo siguiente:
+	•	Copia los comandos en las VM.
+	•	Configura los permisos de ejecución necesarios.
+	•	Ejecuta los comandos como el usuario root (Linux) o la cuenta System (Windows).
+
+De la misma manera que se puede configurar un script de inicio, también se puede configurar un script de apagado justo antes de que la instancia se detenga o reinicie.
+Esta secuencia de apagado se ejecuta durante el período de apagado limitado antes de que se detenga la VM.
+
+Funciona de manera similar a las secuencias de comandos de inicio. En máquinas Linux, se utiliza el usuario root. Para máquinas Windows, utiliza la cuenta System.
+
+La facturación de Compute Engine es por segundo (per-second billing with minimum of 1 minute).
+
+Para depurar problemas de inicio, red y resolución de problemas de funcionamiento, se puede habilitar el acceso interactivo a la consola en serie (serial connection). Para habilitarla debemos:
+	•	Ir a la página de Metadatos.
+	•	Editar entradas de metadatos.
+	•	Agregar una entrada nueva usando la clave serial-port y el valor TRUE.
+	•	Guardar los cambios.
+	•	Editar la instancia en “Acceso Remoto → Activar casilla de Habilitar la Conexión a los Puertos Serie”.
+
+Ciclo de vida de las instancias de VM
+Una instancia puede pasar muchos estados como parte de su ciclo de vida. Una VM puede estar en uno de los siguientes estados:
+	•	PROVISIONING: se asignan recursos a la VM. La VM aún no está en ejecución.
+	•	STAGING: se adquieren recursos y la VM se prepara para el primer inicio.
+	•	RUNNING: la instancia se está iniciando o ejecutando.
+	•	STOPPING: la instancia se está deteniendo. Se solicita una detención o se produjo un error. Estado temporal después del cual ingresa el estado de TERMINATED.
+	•	REPAIRING: la VM se está reparando debido a un error interno o la máquina subyacente no está disponible (mantenimiento). No se puede usar en ese momento. Si la reparación es exitosa, la VM regresa a uno de los estados anteriores.
+	•	TERMINATED: VM detenida. Se detuvo la VM o se produjo una falla. Se puede reiniciar o borrar la VM.
+	•	SUSPENDING: VM en proceso de suspensión.
+	•	SUSPENDED: la VM está en estado suspendido. Se puede reanudar la VM o borrarla.
+
+Detener, suspender o restablecer una VM - Instantáneas
+Cuando se suspende o detiene una VM, hay que tener en cuenta lo siguiente:
+	•	No se generan costes por una VM suspendida o detenida.
+	•	Pagas por los recursos que aún están conectados a la VM suspendida o detenida, como IP estáticas y datos de disco persistente.
+	•	Direcciones IP externas efímeras liberadas de la VM. Al reiniciar, Google asigna nuevas direcciones IP externas efímeras.
+	•	Se conservan direcciones IP externas estáticas.
+Detener una VM
+Compute Engine envía la señal de cierre de ACPI a la VM. Compute Engine espera a que el sistema invitado finalice el cierre y pasa la VM al estado TERMINATED.
+
+Motivos para detener una VM:
+	•	Ya no se precisa la VM, pero se requieren los recursos conectados a ella: IP internas, dirección MAC y discos persistentes.
+	•	No mantener la memoria del SO invitado, estado del dispositivo ni estado de la aplicación.
+	•	Cambiar ciertas propiedades de la VM que requieren una parada del servicio.
+
+Se puede reiniciar una VM cuando se precise.
+Suspender una VM
+Se envía una señal de suspensión S3 de ACPI al SO de la VM. Esto implica que la VM entra en un estado suspendido (SUSPENDED).
+
+Motivos para suspender una VM:
+	•	Dejar de pagar costes principales y de memoria de la ejecución de la VM y pagar únicamente el coste de almacenamiento, que es más económico para conservar el estado de la VM.
+	•	No se necesita la VM en ese momento, pero se quiere activar de nuevo y con rapidez el SO y el estado de la aplicación.
+
+Se puede reanudar una VM suspendida cuando se necesite.
+Restablecer una VM
+Se puede restablecer una VM para limpiar el contenido de la memoria de la VM y devolverla a su estado inicial. Al restablecer una VM, se produce un reinicio forzado de la VM. Sin embargo, la VM conserva todos los datos de discos persistentes y no cambia ninguna de las propiedades de la VM. La VM permanece en estado RUNNING durante el restablecimiento.
+Instantáneas
+Respaldan de manera incremental los datos de los discos persistentes zonales o regionales. Comprimen los datos de forma automática. Se pueden usar a fin de restablecer los datos en un disco nuevo. GCE almacena varias copias de cada instantánea en varias ubicaciones con sumas de verificación automáticas para garantizar la integridad de los datos.
+
+Se pueden crear desde discos mientras están conectados a instancias de máquina virtual en ejecución. Su ciclo de vida es independiente al ciclo de vida de la instancia de VM.
+
+Son recursos globales, por lo que cualquier recurso dentro del mismo proyecto puede acceder a ellas. Se pueden compartir instantáneas entre proyectos.
+
+Las instantáneas tienen las siguientes restricciones:
+	•	No se puede cambiar la ubicación de almacenamiento de una instantánea existente.
+	•	Se pueden generar instantáneas de discos una vez cada 10 minutos, como máximo. Se puede ampliar este límite solicitando un aumento de máximo 6 solicitudes en 60 minutos.
+	•	No se pueden editar los datos almacenados en una instantánea.
+
+Las instantáneas incrementales funcionan así:
+	•	La primera instantánea es una instantánea completa que contiene todos los datos en el disco persistente.
+	•	La segunda solo contiene datos nuevos o modificados después de que se tomará la primera.
+	•	La tercera contiene datos nuevos o modificados desde que se capturó la instantánea 2, pero no contendrá datos sin cambios de la instantánea 1 o 2.
+
+También se pueden compartir instantáneas entre proyectos. Para realizar esta operación, es necesario hacer uso de Cloud Shell. Primero creamos la instantanea indicando el proyecto de destino:
+gcloud compute snapshots create <snapshot_name> –source-disk <param> –project <project-id-dest>
+
+Tras completar el snapshot, crear el disco zonal/regional basado en la instantánea:
+gcloud compute disks create <disk-name> –source-snapshot <snapshot_name> –project <project-id-dest>
+
+Al eliminar una instantánea, inmediatamente se marca como DELETED en el sistema. Cualquier dato que sea requerido para restaurar otra instantánea es movido hacia el siguiente snapshot, incrementando su tamaño.
+OS Patch Management - Administración de parches del SO
+Se usa para aplicar parches de SO en un conjunto de instancias de VM. Tiene dos componentes principales:
+	•	Informe de cumplimiento de parches: proporciona estadísticas sobre el estado del parche en instancias Windows y Linux. También se pueden ver recomendaciones para las instancias.
+	•	Implementación de parches: automatiza el proceso de actualización de parches de software y SO. Programa trabajos de aplicación de parches.
+
+Ofrece las siguientes ventajas:
+	•	Crear aprobaciones de parches para seleccionar los parches a aplicar.
+	•	Configurar la programación flexible para elegir cuando ejecutar actualizaciones.
+	•	Aplicar la configuración avanzada de parches.
+	•	Administrar estos trabajos desde una ubicación personalizada.
+Imágenes
+Proporciona el entorno operativo base para que las aplicaciones se ejecuten en una instancia de GCE.
+Después de registrar una imagen, se puede utilizar para crear una o más réplicas exactas del disco original.
+
+Se pueden usar uno de los siguientes tipos de imágenes:
+	•	Imágenes públicas que Google, comunidades de código abierto y proveedores de terceros proporcionan y mantienen. Todos los proyectos tienen acceso a estas imágenes y las pueden usar para crear instancias. No tienen coste adicional, aunque hay algunas imágenes premium que pueden agregar un coste.
+	•	Imágenes personalizadas que solo están disponibles para el proyecto de GCP. Se pueden crear imágenes personalizadas a partir de discos de arranque y otras imágenes. No tienen coste a nivel de instancias, pero incurren un cargo por almacenamiento de imágenes.
+
+A continuación, se describe el proceso de creación de una imagen para un grupo de instancias administrado/no administrado:
+
+	•	Crear instantánea de disco.
+	•	Crear una imagen desde una instantánea/disco u otra imagen.
+	•	Crear una plantilla de instancia usando una imagen personalizada.
+	•	Crear el MIG o no MIG.
+Opcionalmente, aunque recomendado como best practice, configurar el autoescalado en el MIG.
+
+Algunas de estas imágenes son capaces de ejecutar contenedores en Compute Engine (Container-Optimized OS).
+Grupo de instancias no administrado
+Conjunto de VM que se encuentran en una sola zona, VPC y subred. Es útil para agrupar las VM que requieren parámetros de configuración o ajustes individuales. 
+
+Permiten aplicar balanceo de cargas en una flota de VM administradas por ti.
+
+Los grupos de instancias no administrados como aplicación no soporta escalado horizontal. No pueden usar el autoescalador (autoscaler).
+
+Se recomienda no usar este tipo de grupo de instancias y en su lugar utilizar los grupos de instancias administrados (MIG).
+Grupo de instancias administradas - Managed Instance Groups (MIG)
+Grupo de instancias de VM que se tratan como una sola entidad. Cada VM en un MIG se basa en una plantilla de instancia. Se puede hacer que las cargas de trabajo sean escalables y tengan alta disponibilidad gracias a los servicios MIG automatizados que incluyen:
+	•	Alta disponibilidad:
+	•	Mantienen las intancias de VM en ejecución.
+	•	Reparación automática basada en la aplicación.
+	•	Cobertura regional (en varias regiones) o zonal*. 
+	•	Balanceo de cargas.
+	•	Escalabilidad automática: MIG con ajuste de escala automático pueden aumentar las instancias de grupo de forma automática, según la demanda. Si la demanda disminuye, pueden reducirse para disminuir costes.
+	•	Actualizaciones automatizadas: te permite implementar versiones nuevas de software en las instancias del MIG de forma segura.
+	•	Compatibilidad con cargas de trabajo con estado: para compilar implementaciones con alta disponibilidad y automatizar la operación de aplicaciones con configuración o datos con estado, como BBDD, servidores DNS, aplicaciones monolíticas heredadas o procesamientos por lotes de larga duración con puntos de control.
+
+*Las MIG regionales proporcionan mayor disponibilidad en comparación con las zonales, ya que las instancias MIG regionales se distribuyen entre varias zonas de una sola región.
+
+Los grupos de instancias administrados (MIG) no soportan ficheros de configuración a fin de desplegar instancias de VM. Para desplegarlas mediante un fichero de configuración se debe usar Deployment Manager.
+
+Para actualizar una aplicación detro de un MIG, se puede realizar una actualización usando un rolling update. Para evitar que el servicio caiga o no esté disponible, se pueden usar los valores maxSurge y maxUnavailable.
+
+maxSurge: cantidad máxima de instancias sobre aprovisionadas. Se indica el número de cuantas instancias nuevas pude crear el MIG superior a su targetSize durante una actualización automática. Si el targetSize es 5 y el maxSize es 1, durante la actualización el MIG puede llegar a un máximo de 6 instancias.
+
+maxUnavailable: cantidad máxima de instancias no disponibles. Permite configurar cuantas instancias no están disponibles en cualquier momento durante una actualización automática. El número indicado establece cuantas instancias se desconectan para actualizarse a la vez.
+
+Los MIG admiten dos tipos de modo de actualización:
+	•	Actualizaciones automáticas o proactivas: aplica actualizaciones de forma automática.
+	•	Actualizaciones selectivas u oportunistas (opportunistic): aplica una actualización cuando se inicia de forma manual en instancias seleccionadas o cuando se crean instancias nuevas.
+
+Se usan para situaciones como:
+	•	Cargas de trabajo de entrega sin estado, como un frontend de sitio web.
+	•	Cargas de trabajo sin estado de procesamiento por lotes, de alto rendimiento o de alta capacidad de procesamiento.
+	•	Aplicaciones de estado, como BBDD, aplicaciones heredadas y procesamiento por lotes de larga duración con puntos de control.
+
+Para solucionar incidencias en MIG que autoescalan, pero que terminan/apagan repetidamente es necesario deshabilitar los health checks y añadir las claves SSH al proyecto para poder entrar a la instancia y resolver la incidencia.
+Plantillas de instancias
+Es un recurso que se puede usar para crear instancias de VM y grupos de instancias administradas (MIG). Soporta versionado con lo cual, si hay algún problema, te permite elegir una plantilla previa y desplegarla.
+
+Definen el tipo de máquina, imagen de disco de arranque o contenedor, etiquetas, secuencia de comandos de inicio y otras propiedades del sistema. Son una forma conveniente de guardar la configuración de la instancia par que se pueda usar más adelante a fin de crear VM o grupos de VM.
+
+Es un recurso global no vinculado a una zona o región. Sin embargo, se deben especificar algunos recursos zonales en una plantilla. Esto restringe la plantilla a la zona en que reside el recurso.
+
+No se aplican cargos por usar plantillas de instancias. Solo se cobra por los recursos que se crean en función de las plantillas.
+Cuándo usar plantillas de instancias
+Para crear con rapidez instancias de VM basadas en una configuración preexistente. Las plantillas son un recurso necesario para crear un grupo de instancias administrado (MIG).
+
+Para incluir un script de inicio en una plantilla de Compute Engine, debemos ejecutar el siguiente comando:
+gcloud compute instance-templates create app template –metadata-from-file startup-script=<script-path>
+Máquinas virtuales interrumpibles - Preemptible VM
+Instancias de procesamiento asequibles adecuadas para trabajos por lotes y cargas de trabajo tolerantes a errores. Disponibles a un precio mucho más bajo: descuento del 60% al 91%. Sin embargo, Compute Engine podrá detener (interrumpir) estas instancias en caso de reclamar la capacidad de procesamiento para la asignación a otras VM.
+
+Este tipo de instancias ayudan a reducir costes de Compute Engine, siempre y cuando las apps que se ejecutan en ellas sean tolerantes a errores y puedan soportar posibles interrupciones. Si alguna instancia se detiene durante el procesamiento de un trabajo, este se ralentiza, pero no se detiene por completo.
+Limitaciones de las instancias interrumpibles
+Funcionan como instancias normales, pero tienen estas limitaciones:
+	•	Se pueden detener en cualquier momento debido a eventos del sistema. La probabilidad suele ser baja, pero puede variar de un día a otro y de una zona a otra.
+	•	Compute Engine detendrá estas instancias después de ejecutarse durante 24 horas.
+	•	Son recursos finitos de Compute Engine. Esto significa que no siempre estarán disponibles.
+	•	No se pueden migrar en vivo a una instancia de VM normal ni configurarse para reiniciarse de forma automática.
+	•	No están cubiertas por ningún Acuerdo de Nivel de Servicio (ANS).
+	•	Los créditos de la capa gratuita de GCP para Compute Engine no se aplican a instancias interrumpibles.
+Proceso de interrupción
+Se siguen los siguientes pasos para interrumpir una instancia interrumpible:
+	•	GCE envía un aviso de interrupción en forma de señal ACPI G2 Soft Off.
+	•	Si la instancia no se detiene después de 30 segundos, GCE envía una señal ACPI G3 Mechanical Off.
+	•	GCE cambia el estado de la instancia TERMINATED.
+Para crear una instancia de este tipo mediante CLI, ejecuta el siguiente comando:
+ gcloud compute instances create <nombre_vm> --preemptible
+En las preemptible VM existe la opción/comando para que, cuando la VM se interrumpa, podamos mantener el disco de inicio (boot disk como persistente (que no se elimine). Para ello, ejecutaremos el siguiente comando:
+gcloud compute instances <instance-name> –preemptible –no-boot-disk-auto-delete
+Shielded VM - VM protegida
+Son instancias con controles de seguridad mejorados. Incluyen las siguientes características:
+	•	Inicio seguro - Secure boot: ejecuta solo software verificado por firma digita de todos los componentes que usan firmware con características UEFI.
+	•	Inicio medido habilitado para el módulo de plataforma segura virtual (vTPM): módulo virutal para almacenar claves y otros secretos.
+	•	Monitorización de integridad: compara las medidas de arranque con una referencia de confianza que devuelve un valor verdadero si el resultado encaja o de lo contrario, es falso.
+Deployment Manager
+Servicio de implementación de infraestructura que automatiza la creación y la administración de recursos de GCP. Mediante plantillas flexibles y archivos de configuración se pueden usar para crear implementaciones que tengan una variedad de servicios de Google Cloud.
+
+Ejemplo de plantillas para Deployment Manager aquí.
+
+Las plantillas son ficheros de tipo YAML que deben contener tres componentes:
+	•	name: cadena de texto para identificar el recurso dentro de GCP.
+	•	type: tipo de recurso a implementar.
+	•	properties: parámetros del tipo de recurso. Por ejemplo, la zona o el tipo de disco.
+
+Su estructura básica es la siguiente:
+
+Ejemplo para la creación de un bucket de Cloud Storage
+Comandos de Deployment Manager
+El comando de gcloud para interactuar con Deployment Manager es el siguiente: 
+gcloud deployment-manager <comando>
+
+	•	Para crear un deployment:
+gcloud deployment-manager deployments create my-deployment –config=config-file –description=”My description”
+
+	•	Listar deployments en un proyecto:
+gcloud deployment-manager deployments list
+
+	•	Borrar un deployment:
+gcloud deployment-manager deployments delete my-deployment
+
+	•	Actualizar un deployment basado en un fichero:
+gcloud deployment-manager deployments update –config=new-file.yaml
+
+	•	Actualizar un deployment y obtener una vista previa:
+gcloud deployment-manager deployments update my-deployment –config myfile.yaml –preview
+
+Este último comando no ejecuta los recursos, sino que ofrece la posibilidad de ver la implementación antes de realizarla.
+
+	•	Listar recursos en un deployment:
+gcloud deployment-manager resources list –deployment=my-deployment
+Descuentos por uso continuo
+Son descuentos automáticos que se aplican por ejecutar recursos específicos de Compute Engine durante una parte significativa del mes de facturación. Los descuentos se aplican a los siguientes recursos:
+	•	vCPU y memoria que usan en tipos predefinidos y personalizados de máquinas para usos generales.
+	•	vCPU y memoria para máquinas con optimización de procesamiento.
+	•	vCPU y memoria para máquinas con optimización de memoria.
+	•	vCPU y memoria para nodos de instancia única.
+	•	El coste premium del 10% para los nodos de instancia única, incluso si vCPU y memoria ya están cubiertas por descuentos por uso continuo.
+	•	Dispositivos de GPU.
+Google Kubernetes Engine (GKE)
+Proporciona un entorno administrado para implementar, administrar y escalar aplicaciones en contenedores a través de la infraestructura de Google. El entorno de GKE consta de varias máquinas (instancias de Compute Engine) que se agrupan en forma de clúster.
+
+Los clústeres de GKE funcionan con el sistema de administración de clúster de código abierto de Kubernetes. Este proporciona los mecanismos a través de los que interactúa con el clúster.
+
+Al ejecutar un clúster de GKE, se obtienen los siguientes beneficios de las características avanzadas de administración de clústeres:
+	•	Balanceo de cargas para instancias de GCE.
+	•	Grupos de nodos para designar subconjuntos de nodos dentro del clúster.
+	•	Ajuste de escala automático del recuento de instancias de nodos del clúster.
+	•	Actualizaciones automáticas para el software del nodo.
+	•	Reparación automática de los nodos para mantenerlos disponibles y en buen estado.
+	•	Registro y supervisión con Google Cloud Operations Suite.
+Modos de operación
+El nivel de flexibilidad, responsabilidad y control del clúster determina el modo de operación que se usará en GKE. Puedes elegir entre:
+	•	Estándar: proporciona flexibilidad de configuración de nodos y control total sobre la administración de los clústeres y la infraestructura de nodos. Se puede determinar la configuración necesaria para las cargas de trabajo de producción y pagar por los nodos que se usan.
+	•	Autopilot: infraestructura del clúster y nodos administrada por Google. Proporciona una experiencia práctica de Kubernetes que permite enfocarse en las cargas de trabajo y pagar solo por los recursos necesarios para ejecutar las aplicaciones. Pre configuradas con una configuración de clúster optimizada para las cargas de trabajo en producción. Se puede considerar como una opción serverless.
+Características de Kubernetes/GKE
+Existen varios comandos para realizar acciones en GKE. Algunos comandos son los siguientes:
+	•	Habilitar el autoescalado en el clúster: 
+gcloud container clusters update <cluster-name> –enable-autoscaling
+
+	•	Actualizar los ajustes de un clúster existente:
+gcloud container clusters update
+
+	•	Cambiar el tamaño de los nodos:
+gcloud container clusters resize <cluster-name> –num-nodes=X
+
+	•	Listar todos los pods en todos los namespaces:
+kubectl get pods –all-namespaces
+
+	•	Información sobre un pod concreto:
+kubectl describe pods <pod-name>
+
+	•	Listar contextos de Kubernetes y los clústeres que los usan:
+kubectl config get-contexts
+
+	•	Habilitar monitoring y logging en un clúster existente:
+gcloud container clusters update <cluster-name> –zone=<zone> –monitoring=<parameters> –logging=<parameters> –enable-managed-prometheus
+
+Usos comunes de un DaemonSet de Kubernetes:
+	•	Ejecutar un daemon de monitoreo en cada nodo del clúster.
+	•	Ejecutar un daemon de colección de logs en cada nodo del clúster.
+	•	Ejecutar un daemon de almacenamiento (cluster storage daemon) en cada nodo del clúster.
+
+Si un pod no se ha desplegado no se pueden ver los logs. Por lo tanto, deberás ver los detalles del pod que no se ha desplegado para revisar los mensajes de advertencia.
+
+Puedes añadir GPU a los grupos de nodos (node pool) siempre que sean nuevos. Una de las limitaciones es que no se pueden añadir a los node pool existentes.
+
+En GKE, Monitoring y Cloud Logging se habilitan por defecto a la hora de crear un clúster. Tras el despliegue, tienes acceso a un panel de monitorización y los logs se envian a Cloud Logging. En caso de no habilitarse los logs, estos se almacenan en el nodo worker, que pude ser borrando cuando un pod se elimina. Esto hace que las tareas de troubleshootintg sean difíciles para la aplicación.
+
+Para habilitar o modificar métricas y logs que se envían, se debe editar el clúster en la sección de Cloud Logging, Cloud Monitoring o servicio administrado de Prometheus.
+
+Es recomendable habilitar el Logging durante la creación del clúster.
+
+También es recomendable usar la exportación de Logging para crear una pileta en GCS. Crear un trabajo de Dataflow para importar logs de GCS a BigQuery.
+Definiciones de Kubernetes
+Pod: unidad más pequeña para Kubernetes. Puede contener uno o más contenedores.
+Deployment: controlador de Kubernetes que hace coincidir el estado actual del clúster (current state) con el estado mencionado en el fichero YAML (desired state).
+Se usan para aplicaciones volátiles (stateless) o sin estado. Este estado se puede guardar adjuntando un Persistent Volume (PV) o hacerlo persistente (stateful) o con estado.
+StatefulSet: recurso de Kubernetes utilizado para gestionar aplicaciones persistentes (stateful).
+DaemonSet: controlador que garantiza que el pod se ejecute en todos los nodos del clúster. Si se agrega/quita un nodo, DaemonSet agrega/elimina automáticamente el pod.
+Secret en Kubernetes: objetos seguros que almacenan datos sensibles, como contraseñas, tokens OAuth y claves SSH en los clústeres.
+ConfigMaps en Kubernetes: para datos no confidenciales como archivos de configuración, argumentos de línea de comandos y variables de entorno.
+
+Abstracción de nivel más bajo a más alto en GKE:
+Pods → Deployments → Services
+
+VMware Engine
+Servicio totalmente administrado que permite ejecutar la plataforma de VMware en GCP. Proporciona continuidad operativa de VMware para beneficiarte de un modelo de consumo en la nube y disminuir el costo total de propiedad. Ofrece aprovisionamiento a pedido, pago por uso y optimización de capacidad.
+
+Se ejecuta de forma nativa en la infraestructura de equipos físicos y ubicaciones de GCP. Google administra la infraestructura y servicios de red y administración para consumir la plataforma de manera eficiente y segura.
+
+Incluye vSphere, vCenter, vSAN, NSX-T, HCX y demás herramientas de VMware.
+
+Ofrece una serie de beneficios:
+	•	Agilidad de la infraestructura.
+	•	Solución de problemas, asistencia y supervisión de infraestructura.
+	•	Seguridad.
+	•	Plataforma híbrida
+	•	Supervisión conveniente
+	•	Costo menor.
+	•	Continuidad operativa y compatibilidad de políticas.
+Casos de uso
+Los casos de uso para VMware Engine son:
+	•	Retirada o migración de centros de datos a la nube.
+	•	Escalabilidad de la capacidad a pedido.
+	•	Recuperación ante desastres y escritorios virtuales de Google Cloud.
+	•	Potenciar las aplicaciones y BBDD de alto rendimiento.
+	•	Unificar DevOps en VMware y Google Cloud.
+
+
+Bare Metal
+Proporciona un entorno seguro en el que poder ejecutar cargas de trabajo especializadas en servidores físicos de alto rendimiento.
+
+Se puede usar esta solución para ejecutar:
+	•	Software de virtualización de terceros.
+	•	Aplicaciones que requieren acceso directo y de bajo nivel al servidor.
+
+Es una solución administrada que proporciona servidores específicamente preparados para HPE o Atos.
+
+Google Cloud proporciona y administra la infraestructura central, la red, seguridad física y de red, y las capacidades de supervisión de hardware en un entorno desde el que se puede acceder a los servicios de Google Cloud. La red incluye una conexión de Cloud Interconnect de latencia baja en el entorno de Bare Metal del cliente.
+
+El cliente es el responsable del software, aplicaciones y datos que se usan y almacenan en el entorno de la solución de Bare Metal.
+
+La solución de Bare Metal ofrece servidores en tamaños pre configurados, como en la siguiente tabla:
+Nombre del servidor
+Núcleos de la CPU
+CPU virtuales
+Sockets
+Memoria
+Plataforma CPU
+Puertos Ethernet
+Servidores de uso general
+o2-standard-16-metal
+8
+16
+2
+192 GB
+Intel Xeon Gold, serie 5200, 3,8GHz
+4 puertos a 25GbE
+o2-standard-32-metal
+16
+32
+2
+384 GB
+Intel Xeon Gold, serie 6200, 3,2 GHz
+4 puertos a 25GbE
+o2-standard-48-metal
+24
+48
+2
+768 GB
+Intel Xeon Gold, serie 6200, 3,0 GHz
+4 puertos a 25GbE
+o2-standard-112-metal
+56
+112
+2
+1,5 TB
+Intel Xeon Platinum, serie 8200, 2,7 GHz
+4 puertos a 25GbE
+Servidores de uso general con alta capacidad de memoria
+o2-highmem-224-metal
+112
+224
+4
+3 TB
+Intel Xeon Platinum, serie 8200, 2,7 GHz
+4 puertos a 25GbE
+Servidores con optimización de memoria
+o2-ultramem-672-metal
+336
+672
+12
+18 TB
+Intel Xeon Platinum, serie 8200, 2,7 GHz
+6 puertos y 25 GBe
+o2-ultramem-896-metal
+448
+896
+16
+24 TB
+Intel Xeon Platinum, serie 8200, 2,7 GHz
+6 puertos y 25 GBe
+Disponibilidad regional
+Actualmente, Bare Metal está disponible en las siguientes regiones:
+Región
+Ubicación
+asia-northeast1
+Tokio, Japón, APAC
+asia-northeast3
+Seúl, Corea del Sur, APAC
+asia-southeast1
+Jurong West, Singapur, APAC
+australia-southeast1
+Sídney, Australia, APAC
+europe-west2
+Londres, Inglaterra, Europa
+europe-west3
+Fráncfort, Alemania, Europa
+europe-west4
+Puerto de Ems, Países Bajos, Europa
+europe-west6
+Zúrich, Suiza, Europa
+northamerica-northeast1
+Montreal, Quebec, Canadá, Norteamérica
+northamerica-northeast2
+Toronto, Ontario, Canadá, Norteamérica
+southamerica-east1
+Osasco, São Paulo, Brasil, Sudamérica
+us-central1
+Council Bluffs, Iowa, EE.UU., Norteamérica
+us-east4
+Ashburn, Virginia, EE.UU., Norteamérica
+us-west2
+Los Ángeles, California, EE.UU. y Norteamérica
+
+
+Distributed Cloud
+Cartera de soluciones de hardware y software completamente administradas que extiende la infraestructura y los servicios de Google Cloud al perímetro y en tus centros de datos. Anthos lo habilita y es ideal para el procesamiento de datos locales, el procesamiento perimetral, la modernización local y la soberanía de las reuniones, una seguridad de los datos estricta y requisitos de privacidad.
+
+Con esta solución, los clientes podrán migrar o modernizar aplicaciones y procesar datos de forma local con un conjunto de servicios de GCP como: BBDD, aprendizaje automático, análisis de datos, servicios de administración de contenedores y servicios de terceros. Según la organización, se pueden ejecutar los productos y soluciones en:
+	•	Red perimetral de Google.
+	•	Operador perimetral.
+	•	Cliente perimetral.
+	•	Centro de datos del cliente.
+
+Google Distributed Cloud Edge
+Producto completamente administrado que acerca la infraestructura y los servicios de GCP a donde se generen y consumen los datos. Permite a los proveedores de servicios de comunicación ejecutar funciones de 5G Core y red de acceso de radio (RAN) en el perímetro.
+
+Se basa en las soluciones de telecomunicaciones de Google y permite que los CSP entreguen experiencias nuevas que aprovechan el 5G y el perímetro.
+Google Distributed Cloud Hosted
+No requiere conectividad a GCP en ningún momento para administrar la infraestructura, servicios, API o las herramientas y usa un plano de control local administrado por Anthos para las operaciones. Diseñada para ejecutar cargas de trabajo sensibles y se basa en la visión de soberanía digital.
+Recursos Serverless
+App Engine
+Plataforma sin servidores y completamente administrada para desarrollar y alojar aplicaciones web a gran escala. Permite elegir entre varios lenguajes, bibliotecas y frameworks populares para desarrollar aplicaciones. App Engine se encarga del aprovisionamiento de servidores y del escalamiento de las instancias de tu aplicación a pedido.
+
+Permite ejecutar aplicaciones mediante un entorno flexible o un entorno estándar. También se pueden usar ambos entornos de forma simultánea para la aplicación y permitir que los servicios aprovechen los beneficios individuales de cada entorno.
+
+App Engine es muy adecuado para aplicaciones diseñadas con una arquitectura de microservicio, especialmente si se usan ambos entornos.
+Cada proyecto de Google Cloud solo puede contener una aplicación de App Engine. Una vez creada la aplicación, no se puede cambiar su localización/región. Por lo tanto, es necesario crear un nuevo proyecto para desplegar una aplicación de App Engine en otra localización/región.
+
+Tiene un timeout de 60 segundos.
+
+En App Engine se permite dividir el tráfico para especificar una distribución porcentual del tráfico entre dos o más versiones. Esta división te permite realizar pruebas A/B.
+
+App Engine dispone de control de versiones. Esto permite volver a versiones anteriores de la aplicación en caso de error/fallo.
+
+Para dividir el tráfico se puede hacer de dos maneras:
+	•	Cloud Shell: gcloud app services set-traffic <my-app> –split=<version-number>=weight // –split=v2=1 → Envia todo el tráfico a la V1
+	•	Consola GCP: ir a la página de “Versiones” de App Engine. Seleccionar una o más versiones y clic en “Dividir”. Tras esto, especificar:
+	•	Método para dividir el tráfico.
+	•	Porcentaje de tráfico que recibirá cada versión.
+
+NOTA: App Engine no está disponible en las nuevas regiones que se lancen (Madrid, por ejemplo) y se espera que sea un servicio que quede discontinuado.
+
+Desde Google, recomiendan que si se quiere usar este servicio, se usen regiones antiguas, donde sí que está disponible. Otra recomendación es refactorizar la aplicación a GKE o Cloud Run.
+Entorno estándar de App Engine
+Las instancias de la aplicación se ejecutan en una zona de pruebas (Sandbox) mediante el entorno de ejecución de un lenguaje compatible.
+Para aplicaciones que necesitan lidiar con escalamiento rápido.
+
+Es óptimo para aplicaciones con las siguientes características:
+	•	Código fuente escrito en versiones específicas de los siguientes lenguajes:
+	•	Python 2.7, 3.7 a 3.10.
+	•	Java 8, 11 y 17.
+	•	Node.js 10, 12, 14 y 16.
+	•	PHP 5.5, 7.2, 7.3 y 7.4.
+	•	Ruby 2.5, 2.6, 2.7 y 3.0.
+	•	Go 1.11 a 1.16.
+	•	Diseñado para ejecutarse de forma gratuita o a coste muy bajo.
+	•	Adaptarse a picos de tráfico repentinos que requieren escalamiento inmediato.
+Entorno flexible de App Engine
+Las instancias de aplicación se ejecutan dentro de contenedores Docker en VM de GCE.
+
+Aplicaciones que reciben tráfico coherente, que experimentan fluctuaciones de tráfico regulares o que cumplen parámetros para escalar gradualmente.
+
+Este tipo de entorno es óptimo para aplicaciones con las siguientes características:
+	•	Código fuente escrito en:
+	•	Python, Java, Node.js, Go, Ruby, PHP o .NET.
+	•	Ejecución de contenedores Docker que incluye un entorno de ejecución personalizado o código fuente en otros lenguajes de programación.
+	•	Usa o depende de frameworks que incluyen código nativo.
+	•	Accede a recursos o servicios del proyecto de GCP que se encuentran en la red de GCE.
+
+El entorno flexible de App Engine es el recomendado si queremos conectar contra una BBDD ubicada en on-premises a través de Cloud VPN.
+
+Ventajas de usar App Engine Standard vs. Flexible:
+	•	Scaling is fine-grained.
+	•	Google provides and maintains runtime binaries.
+	•	Billing can drop to zero if your application is idle.
+
+Ventajas de usar App Engine Flexible vs. Standard:
+	•	You can install third-party binaries.
+	•	You can SSH in to your application.
+	•	Your application can write to local disk.
+Comandos de App Engine
+	•	Administrar despliegues de App Engine:
+gcloud app
+
+	•	Crear una aplicación de App Engine en el proyecto actual:
+gcloud app create –region=<region>
+
+	•	Desplegar código y/o configuración de una aplicación de App Engine:
+gcloud app deploy
+
+	•	Listar todas las versiones que reciben tráfico como el porcentaje:
+gcloud app versions list –hide-no-traffic
+
+
+
+Cloud Run
+Plataforma de procesamiento administrada que te permite ejecutar contenedores que se pueden invocar a través de solicitudes o eventos. Es una plataforma sin servidores.
+
+Tiene un timeout de 60 minutos.
+
+Casos de uso:
+	•	Servicios web:
+	•	Sitios web: crear un sitio web mediante una pila tecnológica avanzada para acceder posteriormente a una BBDD en Cloud SQL.
+	•	Backend de API REST.
+	•	Administración interna: requiere el uso de documentos, hojas de cálculo y otras integraciones personalizadas.
+	•	Procesamiento de datos: transformación de datos ligeros.
+	•	Automatización:
+	•	Generación programada de documentos con Cloud Scheduler.
+	•	Flujo de trabajo empresarial con webhooks: conecta operaciones mediante una estrategia basada en eventos.
+
+Cloud Run implementa la API de servicio de Knative, que permite ejecutar cargas de trabajo sin servidor (serverless) sobre Kubernetes → Cloud Run on GKE.
+
+Cloud Run te permite crear una nueva versión de una nueva versión y configurar un porcentaje de tráfico entre revisiones.
+
+También existe la opción de usar Cloud Run for Anthos. Ofrece una experiencia sin servidores en una plataforma de Anthos. Si ya usas Anthos, Cloud Run for Anthos puede implementar con facilidad cargas de trabajo en entornos híbridos y de múltiples nubes.
+
+¿Qué es Anthos?
+Plataforma de administración de aplicaciones que proporciona una experiencia de desarrollo y operaciones para entornos locales y en la nube.
+
+Cloud Functions
+Servicio conocido como FaaS → Function as a Service.
+​​Entorno de ejecución sin servidores para compilar y conectar servicios en la nube. Con este servicio, puedes programar funciones simples de un solo propósito vinculadas a eventos emitidos desde tu infraestructura y servicios en la nube. La función de Cloud Functions se activa en un entorno completamente administrado, sin necesidad de aprovisionar infraestructura ni preocuparte por administrar servidores. Puede escalar a cero.
+
+Tiene un timeout máximo de 10 minutos.
+
+Cloud Functions usa 3 componentes: eventos, triggers y funciones.
+Un evento es una acción que ocurre en GCP. Cloud Functionsno trabaja con todos los eventos posibles en la nube; en cambio, está diseñado para responder a 5 tipos de eventos:
+	•	Cloud Storage.
+	•	Cloud Pub/Sub.
+	•	HTTP.
+	•	Firebase.
+	•	Cloud Monitoring y Logging.
+
+El tipo de facturación de Cloud Functions es pago por uso. Por ejemplo:
+	•	Número de eventos.
+	•	Tiempo de computación
+	•	Entrada/salida (ingress/egress) de red.
+
+Por cada tipo de evento, hay 3 diferentes acciones a las que Cloud Functions puede responder:
+	•	Cloud Storage tiene eventos de carga, borrado y archivado.
+	•	Cloud Pub/Sub reconoce eventos de publicación de mensajes.
+	•	Los eventos de HTTP tienen 5 acciones: GET, POST, PUT, DELETE y OPTIONS.
+	•	Firebase es una plataforma de desarrollo de aplicaciones móviles que soporta triggers de BBDD, de configuración remota y de autenticación.
+	•	Cuando se escribe un mensaje en Stackdriver Logging, se puede reenviar a Cloud Pub/Sub y desde allí realizar una llamada hacia Cloud Function.
+
+Un trigger en Cloud Functions es una especificación sobre como responder hacia un evento. Los triggers tienen una función asociada.
+
+Las funciones se pueden escribir mediante entornos de ejecución de:
+	•	JavaScript.
+	•	Python 3.
+	•	Go.
+	•	Java.
+ Puedes tomar la función y ejecutarla en cualquier entorno estándar de:
+	•	Node.js (10 o 12).
+	•	Python (3.7 o 3.8).
+	•	Go (1.11 o 1.13).
+	•	Java (11).
+ Cloud Functions quita la carga de administrar servidores, configurar software, actualizar marcos de trabajo y aplicar parches al sistema operativo. Google se encarga de administrar el software y la infraestructura en su totalidad: el aprovisionamiento de recursos se produce de manera automática en respuesta a eventos. El usuario únicamente debe agregar el código.
+Casos de uso
+Se puede implementar Cloud Functions en los siguientes escenarios:
+	•	Procesamiento de datos/ETL.
+	•	Webhooks.
+	•	API básicas.
+	•	Backend para dispositivos móviles a través de Firebase.
+	•	IoT.
+
+​​
+Cloud Operations - Herramientas de monitoreo, registros y métricas
+Cloud Monitoring
+Según el programa de investigación de recursos y evaluación de DevOps (DORA - DevOps Resource and Assessment) define el monitoreo como “el proceso de recolectar, analizar y usar información para el seguimiento de aplicaciones e infraestructura para guiar las decisiones de negocio. El monitoreo es una capacidad clave porque da una perspectiva dentro de los sistemas y el trabajo”.
+
+Recopila mediciones de tu servicio y de los recursos de Google Cloud, Amazon Web Services (AWS), instrumentación de aplicaciones y sondeos de tiempo de actividad alojados. Proporciona visibilidad en el rendimiento, uptime y el estado general de las aplicaciones basadas en la nube.
+
+Ofrece el servicio BindPlane para recopilar datos de más de 150 componentes de aplicaciones comunes, sistemas locales y de nubes híbridas. Recolecta métricas, eventos y metadatos de proyectos, registros (logs), servicios, sistemas, agentes, código personalizado y varios componentes de aplicaciones comunes, incluyendo Cassandra, Nginx, Apache Web Server, ElasticSearch y muchos más.
+
+Cloud Monitoring ingiere estos datos y genera perspectivas via paneles (dashboards), gráficas del explorador de métricas y alertas automáticas.
+
+¿Qué características ofrece Cloud Monitoring?
+	•	Automático con ingesta gratuita en más de 100 recursos monitorizados, más de 1500 métricas con disponibilidad inmediata sin coste.
+	•	Estándar open-source aprovechando Prometheus y Open Telemetry para recoger métricas a través de cargas de computación.
+	•	Personalización para cargas de trabajo claves aprovechando el servicio administrador para Prometheus en GKE y el agente de Cloud Ops en Google Compute Engine para una visualización personalizada. 
+	•	Visualizaciones en contexto y alertas para ver datos relevantes de telemetría juntos con las cargas de trabajo en Google Cloud.
+
+Con Google Cloud’s Operations Suite sé transfieren los datos y genera estadísticas mediante paneles, gráficos y alertas. BindPlane se incluye en el proyecto de GCP sin coste adicional.
+Para monitorizar instancias de Compute Engine, es necesario instalar un agente para que pueda recolectar datos. 
+
+Para instalar el agente de Cloud Monitoring, visitar el enlace. En las últimas actualizaciones de Google Cloud, es posible instalar el agente durante el proceso de creación de la instancia:
+
+
+Ops Agent está basado en el estándar OpenTelemetry.
+
+Para aplicaciones o cargas de trabajo desplegadas en GKE, muchos clientes prefieren usar una solución basada en Prometheus para el monitoreo. Como buena práctica en Google Cloud, se recomienda usar Google Managed Prometheus (GMP). Es parte de Cloud Monitoring y hace que las métricas de cargas de trabajo y clústeres de GKE estén disponibles como datos de Prometheus.
+
+Un diseño típico de arquitectura incluye 3 capas:
+	•	Capa de recolección de datos: incluye servicios de Google Cloud como GKE, GCE, App Engine, etc.
+	•	Capa de almacenamiento de datos: almacena los datos recogidos y los enruta hacia la capa configurada de visualización y análisis. En esta capa se incluye la API de Cloud Monitoring que ayuda en el triaje de las métricas recogidas para ser almacenadas para un análisis más detallado.
+	•	Capa de análisis y visualización de datos: esta capa analiza los datos recogidos para identificar problemas y tendencias para presentar los datos analizados en una manera fácil de entender. Esta capa comprende varias características dentro de Cloud Monitoring como:
+	•	Paneles o dashboards para la visualización de datos.
+	•	Comprobaciones de tiempo de actividad o uptime checks para monitorizar aplicaciones.
+	•	Políticas de alerta para configurar alertas y notificaciones de eventos que necesitan atención inmediata.
+
+
+
+Las mediciones en Cloud Monitoring son conocidas como métricas.
+Métricas
+Tienen un patrón particular que incluye algunas propiedades de una entidad, rangos de tiempo, y un valor numérico.
+
+Además, se pueden asociar etiquetas a las métricas. Es útil cuando consultas o filtras recursos en los que se está interesado en monitorear.
+Series de tiempo - Time Series
+Es un conjunto de métricas registradas con una marca de tiempo. A menudo, las métricas son recogidas en un intervalo de tiempo específico, como puede ser cada segundo o cada minuto. Cada serie de tiempo es asociada con una entidad de monitoreo.
+
+Estas series de tiempo incluyen 4 piezas de información relevante:
+	•	El campo metric que consiste de dos aspectos:
+	•	Metric-label que representa una combinación de valor de etiquetas.
+	•	Metric type especifica las etiquetas disponibles y describe que está representado por estos puntos de datos.
+	•	El campo resource que consiste de resource-label y de resource information donde las métricas son recogidas.
+	•	El campo metricKind y valueType que explican como interpretar los valores. El valueType es el tipo de datos para las medidas.
+	•	El valor points es una matriz de valores con marcas de tiempo que explica el valor de las métricas.
+
+Ejemplo de una serie de tiempo:
+
+
+¿Cómo se visualizan las métricas de varios proyectos en GCP?
+Se pueden visualizar desde Cloud Monitoring siguiendo estos pasos:
+	•	Seleccionar un proyecto principal.
+	•	Crear un nuevo alcance de métricas.
+	•	Panel de navegación de Monitoring. Clic en “Configuración”.
+	•	Clic en “Agregar proyectos de GCP” y seleccionar los proyectos a agregar.
+
+
+De forma predeterminada, un proyecto de GCP solo puede ver las métricas que almacena. 
+
+Puedes agregar otros proyectos creando un nuevo alcance de métricas.
+
+El alcance de métricas define el conjunto de proyectos de GCP a los que puede acceder el proyecto actual de Google Cloud.
+Cloud Logging
+Servicio completamente administrado que permite almacenar*, buscar, analizar, supervisar y generar alertas sobre los datos y eventos de registro desde GCP y AWS. Los registros automáticos son integrados en productos de Google Cloud como App Engine, Cloud Run, instancias de Compute Engine ejecutando el agente de logging y GKE.
+
+*Se pueden almacenar y exportar a: Cloud Pub/Sub, Cloud Storage y BigQuery.
+
+También proporciona características masivas que hacen de la administración y exploración de miles de registros más fácilmente. Estos incluye facilidad e ingesta automática, desde los servicios de Google Cloud y obtener información rápidamente.
+
+Cloud Logging tiene múltiples aspectos:
+	•	Recolectar:
+	•	Eventos en la nube, cambios en la configuración y datos desde servicios de cliente.
+	•	Registros a varios niveles en la jerarquía de recursos.
+	•	Análisis:
+	•	Registros de datos en tiempo real con la integración a Logs Explorer.
+	•	Registros exportados desde Cloud Storage o BigQuery.
+	•	Exportar:
+	•	Exportar a Cloud Storage, Pub/Sub para ser analizados en tiempo real o BigQuery para examinar los registros a través de consultas SQL.
+
+El tiempo de retención por defecto en Cloud Logging depende del tipo de registro: 
+	•	Registros de datos de acceso (data access logs) son retenidos por defecto por 30 días, pero se puede configurar hasta un máximo de 3650 días (10 años).
+	•	Registros de administrador (admin logs) son almacenados por defecto por 400 días.
+	•	De manera alternativa, también se pueden exportar a Google Cloud Storage o BigQuery para extender la retención (log sink).
+
+Incluye almacenamiento para registros de buckets de registro, una interfaz llamada Explorador de registros y una API para administrar registro de manera programática. Permite leer y escribir entradas de registro, consultar registros y controlar como se enrutan y usan los registros.
+
+Para instalar el agente de Cloud Logging, podemos hacerlo desde la página de Monitoring (solo para máquinas con SO Linux). Para máquinas con SO Windows, es necesario hacerlo de manera manual. También se puede instalar el agente en el momento de crear una instancia de Compute Engine sin importar el sistema operativo.
+
+Cloud Logging se habilita de forma predeterminada cuando creas un clúster de GKE nuevo a través del CLI de Google Cloud o mediante la consola. Al crearlo, la marca –enable-cloud-logging lo configura automáticamente.
+
+A continuación, se muestra un esquema sobre la arquitectura de Cloud Logging:
+
+
+Log Collection - recolección de registros: son los sitios donde los registros de datos se originan. Las fuentes de registros pueden ser servicios de Google Cloud, tales como GCE, App Engine, GKE o aplicaciones propias.
+
+Log Router - Enrutador de registros: es el responsable para enrutar los registros de datos a su destino. Usa una combinación de filtros de inclusión o exclusión para determinar que registros de datos son enrutados a cada destinación. Está optimizado para procesar datos en streaming, buffiering confiable y enviarlo a cualquier combinación de almacenamiento de registros o sink locations (exportación).
+
+Por defecto, las entradas de registros se introducen en unos de los depósitos de almacenamiento de registros predeterminados. 
+
+Los filtros de exclusión pueden ser creados para prevenir este comportamiento parcial o totalmente. Los filtros de inclusión y exclusión pueden controlar exactamente qué entradas de registros finalizan en una destinación particular y cuáles son ignoradas completamente.
+
+Para cada proyecto de Google Cloud, Cloud Logging crea automáticamente dos depósitos de registros: _Required y _Default. También, los receptores de registros correspondientes con los mismos nombres:
+ 
+
+Todos los registros generados en el proyecto son almacenados en una de estas dos localizaciones:
+	•	_Required: este depósito almacena los registros de auditoría de Admin Activity, System Event y  Transparency Access. Los retiene durante 400 días. No se cobra por los registros almacenados y el período de retención no puede ser modificado. Tampoco se puede borrar este depósito.
+	•	_Default: este depósito almacena todos los otros registros ingestados en un proyecto de Google Cloud, excepto para aquellos logs que hay en el bucket _Required. Se aplican los precios estándar de Cloud Logging para esos registros. El período de retención es de 30 días, a menos que se aplique una regla de retención personalizada. No se puede borrar este bucket, pero se puede deshabilitar el log sink que enruta los registros a este bucket.
+
+Log Sinks - Receptores de registros: son las destinaciones donde los registros de datos se almacenan siempre que no sean las localizaciones por defecto.
+
+Sus casos de uso incluyen almacenamiento de registros para períodos extensos, consulta de registros con SQL y control de acceso.
+
+Pueden ser creados en proyectos de Google Cloud, organizaciones, carpetas y cuentas de facturación (billing accounts).
+
+Cloud Logging soporta una gran variedad de receptores de registros, incluyendo Cloud Logging log buckets, Cloud Pub/Sub topics, BigQuery o Cloud Storage bucket. Cada uno tiene varios beneficios:
+	•	Cloud Logging log buckets son “depósitos” de almacenamiento que son especialmente diseñados para almacenar registros de datos.
+	•	Cloud Pub/Sub topics se pueden usar para enrutar los registros de datos a otros servicios, tales como soluciones de registros de terceros o sistemas creados con código.
+	•	BigQuery puede ser usado para almacenar y analizar los registros de datos. Los registros se vuelcan en conjuntos de datos de BigQuery (BigQuery dataset).
+	•	Cloud Storage buckets proporcionan almacenamiento de registros de datos en Cloud Storage.
+	•	Splunk es usado para integrar registros en un sistema existente basado en Splunk.
+	•	Otros proyectos son útiles para ayudar a controlar el acceso a un subconjuntos de entradas de registros.
+
+
+Log Analysis - Análisis de datos: Cloud Logging proporciona varias herramientas para analizar registros. Estas incluyen:
+	•	Logs Explorer está optimizado para casos de uso de resolución de incidencias con características como log streaming.
+	•	Error Reporting ayuda al usuario a reaccionar a errores críticos de la aplicación a través de notificaciones y agrupaciones de errores automatizadas.
+	•	Log Analytics amplía el conjunto de herramientas para incluir capacidades de análisis de registros ad hoc.
+
+Log Explorer - Explorador de registros: se usa para construir consultas que seleccionan los registros que se quieran consultar. También se pueden crear excepciones. De este modo, se pueden filtrar para esas entradas no deseadas. Al crear una exclusión tendrá un efecto inmediato.
+Registros disponibles - Available logs
+Hay diferentes tipos de registros disponibles en Google Cloud:
+	•	Platform logs - Registros de la plataforma: son registros escritos por los servicios de Google Cloud. Pueden ayudar a debug y resolver incidencias y ayudarte a entender mejor los servicios de Google Cloud que se están usando.
+	•	Component logs - Registros de componentes: son registros similares a los registros de la plataforma, pero son generados por componentes de software proporcionados por Google que se ejecutan en los sistemas.
+	•	Security logs - Registros de seguridad: ayudan a responder “¿quién hizo qué, cuando y donde?”.
+	•	Cloud Audit Logs - Registros de auditoría cloud: proporcionan información sobre las actividades administrativas y accesos dentro de los recursos de Google Cloud. Para poder ver estos registros es necesario tener el rol de Logging/Logs Viewer o Project/Viewer. Se retienen por 400 días y no tienen coste.
+	•	Access Transparency - Transparencia de acceso: proporciona con registros de acciones tomadas por el staff de Google cuando acceden al contenido de Google Cloud.
+	•	User-written logs - Registros escritos por el usuario: son registros escritos por aplicaciones personalizadas y servicios. Típicamente, estos registros son escritos en Cloud Logging usando Ops Agent o la API de Cloud Logging o las librerías de cliente  de Cloud Logging.
+Aggregation Levels - Niveles de agregación
+En Cloud Logging hay 3 niveles disponibles de agregación:
+	•	Project-level log sink: exporta todos los registros para un proyecto específico.
+	•	Folder-level log sink: agregan registros a nivel de carpeta. Se pueden incluir registros desde recursos hijo (sub carpetas o proyectos).
+	•	Organization-level log sink: agrega registros a nivel de organización. Se puede incluir registros de recursos hijo (sub carpetas y proyectos).
+Error Reporting
+Servicio que agrega y muestra errores generados en los servicios que se ejecutan en la nube. Mediante la interfaz centralizada, se pueden encontrar errores nuevos o los más importantes de la aplicación para que se puedan resolver lo antes posible.
+
+Se pueden crear alertas para recibir notificaciones en nuevos errores.
+
+Características de Error Reporting:
+	•	Procesamiento en tiempo real. Los errores en la aplicación son procesados y mostrados en la interfaz en segundos.
+	•	Vista rápida y comprensión de los errores mediante una página que muestra detalles de los errores.
+	•	Notificación instantánea. Error Reporting siempre está revisando el servicio y avisar instantáneamente cuando un nuevo error en aplicación no puede agrupado con los existentes.
+
+¿Cómo se habilita Error Reporting en los servicios de Google Cloud? Debemos seguir los siguientes pasos:
+	•	Habilitar la API de Error Reporting.
+	•	En caso de querer habilitarlo en nuestro código, será necesario instalar las librerías clientes y el rol de Error Reporting Writer.
+	•	Para servicios como App Engine (Flexible y Standard), Cloud Run, Cloud Functions y Apps Scripts, Error Reporting está habilitado automáticamente.
+	•	Para GKE, añadir el alcance del acceso a la plataforma en la nube (cloud-platform access scope) durante la creación del clúster.
+	•	Para Compute Engine, asegurarse que la cuenta de servicio usa el rol de Error Reporting Writer.
+	•	Fuera de Google Cloud, es necesario proporcionar el ID De proyecto y las credenciales de la cuenta de servicio.
+Cloud Debugger
+Función de GCP que permite inspeccionar el estado de una aplicación, en cualquier ubicación de código, sin detener ni ralentizar la aplicación en ejecución. Facilita la visualización del estado de la aplicación sin agregar instrucciones de registro.
+
+Se puede usar con cualquier implementación de aplicación, incluido el entorno de pruebas, desarrollo y producción. El depurador agrega menos de 10 ms a la latencia de la solicitud solo cuando se captura el estado de la aplicación.
+Cloud Trace
+Sistema de seguimiento distribuido para GCP que recopila datos de latencia de aplicaciones y los muestra en la consola de Google Cloud casi en tiempo real. Recopila datos de latencia de App Engine, instancias de Compute Engine y GKE.
+
+Las perspectivas de rendimiento son proporcionadas en tiempo real y Cloud Trace analiza automáticamente todas las trazas de las aplicaciones para generar informes de latencia en detallados y mostrar degradaciones del rendimiento.
+Ayuda con la detección de problemas de trazas continuamente y analiza la traza de datos del proyecto para identificar automáticamente cambios recientes en el rendimiento de la aplicación.
+
+Hay dos maneras de enviar la traza de datos a Cloud Trace:
+	•	Seguimiento automático:
+	•	Entorno estándar de App Engine: aplicaciones de Java 8, Python 2.5 y PHP 5 no necesitan usar bibliotecas cliente de Cloud Trace para solicitudes URI de aplicaciones.
+	•	Cloud Functions y Cloud Run: para solicitudes HTTP entrantes y salientes, los datos de latencia se recopilan de forma automática.
+	•	Instrumentar la aplicación usando las librerías de cliente de Google o OpenTelemtry (opción recomendada).
+
+Para poder usar correctamente Cloud Trace, es necesario dar el rol necesario para que funcione. Este rol es Cloud Trace Agent. Este rol se debe otorgar para sistemas externos o entornos de Compute Engine y GKE que no ejecuten la cuenta de servicio por defecto.
+
+Los siguientes productos tienen acceso por defecto:
+
+	•	App Engine.
+	•	Cloud Run.
+	•	Cloud Functions.
+	•	GKE*.
+	•	Compute Engine*.
+*Siempre que usen la cuenta de servicio por defecto.
+Cloud Profiler
+Generador de perfiles estadístico y de baja sobrecarga que recopila de manera continua información de tus aplicaciones de producción sobre la asignación de memoria y el uso de la CPU. Cloud Profiler le asigna esa información al código fuente de la aplicación, así ayuda a identificar las partes de la aplicación que consumen más recursos y a entender las características de rendimiento del código.
+Componentes
+Cloud Profiler consite en el agente de creación de perfiles y una interfaz de consola en GCP, lo que permite ver y analizar los datos que recopila dicho agente.
+Agente de creación de perfiles
+Se instala en las VM que ejecutan la aplicación. El agente recopila datos de creación de perfiles a medida que se ejecuta la aplicación.
+Interfaz de Profiler
+Una vez que el agente recopile datos, se puede usar la interfaz de Profiler para ver como las estadísticas de uso de CPU y memoria se correlacionan con áreas de la aplicación.
+
+Los datos de perfil se conservan durante 30 días, lo que permite analizar datos y rendimiento en períodos de hasta los últimos 30 días. Estos perfiles se pueden descargar para un almacenamiento a largo plazo.
+Seguridad de los datos
+Es un servicio compatible con los controles de servicio de VPC.
+
+Recursos de análisis de datos
+Pub/Sub
+Es un recurso global. Permite que los servicios se comuniquen de forma asíncrona, con latencias de alrededor de 100 milisegundos.
+
+Se usa para las canalizaciones de integración de datos y estadísticas de transmisión a fin de transferir y distribuir datos.
+
+Permite crear sistemas de productores de eventos y consumidores, llamados publicadores y suscriptores. Los primeros se comunican con los segundos de forma asíncrona mediante la transmisión de eventos, en lugar de llamadas de procedimiento remoto (RPC) síncronas.
+
+Casos de uso:
+	•	Transferencia de la interacción del usuario y eventos del servidor.
+	•	Distribución de eventos en tiempo real.
+	•	Replicar datos entre bases de datos.
+	•	Procesamiento y flujos de trabajo paralelos.
+	•	Bus de eventos empresariales.
+	•	Transmisión de datos desde aplicaciones, servicios o dispositivos de IoT.
+	•	Actualización de cachés distribuidas.
+	•	Balanceo de cargas para la confiabilidad.
+
+Se usa para ejecutar triggers de Cloud Functions. Admite una invocación implícita.
+Tipos de servicios de Pub/Sub
+Consta de dos servicios:
+	•	Servicio de Pub/Sub: opción predeterminada para la mayoría de usuarios y aplicaciones. Ofrece confiabilidad y el conjunto más grande de integraciones. Garantiza la replicación síncrona de los datos a dos zonas, como mínimo.
+
+	•	Servicio de Pub/Sub Lite: servicio de mensajería independiente creado para un costo inferior. Ofrece menor confiabilidad y almacenamiento de temas zonales o regionales. Los temas zonales, dentro del servicio Lite se almacenan en una sola zona. Los temas regionales replican los datos en una segunda zona de forma asíncrona.
+
+Comandos de Pub/Sub
+	•	Crear un tema:
+gcloud pubsub topics create <topic-id>
+
+	•	Borrar un tema:
+gcloud pubsub topics delete <topic-id>
+
+	•	Listar temas:
+gcloud pubsub topics list
+
+	•	Crear una suscripción:
+gcloud pubsub subscriptions create <subscription-id> –topic >toppic-id>
+
+	•	Enumerar suscripciones en un proyecto:
+gcloud pubsub subscriptions list –project=<project-id>
+
+	•	Enumerar suscripciones de un tema:
+gcloud pubsub topics list subscriptions <topic-id>
+
+	•	Desconectar suscripción de un tema:
+gcloud pubsub topics detach-subscriptions <subscription-id>
+
+	•	Borrar una suscripción:
+gcloud pubsub subscriptions delete <subscription-id>
+Cloud Tasks
+Servicio completamente administrado que permite administrar la ejecución, despacho y entrega de una gran cantidad de tareas distribuidas. Las tareas se puede ejecutar en App Engine o cualquier extremo HTTP arbitrario.
+
+Se centra en la invocación explícita: el publicador posee el control total de la ejecución.
+
+Tiene una disponibilidad regional.
+Dataproc
+Servicio administrado de Spark y Hadoop para procesamientos por lotes, búsquedas, transmisiones y aprendizaje automático. Automatizando Dataproc, se pueden crear clústeres, administrarlos con facilidad y ahorrar dinero desactivándolos cuando no se necesiten. Debido a esto se pueden enfocar al trabajo y datos.
+
+Comparado con otros servicios de la competencia, tiene varias ventajas únicas para clústeres de 3 a 100 nodos:
+	•	Bajo coste: precio de solo 1 céntimos por vCPU en el clúster por hora. Pueden incluir instancias interrumpibles.
+	•	Rapidez: Inicio, escalado y cierre de clústeres de Dataproc que tardan 90 segundos o menos de promedio en realizar estas operaciones.
+	•	Integrado: integración incorporada con otros servicios de GCP, como BigQuery, Cloud Storage, Cloud Bigtable, Cloud Logging y Monitoring.
+	•	Administrado: sin asistencia de un administrador o un software especial.
+	•	Simple y conocido: facilidad de trasladar proyectos existentes a Dataproc sin necesidad de volver a desarrollarlos.
+
+Comandos de Dataproc
+	•	Para crear y administrar clústeres de Dataproc
+gcloud dataproc clusters <cluster-name> –region=<region>
+
+	•	Administrar y ejecutar jobs de Dataproc:
+gcloud dataproc jobs
+
+	•	Modificar un clúster de Dataproc:
+gcloud dataproc clusters update
+
+	•	Borrar un clúster de Dataproc:
+gcloud dataproc clusters delete
+
+	•	Para listar todos los clústers de Dataproc:
+gcloud dataproc clusters list
+Dataflow
+Servicio administrado que ejecuta una amplia variedad de patrones de procesamiento de datos. Basada en tecnología Apache Beam, lo que permite trabajar con código abierto utilizando lenguajes de programación Python y Java.
+Sirve para transformar y enriquecer datos de flujo o stream (real time) y lotes o batch (histórico) con la misma confiabilidad y expresividad.
+Te permite desarrollar ETL desde cero con la tecnología de Apache Beam en pipeline o flujos de datos.
+
+Sus casos de uso son: 
+	•	Analíticas de streaming.
+	•	Inteligencia artificial en tiempo real.
+	•	Procesamiento de datos de sensores y de registros.
+Comandos Dataflow
+	•	Administrar recursos de Dataflow:
+gcloud dataflow
+
+	•	Listar todos los jobs de Dataflow:
+gcloud dataflow jobs list
+
+	•	Ejecutar un job de Dataflow desde una ruta específica:
+gcloud dataflow jobs run
+Dataprep
+Cloud Dataprep es un servicio integrado de datos inteligente operado por Trifacta que sirve para examinar, limpiar y preparar datos estructurados o no estructurados de forma visual para procesos de análisis, creación de informes y aprendizaje automático. Dado que es serverless y funciona a cualquier escala, no hace falta desplegar ni gestionar ninguna infraestructura.
+
+Para usar correctamente Dataprep, es necesario subir los datos a examinar a un bucket de Cloud Storage.
+
+
+Se puede integrar con BigTable y BigQuery.
+Datalab
+Permite explorar, visualizar, analizar y transformar datos de manera interactiva y sencilla mediante lenguajes de programación Python y SQL. Trabaja con notebooks. 
+ Nota: según la documentación de GCP, Datalab dejará de estar disponible el 11 de agosto de 2022. Se sustitye por Vertex IA Workbench.
+Cloud Composer
+Servicio totalmente gestionado de orquestación de flujos de trabajo integrado en Apache Airflow.
+
+Basado en el proyecto de código abierto Apache Airflow y opera con Python.
+
+Mediante el uso de Cloud Composer, en vez de una instancia local de Apache Airflow, puedes beneficiarte sin una sobrecarga de instalación o administración.
+Repositorios y CI/CD
+Cloud Source Repositories
+Repositorios privados completos de Git alojados en GCP. Se usa para el desarrollo colaborativo con control de versiones. Usa los mismos comandos de Git. Usa permisos de Cloud Storage.
+
+Es posible crear varios repositorios para un solo proyecto de Google Cloud. También puedes conectar un repositorio existente de GitHub o BitBucket a Cloud Source Repositories.
+Cloud Build
+Plataforma sin servidores de CI/CD. Servicio que ejecuta compilaciones en Google Cloud. Puede importar código fuente desde varios repositorios o espacios de Cloud Storage, ejecutar una compilación según especificaciones y producir artefactos como contenedores Docker o archivos de Java.
+
+¿Cómo funcionan las compilaciones? Descripción general del ciclo de vida de una compilación:
+	•	Preparar código de aplicación y cualquier elemento necesario.
+	•	Crear un archivo de configuración de la compilación en YAML o JSON, incluyendo instrucciones para Cloud Build.
+	•	Enviar la compilación a Cloud Build.
+	•	Cloud Build ejecuta la compilación según la configuración proporcionada.
+	•	Se corresponde, los artefactos se envían a Artifact Registry.
+
+Cloud Build Triggers → Activadores de Cloud Build.
+Habilitan la automatización de CI/CD en las compilaciones. Se pueden configurar para escuchar eventos entrantes, como si se envía una confirmación nueva a un repositorio y luego, ejecutar automáticamente una compilación cuando llegan eventos nuevos. También se puede configurar para compilar código si hay algún cambio en el repositorio o código fuente.
+
+Trigger: cambio en el código o repositorio → Activa una serie de acciones → Testear el código, construir el contenedor y almacenarlo en Container Registry.
+Artifact Registry
+Proporciona una ubicación única para almacenar y administrar tus paquetes y las imágenes de contenedor de Docker. Permite hacer lo siguiente:
+	•	Integración a los servicios de CI/CD de Google Cloud o a las herramientas de CI/CD existentes.
+	•	Almacenar artefactos de Cloud Build.
+	•	Implementar artefactos de los entornos de ejecución de GCP como: GKE, Cloud Run, GCE y App Engine Flexible.
+	•	La administración de identidades y accesos proporciona credenciales y control de acceso coherentes.
+	•	Protege la cadena de suministro de software.
+	•	Administración de los metadatos del contenedor y busca vulnerabilidades en el contenedor con Container Analysis.
+	•	Aplica políticas de implementación con la autorización binaria.
+	•	Protección de los repositorios en un perímetro de seguridad de Controles del servicio de VPC.
+	•	Crear varios repositorios regiones dentro de un solo proyecto de GCP.
+
+Se integra con Cloud Build y otros sistemas de integración continua y entrega continua para almacenar paquetes de las compilaciones. También puede almacenar las dependencias de confianza que usas para las implementaciones y compilaciones.
+
+Artifact Registry amplía las capacidades de Container Registry y es el registro de contenedores recomendado para Google Cloud.
+Container Registry
+Registro de imágenes de contenedor privado que admite los formatos de imagen de Docker Image Manifest V2 y OCI. Proporciona un subconjunto de características de Artifact Registry.
+
+21/2/2023: según la documentación de Google Cloud sobre Container Registry, el servicio aún está disponible y es compatible con la API de Google Enterprise, las nuevas funciones solo estarán disponibles en Artifact Registry. Únicamente recibirá correcciones de seguridad críticas.
+
+Se recomienda consultar la documentación sobre la transición de Container Registry.
+Inteligencia Artificial y Machine Learning
+Hay diferentes productos para Inteligencia Artificial disponibles en Google Cloud:
+	•	IA para cientificos de datos: Vertex AI/Explainable AI - Vertex AI Workbench
+	•	IA para desarrolladores:
+
+	•	AutoML
+	•	API de Cloud Reference
+	•	Cloud Natural Language
+	•	Dialogflow
+	•	Vision AI
+Explainable AI
+Herramienta y frameworks para interpretar y comprender modelos de aprendizaje automático. Ayuda a comprender los resultados del modelo para las tareas de regresión y clasificación.
+Vision AI
+Extrae información valiosa de imágenes con AutoML Vision o usar modelos preentrenados de la API de Vision para detectar emociones, interpretar texto y más.
+API en Google Cloud
+Las API de Google usan un esquema de control de versiones para evitar cambios rotundos.
+
+Las interfaces de la API de Google deben proporcionar un número de versión principal. Si una API ingresa un cambio rotundo debe aumentar su número de versión de la API para garantizar que el código no falle repentinamente.
+
+Una versión principal nueva de una API no debe depender de una versión principal anterior de la misma API. Una API puede depender de otras API. Una versión estable de la API debe depender solo de versiones estables de otras API.
+
+Cloud Endpoints
+Es un sistema de administración de API que ayuda a proteger, supervisar, analizar y establecer cuotas en las API mediante la misma infraestructura que usa Google para las suyas.
+
+Tras implementar una API en Cloud Endpoints, se puede usar el Portal de Cloud Endpoints a fin de crear un portal para desarrolladores.
+
+Para que Cloud Endpoints administre API, hay 3 opciones según donde esté alojada y el tipo de protocolo de comunicaciones:
+	•	Cloud Endpoints para OpenAI.
+	•	Cloud Endpoints para gRPC.
+	•	Cloud Endpoints para el entorno estándar de App Engine.
+Estrategias de implementación y pruebas
+Estrategias de implementación de software
+Recreate deployment - Implementación de recreación: con este tipo de implementación, finalizas la versión actual de la aplicación y lanzas la nueva versión:
+
+Rolling Update deployment - Implementación de actualización continua: con este tipo de implementación, sustituyes la versión actual lanzando de manera gradual la nueva versión:
+ 
+Blue-Green Deployment Model - Modelo de implementación azul-verde: con este tipo de implementación lanzas la versión nueva de la aplicación junto con la versión actual. Tras realizar las pruebas necesarias, se cambia el tráfico a la nueva versión:
+
+Estrategias de prueba de aplicaciones
+Canary test - Prueba Canary: consiste en lanzar de manera parcial la nueva versión de la aplicación a un subconjunto de usuarios para evaluar su rendimiento en comparación con una implementación de referencia:
+
+A/B test - Prueba A/B: con este tipo de pruebas, lanzas la nueva versión de la aplicación a un subconjunto de usuarios definidos por condiciones específicas (por ejemplo, por geolocalización) y pruebas, una teoría o hipótesis:
+
+Shadow test - Prueba paralela: con este tipo de prueba, pruebas la versión nueva de la aplicación mediante la duplicación del tráfico del usuario desde la versión actual de la aplicación sin afectar las solicitudes del usuario:
+
+ANEXO
+PCI DSS (Payment Card Industry Data Security Standard): es un estándar de Seguridad de Datos para la Industria de Tarjetas de Pago. Desarrollado por un comité conformado por las compañías de tarjetas más importantes.
+
+Para instalar una herramienta en Cloud Shell y que esta esté disponible en todas las sesiones, se debe instalar en ~/bin.
+
+Para poner a prueba la resiliencia de la arquitectura → Validando y documentando el comportamiento de cada etapa:
+	•	Presenta errores intermitentes.
+	•	Bloquea el acceso a las dependencias del servicio.
+	•	Bloquear todas las comunicaciones de red.
+	•	Finalizar los hosts.
+
+En resumen, se trata de introducir “caos” en el sistema para que provoque una finalización aleatoria de los recursos.
+
+DLP (Data Loss Prevention): Para la limpieza de datos. Saneamiento de datos (data sanitazation) → De-identify the data with Cloud Data Loss Prevention API.
+
+Sustained Use Discounts: Descuentos por uso sostenido.
+
+Commited Use Discounts: descuento por uso comprometido
+
+Post Mortem: herramienta de análisis que se realiza para entender que ha fallado o ha podido salir mal. Este tipo de análisis siempre incluye un análisis de logs (registros).
+
+HIPAA: serie de estándares normativos federales que esbozan el uso y divulgación de la información médica protegida en los Estados Unidos de América.
+OAuth 2.0: protocolo estándar de la industria para la autorización delegada para que terceros puedan invocar API u otros servicios.
+
+COTS (Commercial Off-The-Shelf): investigación relacionada con la decisión de construir frente a la compra de una solución - research related to making a decision to build versus purchasing a solution.
+
+Comandos de Cloud Shell
+
+	•	Inicializar las herramientas de CLI: 
+gcloud init
+
+	•	Listar las cuentas activas:
+gcloud auth list
+
+	•	Generar un token de acceso para la cuenta:
+gcloud auth print-access-token
+
+	•	Cambiar a un proyecto distinto al actual:
+gcloud config set project <project_id>
+
+	•	Configurar una región predeterminada:
+gcloud config set compute/region <region>
+
+	•	Ver configuración de región en un proyecto:
+gcloud config get-value compute/region
+
+	•	Configurar una zona predeterminada:
+gcloud config set compute/zone <zone>
+
+	•	Ver configuración de zona en un proyecto:
+gcloud config get-value compute/zone
+
+	•	Mostrar metadata/información para un rol:
+gcloud iam roles describe
+
+	•	Crear una nueva configuración de Google Cloud:
+gcloud config configurations create <new-config>
+
+	•	Listar todas las configuraciones disponibles:
+gcloud config configurations list
+
+	•	Activar una configuración de Google Cloud específica:
+gcloud config configurations activate <config-name>
+
+	•	Borrar una configuración específica:
+gcloud config configurations delete <config-name>
+Firmar URL en Cloud Storage desde Cloud Shell
+Para dotar de seguridad los objetos guardados en un bucket de Cloud Storage, podemos firmar la URL proporcionada por GCP. Para ello, debemos seguir estos sencillos pasos:
+	•	Crear una cuenta de servicio y generar una clave en formato JSON.
+	•	Esta cuenta de servicio asignarle el rol de Viewer dentro de Cloud Storage.
+	•	Ejecutar desde Cloud Shell el siguiente comando: 
+gsutil signurl -d <duración> <ubicación_fichero_json> gs://<nombre_bucket>/<objeto>
+
+Con el parámetro -d indicamos por cuanto tiempo estará disponible la URL firmada.
+Montar instancia de Filestore en una instancia de GCE
+Si disponemos de una instancia de Filestore, la podemos conectar con nuestros servidores Linux para que tengan acceso al servidor de archivos. 
+Antes de montar la unidad, debemos tener disponible en nuestro equipo la utilidad de NFS para Linux:
+sudo apt-get install nfs-common
+
+Para montar esta instancia de Filestore a nuestro servidor, ejecutamos el siguiente comando:
+ sudo mount <punto_activación> <directorio_montaje>
+
+Escalamiento vertical o hacia arriba: aumentar el hardware por uno más potente: añadir más almacenamiento, memoria, procesador, etc.
+
+Escalamiento horizontal: consiste en unir varios servidores o nodos para que trabajen como uno solo. Es decir, en clúster. La carga de trabajo se reparte entre los nodos que forman el clúster. Cuando el rendimiento se ve afectado, se pueden añadir nuevos nodos al clúster.
+Para que el escalamiento horizontal funcione correctamente debe existir un servidor primario o master desde donde se administra el clúster. El resto de nodos se conocen como esclavos o workers.
+
+NEG - Network Endpoints Group: o grupo de extermos de red. Es un objeto de configuración que especifica un grupo de extermos o servicios de backend.
+Caso práctico: implementación de servicios de contenedores. También puedes distribuir el tráfico de manera detallada a las aplicaciones que se ejecuta en las instancias de backend. Asimismo, se pueden usar como backends para algunos balanceadores de carga y con Traffic Director.
+
+Más información: https://cloud.google.com/load-balancing/docs/negs
+
+ACPI - Advanced Configuration and Power Interface: es un estándar que controla el funcionamiento de la BIOS y proporciona mecanismos avanzados para la gestión y ahorro de la energía.
+
+CSP - Cloud Services Platform: empresas que instalan nubes públicas, privadas u ofrecen elementos de Cloud Computing bajo demanda. Este tipo de servicio ayudan a reducir costes para los procesos empresariales.
+
+ETL - Extract, Transform and Load: tipo de integración de datos que se utilizan para mezclar datos de múltiples fuentes. Se utiliza a menudo para construir un almacén de datos. Durante el proceso, los datos se extraen de un sistema origen, se transforman en un formato que se puede almacenar y se cargan en un almacén de datos (data warehouse) u otro sistema.
+
+Mapa de URL = URL Map
+
+BGP - Border Gateway Protocal: Protocolo de Puerta de Enlace Fronteriza.
+Anthos Service Mesh
+Mala de servicios totalmente gestionada basada en Istio.
+Sus páginas en Google Cloud proporcionan métricas, diagramas y gráficas que te permiten observar el comportamiento del servicio. Puedes supervisar el estado general de tus servicios, o desglosar un servicio para establecer un objetivo de nivel de servicio (SLO) o solucionar problemas.
+Autorización binaria - Binary Authorization
+Servicio de Google Cloud que proporciona seguridad para la cadena de suministros de software a las aplicaciones basadas en contenedores. Permite configurar una política que el servicio aplica cuando se intenta implementar una imagen de contenedor en las siguientes plataformas compatibles:
+	•	Artifact Registry/Container Registry.
+	•	Container Analysis.
+	•	Google Cloud Deploy.
+
+Permite o bloquea la implementación de imágenes según la política configurada.
+En entornos de desarrollo basado en contenedores, las imágenes se puede implementar en una sucesión de clústeres, como pruebas, etapas de prueba y actualización.
+Recommender - Recomendador
+Es un servicio que proporciona recomendacione sy estadísticas para usar recursos en Google Cloud. Son por producto o servicio, y se generan a partir de métodos heurísticos, aprendizaje automático y el uso actual de recursos.
+
+Por ejemplo: el recomendador de redimensionamiento de la instancia de VM. Estas recomendaciones aparecen 24 horas después de la creación.
+
+Señales sobre observabilidad - Golden Signals
+Consta de 4 señales llamadas Four Golden Signals que miden el rendimiento y la fiabilidad de los sistemas. Estas señales son:
+
+Latencia - latency: mide cuanto toma una parte particular del sistema en devolver un resultado. La latencia es importante porque afecta directamente a la experiencia del usuario. Por ejemplo, un cambio en la latencia puede indicar que están saliendo problemas. También puede ser usado para medir las mejoras de los sistemas.
+
+¿Cómo se mide la latencia? Incluye una página de carga de latencia, número de solicitudes en espera de un hilo, duración de la consulta (query duration), tiempo hasta la primera respuesta y tiempo hasta completar la devolución de datos.
+
+Tráfico - traffic: mide cuantas peticiones alcanzan el sistema. La tendencia histórica se usa para la planificación de capacidad. Es una medida clave cuando se calcula el gasto en infraestructura.
+
+¿Cómo se mide el tráfico? Incluye métricas como el número de peticiones HTTP por segundo, el número de peticiones para contenido estático versus contenido dinámico, el número de I/Os de red, el número de sesiones concurrentes, número de transacciones por segundo, número de reintentos por segundo, número de peticiones activas, número de IOPS escritos/leídos y el número de conexiones activas.
+
+Saturación - saturation: indicador de la demanda actual de los sistemas. En otras palabras, como de lleno está el servicio. Se centra en los recursos más limitados.
+
+¿Cómo se mide la saturación? Midiendo el porcentaje de utilización de memoria, porcentaje de utilización del grupo de subprocesos, porcentaje de utilización de la caché, porcentaje de utilización del disco, porcentaje de la utilización de la CPU, cuota de disco, cuota de memoria, número de conexiones disponibles y el número de usuario en el sistema.
+
+Errores - errors: son eventos que miden fallos del sistema u otras incidencias. Los errores son fallos en el programa de computación o sistema que causan un resultado incorrecto o inesperado o un comportamiento de manera no deseado. Pueden indicar incidencias en la configuración o capacidad o violaciones de objetivos de nivel de servicio.
+
+¿Cómo se miden los errores? Incluyen respuestas incorrectas o contenido incorrecto, códigos de error HTTP 400/500, número de peticiones fallidas, número de excepciones, número de seguimientos de pilas, servidores donde fallan las comprobaciones de estado o conexiones caídas.
+Niveles de servicio - Service Level
+SLI - Service Level Indicators: métricas de monitoreo cuidadosamente seleccionadas que midan un aspecto de confiabilidad de un servicio.
+SLO - Service Level Objective: combina un indicado de nivel de servicio (SLI) con un objetivo de confiabilidad. Se puede medir cualquier cosa, cuando sea posible, se debería escoger SLO que son S.M.A.R.T. (Specific, Measurable, Achievable, Relevant and Time-Bound). Los SLO deben ser específicos. Necesitan estar basados en indicadores que sean medibles y realizables.
+SLA - Service Level Agreement: compromisos hechos con los usuarios/clientes de que los sistemas y aplicaciones tendrán solo un cierto tiempo de fuera de servicio (down time). Describe el nivel mínimo de servicios que se promete proveer a los clientes y que sucede si se rompe esta promesa.
+

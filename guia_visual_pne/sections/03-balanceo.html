@@ -1,0 +1,209 @@
+<section class="chapter" id="cap-03" data-title="Balanceo de carga" data-icon="⚖️">
+  <div class="chapter-head"><div class="chapter-num">03</div>
+    <div><h2>Cloud Load Balancing</h2><p class="lead">Una sola IP delante de muchos backends: tipos de balanceador, mapas de URL, vaciado de conexiones, afinidad de sesión, health checks, logs y NEG. Es el núcleo de «elegir el balanceador correcto» en el examen PNE.</p></div></div>
+
+  <div class="callout info"><p><b>Correcciones al fuente</b> (typos y errores evidentes): <code>CLINET_IP_NO_DESTINATION</code> → <code>CLIENT_IP_NO_DESTINATION</code>; «Netowrk Load Balancerl» → <em>Network Load Balancer</em>; «Afinidad de cooke» → <em>cookie</em>; «extermos» → <em>extremos</em>; «puede varias» → <em>puede variar</em>; el flag <code>–port</code> (guion largo) → <code>--port</code>; «accesible manera externa» → <em>accesible de manera externa</em>. Los datos, límites y comandos se conservan.</p></div>
+
+  <h3>¿Qué es Cloud Load Balancing?</h3>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">⚖️</span><h4>Servicio gestionado y definido por software</h4><p>Ubica recursos de GCP detrás de <b>una sola dirección IP</b>, accesible de forma externa o interna a la red VPC.</p></div>
+    <div class="card green"><span class="icon">🛡️</span><h4>Menos riesgo de rendimiento</h4><p>Reparte el tráfico entre varias instancias de tu aplicación, lo que reduce los problemas de rendimiento.</p></div>
+    <div class="card yellow"><span class="icon">🚀</span><h4>Cerca del usuario</h4><p>Entrega contenido lo más cerca posible de los usuarios; responde a <b>más de un millón de consultas por segundo</b>.</p></div>
+  </div>
+
+  <h3>Tipos de balanceador (del fuente)</h3>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🌍</span><h4>Global Load Balancing</h4>
+      <ul>
+        <li><b>HTTP(S) externo</b>: tráfico HTTP(S); el más común para una web típica. Único con <b>host y path rules</b>*.</li>
+        <li><b>Proxy SSL</b>: proxy inverso que distribuye tráfico SSL de Internet a VM de tu VPC. Diseñado para tráfico que <b>no es HTTP(S)</b>.</li>
+        <li><b>TCP Proxy</b>: proxy inverso para tráfico TCP de Internet a VM de la VPC, en puertos conocidos concretos (p. ej. SMTP 25).</li>
+      </ul></div>
+    <div class="card green"><span class="icon">📍</span><h4>Regional Load Balancing</h4>
+      <ul>
+        <li><b>Network Load Balancer TCP/UDP externo</b>: regional de <em>transferencia</em> (passthrough); reparte tráfico externo entre VM de la misma región**.</li>
+        <li><b>HTTP(S) interno</b>: capa 7 basado en proxy; ejecuta y escala servicios tras una IP interna. HTTP/HTTPS hacia backends en GCE y GKE.</li>
+        <li><b>TCP/UDP interno</b>: regional, construido sobre la pila de virtualización de red <b>Andromeda</b>; reparte entre VM internas de la misma región en una VPC.</li>
+      </ul></div>
+  </div>
+  <p class="sm">* El LB usa estas reglas para redirigir peticiones a un servicio de backend según el <b>host y la ruta de la URL</b> solicitada (p. ej. enviar a un grupo de instancias u otro). También soporta <code>HEADER_FIELD</code> como afinidad de sesión. Es el <b>único</b> tipo que puede emparejarse con <b>Cloud CDN</b>.<br>
+  ** Este tipo de balanceador <b>no puede usar Internet NEG</b> como backend.</p>
+
+  <div class="callout update"><p><span class="badge upd">upd</span> <b>Taxonomía actual.</b> Los nombres del fuente son los antiguos. Hoy se habla de: <b>Application Load Balancer</b> (L7, HTTP/S, proxy), <b>Proxy Network Load Balancer</b> (L4 TCP, proxy, SSL offload opcional) y <b>Passthrough Network Load Balancer</b> (L4, sin terminar la conexión, DSR; TCP/UDP/ESP/GRE/ICMP). Modo <b>externo / interno</b> y ámbito <b>global, regional, entre regiones (cross-region) o clásico</b>. Esquemas: <code>EXTERNAL_MANAGED</code>, <code>EXTERNAL</code>, <code>INTERNAL_MANAGED</code>, <code>INTERNAL</code> y <code>EXTERNAL_PASSTHROUGH</code> (global passthrough externo, en Preview). Los globales/cross-region resisten el fallo de una región; los regionales viven en varias zonas de una región.</p></div>
+
+  <h3>Tabla de tipos: nombre del fuente ↔ nombre actual</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nombre en el fuente</th><th>Nombre actual</th><th>Capa / modo</th><th>Ámbito</th><th>Notas clave</th></tr></thead>
+    <tbody>
+      <tr><td>HTTP(S) externo</td><td>Application LB externo</td><td>L7 · proxy</td><td>Global (también regional / clásico)</td><td>Host y path rules; único compatible con Cloud CDN; IPv4 e IPv6 (global)</td></tr>
+      <tr><td>Proxy SSL</td><td>Proxy Network LB externo (con SSL)</td><td>L4 · proxy</td><td>Global</td><td>Tráfico SSL no HTTP(S); IPv6 soportado</td></tr>
+      <tr><td>TCP Proxy</td><td>Proxy Network LB externo</td><td>L4 · proxy</td><td>Global</td><td>Puertos TCP concretos (p. ej. 25); IPv6 soportado; afinidad <code>NONE</code> / <code>CLIENT_IP</code></td></tr>
+      <tr><td>Network LB TCP/UDP externo</td><td>Passthrough Network LB externo</td><td>L4 · passthrough</td><td>Regional</td><td>Misma región; <b>sin Internet NEG</b>; health check heredado si usa target pool</td></tr>
+      <tr><td>HTTP(S) interno</td><td>Application LB interno</td><td>L7 · proxy</td><td>Regional (también cross-region)</td><td>IP interna; backends en GCE y GKE; admite afinidad por campo de cabecera</td></tr>
+      <tr><td>TCP/UDP interno</td><td>Passthrough Network LB interno</td><td>L4 · passthrough</td><td>Regional</td><td>Basado en Andromeda; afinidad <code>CLIENT_IP_NO_DESTINATION</code> disponible</td></tr>
+      <tr><td>TCP Proxy (interno)</td><td>Proxy Network LB interno</td><td>L4 · proxy</td><td>Regional</td><td>Aparece en la lista de logs del fuente</td></tr>
+    </tbody></table></div>
+
+  <h3>Árbol de decisión: ¿qué balanceador elijo?</h3>
+  <figure class="diagram">
+    <svg viewBox="0 0 940 470" role="img" aria-label="Árbol de decisión para elegir balanceador: HTTP(S) lleva a Application LB; TCP con SSL o puertos concretos globales lleva a Proxy Network LB; UDP, ESP, GRE, ICMP o conservar IP de origen lleva a Passthrough Network LB. Después se decide externo o interno y global o regional.">
+      <defs><marker id="ah03" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6678"/></marker></defs>
+      <rect class="box p fill-p" x="320" y="10" width="300" height="46" rx="10"/>
+      <text x="470" y="38" text-anchor="middle">¿Qué tipo de tráfico?</text>
+      <path class="line" d="M470 56 L470 72 M150 72 L790 72 M150 72 L150 100 M470 72 L470 100 M790 72 L790 100" style="marker-end:url(#ah03)"/>
+
+      <rect class="box fill-b" x="20" y="100" width="260" height="62" rx="10"/>
+      <text x="150" y="124" text-anchor="middle">HTTP / HTTPS (L7)</text>
+      <text class="sm" x="150" y="144" text-anchor="middle">host/path, CDN, Cloud Armor</text>
+      <rect class="box t fill-t" x="340" y="100" width="260" height="62" rx="10"/>
+      <text x="470" y="124" text-anchor="middle">TCP / SSL con proxy (L4)</text>
+      <text class="sm" x="470" y="144" text-anchor="middle">no HTTP; puerto concreto (SMTP 25)</text>
+      <rect class="box g fill-g" x="660" y="100" width="260" height="62" rx="10"/>
+      <text x="790" y="124" text-anchor="middle">UDP / ESP / GRE / ICMP</text>
+      <text class="sm" x="790" y="144" text-anchor="middle">o conservar la IP de origen</text>
+
+      <path class="line" d="M150 162 L150 200 M470 162 L470 200 M790 162 L790 200" style="marker-end:url(#ah03)"/>
+      <rect class="box y fill-y" x="20" y="200" width="260" height="60" rx="10"/>
+      <text x="150" y="224" text-anchor="middle">¿Usuarios en Internet</text>
+      <text x="150" y="244" text-anchor="middle">o solo dentro de la VPC?</text>
+      <rect class="box y fill-y" x="340" y="200" width="260" height="60" rx="10"/>
+      <text x="470" y="224" text-anchor="middle">¿Backends en varias regiones</text>
+      <text x="470" y="244" text-anchor="middle">y una IP anycast?</text>
+      <rect class="box y fill-y" x="660" y="200" width="260" height="60" rx="10"/>
+      <text x="790" y="224" text-anchor="middle">¿Tráfico externo</text>
+      <text x="790" y="244" text-anchor="middle">o interno?</text>
+
+      <path class="line" d="M150 260 L150 300 M470 260 L470 300 M790 260 L790 300" style="marker-end:url(#ah03)"/>
+      <rect class="box fill-b" x="20" y="300" width="260" height="110" rx="10"/>
+      <text x="150" y="324" text-anchor="middle">Application LB</text>
+      <text class="sm" x="150" y="346" text-anchor="middle">Externo: global (IPv4/IPv6, Premium)</text>
+      <text class="sm" x="150" y="364" text-anchor="middle">Interno: regional, IP interna</text>
+      <text class="sm" x="150" y="382" text-anchor="middle">Único con Cloud CDN</text>
+      <rect class="box t fill-t" x="340" y="300" width="260" height="110" rx="10"/>
+      <text x="470" y="324" text-anchor="middle">Proxy Network LB</text>
+      <text class="sm" x="470" y="346" text-anchor="middle">Sí → global externo (SSL / TCP Proxy)</text>
+      <text class="sm" x="470" y="364" text-anchor="middle">No, solo interno → TCP Proxy interno</text>
+      <text class="sm" x="470" y="382" text-anchor="middle">Afinidad NONE / CLIENT_IP</text>
+      <rect class="box g fill-g" x="660" y="300" width="260" height="110" rx="10"/>
+      <text x="790" y="324" text-anchor="middle">Passthrough Network LB</text>
+      <text class="sm" x="790" y="346" text-anchor="middle">Regional (misma región)</text>
+      <text class="sm" x="790" y="364" text-anchor="middle">Externo: sin Internet NEG</text>
+      <text class="sm" x="790" y="382" text-anchor="middle">Interno: Andromeda, CLIENT_IP_NO_DESTINATION</text>
+      <text class="sm" x="470" y="446" text-anchor="middle">Regla rápida: ¿host/path o CDN? → Application LB · ¿no es HTTP y quieres proxy? → Proxy NLB · ¿UDP / IP de origen? → Passthrough NLB</text>
+    </svg>
+    <figcaption>Árbol de decisión de balanceador. Árbol construido a partir del fuente y de la taxonomía actual (ampliación en lo marcado como «actual»).</figcaption>
+  </figure>
+
+  <div class="flow">
+    <div class="step"><b>1 · Protocolo</b>HTTP(S) / TCP-SSL / UDP-otros</div>
+    <div class="step yellow"><b>2 · Origen</b>Internet (externo) o VPC (interno)</div>
+    <div class="step green"><b>3 · Alcance</b>Varias regiones → global; una región → regional</div>
+    <div class="step purple"><b>4 · Extras</b>Host/path, CDN, afinidad, IPv6</div>
+  </div>
+
+  <h3>Global vs regional · interno vs externo</h3>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🌍</span><h4>Global</h4><p>Úsalo cuando los backends estén en <b>varias regiones</b>, los usuarios necesiten acceso a las mismas aplicaciones y contenido, y se dé acceso mediante <b>una sola IP anycast</b>. Disponible con <b>IPv4 e IPv6</b>.</p></div>
+    <div class="card green"><span class="icon">📍</span><h4>Regional</h4><p>Úsalo cuando los backends estén en <b>una región</b>. En el fuente: solo IPv4 y <b>nivel de servicio de red Estándar</b>.</p></div>
+    <div class="card teal"><span class="icon">🏠</span><h4>Interno</h4><p>Distribuye el tráfico a instancias <b>dentro de GCP</b>.</p></div>
+    <div class="card red"><span class="icon">🌐</span><h4>Externo</h4><p>Distribuye el tráfico proveniente de <b>Internet</b> hacia la VPC de GCP. Requiere el nivel <b>Premium</b> de los niveles de servicio de red (según el fuente).</p></div>
+  </div>
+
+  <div class="callout warn"><p><b>No verificado.</b> Las frases del fuente «regional solo IPv4 / nivel Estándar» y «externo requiere Premium» son generalizaciones antiguas: los balanceadores externos regionales y clásicos admiten Estándar, y hoy existen más combinaciones. Se conservan para el examen según el fuente; confirma contra la documentación actual antes de dimensionar un diseño real.</p></div>
+
+  <h3>IPv6 en balanceadores de proxy</h3>
+  <p>Google Cloud admite IPv6 en estos balanceadores de proxy:</p>
+  <div class="grid cols-3">
+    <div class="card"><h4>Global External HTTPS LB</h4></div>
+    <div class="card teal"><h4>External SSL Proxy LB</h4></div>
+    <div class="card green"><h4>External TCP Proxy LB</h4></div>
+  </div>
+
+  <h3>Mapas de URL</h3>
+  <p>En los LB externos (globales, regionales y clásicos) e internos se configuran <b>mapas de URL</b>: conjuntos de reglas que enrutan solicitudes entrantes HTTPS a <b>servicios de backend o buckets</b> específicos. Un mapa de URL <b>mínimo</b> coincide con todas las rutas de solicitudes entrantes.</p>
+  <div class="tree">
+    <div class="node">Solicitud HTTPS</div><div class="arrow">⬇</div>
+    <div class="node">Mapa de URL (host rule + path rule)</div><div class="arrow">⬇</div>
+    <div class="row"><div class="node">/api → servicio de backend A (MIG)</div><div class="node">/static → backend bucket</div><div class="node">resto → servicio por defecto</div></div>
+  </div>
+
+  <h3>Draining Connections — Vaciado de conexiones</h3>
+  <div class="flow">
+    <div class="step"><b>VM se retira</b>del grupo de instancias</div>
+    <div class="step yellow"><b>Timeout de vaciado</b>0 – 3600 s</div>
+    <div class="step green"><b>Conexiones en curso</b>terminan con normalidad</div>
+    <div class="step red"><b>Fin del plazo</b>se cierran las que queden</div>
+  </div>
+  <p>Garantiza que las solicitudes existentes en curso tengan tiempo para completarse cuando se quita una VM de un grupo de instancias. Se configura el <i>connection draining timeout</i> en el <b>servicio de backend</b> (entre <b>0 y 3600 s</b>). El proceso lo ejecuta el balanceador en el servicio de backend.</p>
+  <div class="callout exam"><p>Escenario típico: «al hacer rolling update o autoscaling in se cortan peticiones largas» → <b>aumenta el connection draining timeout</b> (máx. 3600 s) en el servicio de backend.</p></div>
+
+  <h3>Affinity Session — Afinidad de sesión</h3>
+  <p>Controla cómo el LB selecciona backends para <b>conexiones nuevas</b> de forma predecible, <b>siempre que la cantidad de backends en buen estado se mantenga constante</b>. Útil para que varias solicitudes de un usuario vayan al mismo backend o extremo. Los LB de Google Cloud ofrecen afinidad de <b>mejor esfuerzo</b> (best effort).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo (valor)</th><th>Qué hace</th><th>Dónde / condiciones</th></tr></thead>
+    <tbody>
+      <tr><td>IP de cliente sin afinidad de destino<br><code>CLIENT_IP_NO_DESTINATION</code></td><td>Misma IP de origen del cliente → misma instancia de backend.</td><td>Solo <b>balanceadores de red de transferencia internos</b>.</td></tr>
+      <tr><td>Afinidad de IP de cliente<br><code>CLIENT_IP</code></td><td>Misma IP de cliente → misma instancia de backend.</td><td>Todos los LB de Google Cloud que usan servicios de backend.</td></tr>
+      <tr><td>Cookie generada<br><code>GENERATED_COOKIE</code></td><td>El LB emite una cookie en la primera solicitud; cada solicitud con esa cookie va a la misma VM o extremo.</td><td>Application LB (incl. clásico).</td></tr>
+      <tr><td>Campo de encabezado<br><code>HEADER_FIELD</code></td><td>Hash por el valor de un encabezado HTTP.</td><td><b>Traffic Director</b> y <b>Application LB internos</b> con: política de localidad <code>RING_HASH</code> o <code>MAGLEV</code> <u>y</u> <code>consistentHash</code> del servicio de backend con <code>httpHeaderName</code>.</td></tr>
+      <tr><td>Cookie HTTP<br><code>HTTP_COOKIE</code></td><td>Enruta a extremos de VM de un <b>NEG</b> según la cookie HTTP indicada; si el cliente no la envía, el proxy la genera y la devuelve en <code>Set-Cookie</code>.</td><td>Backends NEG.</td></tr>
+    </tbody></table></div>
+
+  <div class="callout update"><p><span class="badge upd">upd</span> <b>Opciones vigentes</b> en Application LB global/regional externo e interno: <code>NONE</code> (por defecto, hash de 5 tuplas), <code>CLIENT_IP</code>, <code>GENERATED_COOKIE</code>, <code>HEADER_FIELD</code>, <code>HTTP_COOKIE</code> y <code>STRONG_COOKIE_AFFINITY</code> (cookie con estado). <b>Application LB clásico: solo <code>NONE</code>, <code>CLIENT_IP</code>, <code>GENERATED_COOKIE</code>.</b> Proxy Network LB externo: <code>NONE</code> y <code>CLIENT_IP</code> (hash de 2 tuplas). Passthrough interno: tiempo de inactividad del seguimiento de conexión de <b>10 min a 16 h</b> (<code>connectionTrackingPolicy.idleTimeoutSec</code>, solo con afinidad menor que 5-tupla).</p></div>
+
+  <div class="callout exam"><p>«Un usuario debe volver al mismo backend» → afinidad de sesión. «Detrás de NAT/proxy muchos usuarios comparten IP» → evita <code>CLIENT_IP</code> y usa cookie. «Afinidad en un LB de red interno ignorando la IP de destino» → <code>CLIENT_IP_NO_DESTINATION</code>. Es de <b>mejor esfuerzo</b>: si cambia el número de backends sanos, se puede perder.</p></div>
+
+  <h3>Health checks y balanceadores</h3>
+  <p>Los <b>network load balancers basados en target pool</b> requieren <b>health checks heredados (legacy)</b>, que usan el protocolo <b>HTTP</b> aunque el target pool soporte TCP o UDP. Debes ejecutar un <b>servidor HTTP</b> en las VM del grupo de instancias para que respondan a las comprobaciones.</p>
+  <pre class="cmd"><span class="c"># Crear un health check heredado (HTTP)</span>
+gcloud compute http-health-checks create &lt;name&gt; --check-interval=&lt;check-interval&gt; --healthy-threshold=&lt;healthy-threshold&gt; --port=&lt;port&gt; --timeout=&lt;timeout&gt; --unhealthy-threshold=&lt;unhealthy-threshold&gt;</pre>
+  <p class="sm">Más información: <a href="https://cloud.google.com/sdk/gcloud/reference/compute/http-health-checks/create">referencia de Cloud SDK para http-health-checks create</a>.</p>
+
+  <h3>Load Balancer Logs</h3>
+  <p>Varios LB de Google Cloud soportan <b>Cloud Monitoring</b> y <b>Cloud Logging</b> para analizar y depurar el tráfico de usuario. El tipo y los campos de registro varían según el tipo de balanceador. Soportados:</p>
+  <div class="grid cols-2">
+    <div class="card"><h4>Application LB HTTP/S</h4><p>Interno y externo.</p></div>
+    <div class="card green"><h4>Network LB TCP/UDP</h4><p>Interno y externo.</p></div>
+    <div class="card teal"><h4>SSL Proxy y TCP Proxy</h4><p>Externo.</p></div>
+    <div class="card purple"><h4>TCP Proxy</h4><p>Interno.</p></div>
+  </div>
+  <ul>
+    <li><b>Network LB</b>: el <i>per-connection logging</i> informa de cómo se enruta cada conexión a los servicios de backend.</li>
+    <li><b>HTTP/S externo con backend buckets</b>: los registros se habilitan <b>automáticamente y no pueden deshabilitarse</b> (según el fuente).</li>
+    <li>Los registros se pueden ver y <b>exportar a Cloud Storage, BigQuery o Pub/Sub</b> para su análisis.</li>
+  </ul>
+
+  <h3>NEG — Network Endpoint Group</h3>
+  <p>Objeto de configuración que especifica un <b>grupo de extremos o servicios de backend</b>.</p>
+  <ul>
+    <li><b>Caso práctico</b>: implementación de servicios de contenedores; permite distribuir el tráfico de forma detallada a las aplicaciones de las instancias de backend.</li>
+    <li>Se usan como backends de algunos LB y con <b>Traffic Director</b>.</li>
+    <li>Los <b>NEG regionales no son un backend válido</b> para los LB de aplicaciones HTTP(S) externos (según el fuente).</li>
+    <li>El Network LB externo (regional) <b>no admite Internet NEG</b>.</li>
+  </ul>
+  <p class="sm">Más información: <a href="https://cloud.google.com/load-balancing/docs/negs">cloud.google.com/load-balancing/docs/negs</a></p>
+  <div class="callout warn"><p><b>No verificado / posible imprecisión del fuente.</b> «NEG regionales no válidos para HTTP(S) externo» contradice el uso habitual de NEG serverless (regionales) y de zonales/Internet NEG con el Application LB global externo. Se deja como en el fuente; conviene comprobarlo con la documentación de NEG antes de contestar con certeza.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Elige</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Web con rutas <code>/api</code> y <code>/img</code>, CDN, WAF</td><td>Application LB externo global</td><td>Host/path rules, único con Cloud CDN, IPv6, anycast</td></tr>
+      <tr><td>Tráfico SSL no HTTP, global</td><td>Proxy Network LB (SSL Proxy)</td><td>Terminación SSL, L4, IP anycast</td></tr>
+      <tr><td>SMTP u otro TCP en puerto concreto, global</td><td>Proxy Network LB (TCP Proxy)</td><td>Proxy inverso TCP</td></tr>
+      <tr><td>UDP / conservar IP origen / misma región</td><td>Passthrough Network LB externo</td><td>Transferencia, regional, sin Internet NEG</td></tr>
+      <tr><td>Microservicios internos HTTP(S) tras una IP privada</td><td>Application LB interno</td><td>L7 proxy, GCE y GKE</td></tr>
+      <tr><td>TCP/UDP interno entre capas de una VPC</td><td>Passthrough Network LB interno</td><td>Andromeda; afinidad <code>CLIENT_IP_NO_DESTINATION</code></td></tr>
+      <tr><td>Afinidad por cabecera HTTP</td><td>Application LB interno / Traffic Director con <code>RING_HASH</code> o <code>MAGLEV</code></td><td>Requiere <code>consistentHash</code> + <code>httpHeaderName</code></td></tr>
+    </tbody></table></div>
+
+  <div class="callout exam"><p>Atajos: <b>host/path o Cloud CDN → HTTP(S) externo</b>; <b>no HTTP + global → TCP/SSL Proxy</b>; <b>UDP o misma región → Network LB de transferencia</b>; <b>retirar VM sin cortar peticiones → connection draining (0–3600 s)</b>; <b>target pool → health check heredado HTTP</b>.</p></div>
+
+  <h3>Autoevaluación (escenarios de ingeniería de red)</h3>
+  <details class="qa"><summary>Una aplicación web tiene backends en EE. UU. y Europa, y se quiere una sola IP pública con enrutamiento por <code>/video</code> y <code>/img</code> y caché en el borde. ¿Qué balanceador?</summary><p><b>HTTP(S) externo global (Application LB externo)</b>: IP anycast, host/path rules y es el único que se empareja con Cloud CDN.</p></details>
+  <details class="qa"><summary>Un servicio SMTP (puerto 25) para clientes de Internet en varias regiones debe salir por una sola IP. ¿Qué opción cuadra?</summary><p><b>TCP Proxy (Proxy Network LB externo global)</b>: diseñado para TCP en puertos conocidos como SMTP 25; admite IPv6.</p></details>
+  <details class="qa"><summary>Al escalar hacia dentro un MIG se cortan descargas de 20 min. ¿Qué ajustas y con qué límite?</summary><p>El <b>connection draining timeout</b> del servicio de backend, entre <b>0 y 3600 s</b>; 20 min = 1200 s, dentro del rango.</p></details>
+  <details class="qa"><summary>Los usuarios de una oficina comparten una IP de salida NAT y todos acaban en el mismo backend con <code>CLIENT_IP</code>. ¿Qué cambias?</summary><p>Todos comparten una IP de cliente, así que el hash los envía al mismo backend. Usa <b>afinidad de cookie generada</b> (o cookie HTTP / por cabecera si el LB lo permite) para distinguir sesiones. Recuerda que es de mejor esfuerzo.</p></details>
+  <details class="qa"><summary>Un LB de red basado en target pool marca todas las VM como no sanas aunque aceptan TCP. ¿Qué compruebas?</summary><p>Estos LB requieren <b>health checks heredados HTTP</b>: las VM deben ejecutar un <b>servidor HTTP</b> que responda a la verificación (<code>gcloud compute http-health-checks create …</code>). Un check TCP no aplica.</p></details>
+  <details class="qa"><summary>Quieres afinidad por un encabezado HTTP en un LB interno. ¿Qué condiciones deben darse?</summary><p>Application LB interno (o Traffic Director) con política de localidad <code>RING_HASH</code> o <code>MAGLEV</code> y <code>consistentHash</code> del servicio de backend con <code>httpHeaderName</code>.</p></details>
+</section>

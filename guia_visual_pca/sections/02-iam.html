@@ -1,0 +1,233 @@
+<section class="chapter" id="cap-02" data-title="IAM y seguridad de identidad" data-icon="🔐">
+  <div class="chapter-head"><div class="chapter-num">02</div>
+    <div><h2>Cloud IAM, SSO, Audit Logs y cuentas de servicio</h2>
+    <p class="lead">Quién puede hacer qué sobre qué recurso: tipos de roles y miembros, sincronización con el directorio corporativo, auditoría y gestión de identidades de aplicaciones. Tema recurrente en el examen PCA.</p></div></div>
+
+  <h3>Cloud IAM: administración de acceso e identidad</h3>
+  <p>Permite crear y administrar permisos para los recursos de Google Cloud. <b>Unifica el control de acceso</b> para los servicios de GCP en un solo sistema y presenta un conjunto de operaciones coherente. Permite a los administradores decidir quiénes tendrán autorización para usar determinados recursos, con control y visibilidad absolutos para gestionarlos de forma centralizada.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 720 150" role="img" aria-label="Modelo IAM: quién (miembro) puede hacer qué (rol) sobre qué recurso">
+      <defs><marker id="ah02a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="10" y="35" width="190" height="70" rx="12"/>
+      <text x="105" y="65" text-anchor="middle">👤 ¿QUIÉN?</text>
+      <text class="sm" x="105" y="87" text-anchor="middle">Miembro (principal)</text>
+      <rect class="box p fill-p" x="265" y="35" width="190" height="70" rx="12"/>
+      <text x="360" y="65" text-anchor="middle">🎭 ¿QUÉ PUEDE HACER?</text>
+      <text class="sm" x="360" y="87" text-anchor="middle">Rol = colección de permisos</text>
+      <rect class="box g fill-g" x="520" y="35" width="190" height="70" rx="12"/>
+      <text x="615" y="65" text-anchor="middle">📦 ¿SOBRE QUÉ?</text>
+      <text class="sm" x="615" y="87" text-anchor="middle">Recurso / nivel de jerarquía</text>
+      <path class="arr" style="marker-end:url(#ah02a)" d="M200 70 L263 70"/>
+      <path class="arr" style="marker-end:url(#ah02a)" d="M455 70 L518 70"/>
+    </svg>
+    <figcaption>Una política IAM enlaza miembros con roles en un recurso concreto de la jerarquía.</figcaption>
+  </figure>
+
+  <div class="callout exam"><p><b>Principio del mínimo privilegio:</b> buena práctica en Cloud IAM → asignar los permisos <b>necesarios y suficientes</b> para desempeñar las actividades dentro de la empresa. Si el enunciado dice «solo lo imprescindible» o «evitar acceso no deseado» → roles predefinidos/personalizados al nivel más bajo posible, y a <b>grupos</b>, no a usuarios sueltos.</p></div>
+
+  <h3>Funciones o roles de Cloud IAM</h3>
+  <p>Hay <b>tres tipos</b> de roles:</p>
+  <div class="grid cols-3">
+    <div class="card red"><span class="icon">🧱</span><h4>Roles básicos</h4>
+      <p>Se aplican a <b>todos los servicios</b> de Google Cloud en un proyecto y afectan a todos los recursos del proyecto. Niveles de acceso fijos: <b>propietario, editor y visor</b>.</p>
+      <p>También existe el <b>Administrador de Facturación</b>: administra la facturación y agrega/elimina administradores sin permisos para administrar recursos del proyecto.</p>
+      <p>Cada proyecto puede tener varios propietarios, editores, visores y administradores de facturación.</p></div>
+    <div class="card green"><span class="icon">📋</span><h4>Roles predefinidos</h4>
+      <p>Permiten especificar <b>dónde se pueden aplicar</b>. Dan a los miembros acceso granular a recursos específicos y evitan el acceso no deseado a otros.</p>
+      <p>Son una <b>colección de permisos</b> con mayor detalle sobre servicios particulares.</p></div>
+    <div class="card purple"><span class="icon">🧩</span><h4>Roles personalizados</h4>
+      <p>Definen un <b>conjunto preciso de permisos</b>.</p>
+      <p>Ejemplo: limitar que un operador de Compute Engine pueda <b>encender y apagar</b> instancias pero <b>no modificarlas</b>.</p></div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo de rol</th><th>Granularidad</th><th>Quién lo mantiene</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Básico</b></td><td>Gruesa (todo el proyecto)</td><td>Google</td><td>Pruebas/entornos pequeños; evitar en producción</td></tr>
+      <tr><td><b>Predefinido</b></td><td>Fina, por servicio</td><td>Google</td><td>Opción por defecto para mínimo privilegio</td></tr>
+      <tr><td><b>Personalizado</b></td><td>Exacta (tú eliges permisos)</td><td>Tú</td><td>Cuando ningún predefinido encaja</td></tr>
+    </tbody></table></div>
+
+  <h3>Miembros de IAM</h3>
+  <p>Quién puede hacer qué en los recursos de GCP. Hay <b>5 tipos</b> de miembros:</p>
+  <div class="grid cols-3">
+    <div class="card"><span class="icon">👤</span><h4>Cuenta de Google</h4><p>Cualquier persona que interactúa con GCP. Puede ser cualquier dirección de correo asociada a Google (gmail.com u otros dominios).</p></div>
+    <div class="card green"><span class="icon">👥</span><h4>Grupos de Google</h4><p>Colección con nombres de cuentas de Google y cuentas de servicio; cada grupo tiene una dirección de correo única. Útiles para aplicar una política a una colección de usuarios. <b>Buena práctica de Google</b> y de mínimo privilegio.</p></div>
+    <div class="card yellow"><span class="icon">🌐</span><h4>Dominios de Google Workspace</h4><p>Representan el nombre de dominio en Internet de la organización. Al crear un nuevo usuario se asocia una cuenta a ese dominio.</p></div>
+    <div class="card teal"><span class="icon">🪪</span><h4>Dominios de Cloud Identity</h4><p>Permite administrar usuarios en grupos mediante la consola de administración de Google, pero no pagan ni reciben los productos colaborativos de Google Workspace.</p></div>
+    <div class="card purple"><span class="icon">🤖</span><h4>Cuentas de servicio</h4><p>Pertenece a la <b>aplicación</b>, no a un individuo. Al ejecutar código se especifica dicha cuenta. Se pueden crear tantas como se necesiten para representar los componentes lógicos de la aplicación.</p></div>
+  </div>
+  <div class="callout warn"><p><b>Nota:</b> no se puede usar Cloud IAM para <b>crear o administrar</b> sus usuarios o grupos (eso se hace con Cloud Identity / Google Workspace).</p></div>
+  <div class="callout exam"><p><b>Grupos:</b> «muchos usuarios con los mismos permisos» o «rotación frecuente de personal» → concede el rol a un <b>grupo de Google</b> y gestiona la pertenencia al grupo.</p></div>
+
+  <h4>Comandos gcloud para IAM</h4>
+  <pre class="cmd"><span class="c"># Copiar un rol de IAM a un proyecto diferente</span>
+gcloud iam roles copy --source &lt;rol-existente&gt; --destination=&lt;role-id&gt; --dest-project=&lt;dest-project-id&gt;
+
+<span class="c"># Actualizar un rol de IAM</span>
+gcloud iam roles update &lt;roles/role&gt; --project=&lt;project-id&gt; --permissions=permission1,permission2
+
+<span class="c"># Crear un rol personalizado de IAM</span>
+gcloud iam roles create &lt;custom-role&gt; --project=&lt;project_id&gt; --title=&lt;role-name&gt; --description=&lt;role description&gt; --permissions=permission1,permission2</pre>
+
+  <div class="callout update"><p><b>Ampliación (conocimiento general, no está en el documento original):</b> <b>Workload Identity Federation</b> permite que cargas de trabajo externas (AWS, Azure, GitHub Actions, OIDC/SAML) accedan a GCP con credenciales de corta duración <b>sin crear ni descargar claves de cuenta de servicio</b>. Para el examen: «evitar claves de SA descargables» → Workload Identity Federation (fuera de GCP) o la cuenta de servicio adjunta al recurso / Workload Identity en GKE (dentro de GCP).</p></div>
+
+  <h3>¿Directorio corporativo diferente? Google Cloud Directory Sync (GCDS)</h3>
+  <p>Para sincronizar el directorio de usuarios con GCP se usa <b>Google Cloud Directory Sync</b>, manteniendo los mismos datos de inicio. Ofrece una <b>sincronización unidireccional programada</b>: los cambios realizados en GCP <b>no afectan</b> al árbol de Active Directory o LDAP.</p>
+
+  <h3>Single Sign-On (SSO)</h3>
+  <p>GCP ofrece inicio de sesión único. Si el usuario que intenta iniciar sesión en Google está registrado en el sistema, Google le da acceso; en caso contrario, le pide las claves de acceso. Esto permite <b>revocar el acceso a GCP</b>.</p>
+  <ul>
+    <li>El SSO equivale a realizar una autenticación por <b>federación vía SAML 2.0</b>: el método más efectivo y seguro para aprovisionar usuarios hacia Cloud Identity.</li>
+    <li>Se puede usar <b>Cloud Identity</b> para configurar SAML SSO.</li>
+    <li>Si SAML2 no es compatible, se recomienda una solución de terceros (<b>ADFS, Ping u Okta</b>).</li>
+  </ul>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 780 290" role="img" aria-label="Diagrama de sincronización GCDS unidireccional desde Active Directory/LDAP hacia Cloud Identity y SSO SAML 2.0 con el proveedor de identidad corporativo">
+      <defs><marker id="ah02b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box y fill-y" x="10" y="20" width="210" height="80" rx="12"/>
+      <text x="115" y="52" text-anchor="middle">🏢 Directorio corporativo</text>
+      <text class="sm" x="115" y="72" text-anchor="middle">Active Directory / LDAP</text>
+      <text class="sm" x="115" y="88" text-anchor="middle">(fuente de verdad)</text>
+      <rect class="box p fill-p" x="285" y="20" width="200" height="80" rx="12"/>
+      <text x="385" y="52" text-anchor="middle">🔄 GCDS</text>
+      <text class="sm" x="385" y="72" text-anchor="middle">Google Cloud Directory Sync</text>
+      <text class="sm" x="385" y="88" text-anchor="middle">unidireccional · programada</text>
+      <rect class="box fill-b" x="550" y="20" width="220" height="80" rx="12"/>
+      <text x="660" y="52" text-anchor="middle">🪪 Cloud Identity / Workspace</text>
+      <text class="sm" x="660" y="72" text-anchor="middle">usuarios y grupos en Google</text>
+      <path class="arr" style="marker-end:url(#ah02b)" d="M220 60 L283 60"/>
+      <path class="arr" style="marker-end:url(#ah02b)" d="M485 60 L548 60"/>
+      <text class="sm" x="385" y="125" text-anchor="middle">❌ Los cambios hechos en GCP NO vuelven a AD/LDAP</text>
+
+      <rect class="box g fill-g" x="10" y="190" width="210" height="80" rx="12"/>
+      <text x="115" y="222" text-anchor="middle">🧑‍💼 Usuario</text>
+      <text class="sm" x="115" y="244" text-anchor="middle">inicia sesión en Google Cloud</text>
+      <rect class="box y fill-y" x="285" y="190" width="200" height="80" rx="12"/>
+      <text x="385" y="222" text-anchor="middle">🔑 IdP SAML 2.0</text>
+      <text class="sm" x="385" y="244" text-anchor="middle">ADFS · Ping · Okta (si no hay SAML2)</text>
+      <rect class="box fill-b" x="550" y="190" width="220" height="80" rx="12"/>
+      <text x="660" y="222" text-anchor="middle">☁️ Google Cloud</text>
+      <text class="sm" x="660" y="244" text-anchor="middle">acceso concedido / revocable</text>
+      <path class="arr" style="marker-end:url(#ah02b)" d="M220 230 L283 230"/>
+      <path class="arr" style="marker-end:url(#ah02b)" d="M485 230 L548 230"/>
+      <text class="sm" x="385" y="180" text-anchor="middle">SSO = federación SAML 2.0</text>
+    </svg>
+    <figcaption>Arriba: aprovisionamiento con GCDS. Abajo: autenticación federada (SSO) vía SAML 2.0.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad</th><th>Solución</th></tr></thead>
+    <tbody>
+      <tr><td>Copiar usuarios/grupos de AD o LDAP a Google</td><td><b>GCDS</b> (unidireccional, programada)</td></tr>
+      <tr><td>Que los usuarios usen sus credenciales corporativas</td><td><b>SSO por federación SAML 2.0</b> con Cloud Identity</td></tr>
+      <tr><td>El IdP no soporta SAML 2.0</td><td>Solución de terceros: <b>ADFS, Ping u Okta</b></td></tr>
+      <tr><td>Revocar acceso a GCP al dar de baja a un empleado</td><td>Quitar al usuario en el IdP/directorio (SSO lo propaga)</td></tr>
+    </tbody></table></div>
+  <div class="callout exam"><p>«La empresa ya tiene AD y no quiere gestionar usuarios dos veces» → <b>GCDS</b> (sync) + <b>SAML SSO</b> (autenticación). GCDS <b>no</b> sincroniza de vuelta a AD.</p></div>
+
+  <h3>Google Cloud Audit Logs (registros de auditoría)</h3>
+  <p>Responden a «<b>¿quién hizo qué, dónde y cuándo?</b>» en los recursos de Google Cloud. Ayudan a los equipos de seguridad, auditoría y cumplimiento. Dan la misma transparencia en actividades administrativas y acceso a datos que en entornos locales, y ayudan al equipo de Asistencia de Google Cloud a solucionar problemas de su cuenta.</p>
+
+  <h4>Tipos de registros de auditoría</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo</th><th>Qué contiene</th><th>Ejemplo / notas</th></tr></thead>
+    <tbody>
+      <tr><td><b>Actividad del administrador</b></td><td>Llamadas a la API y otras acciones que <b>modifican la configuración o los metadatos</b> de los recursos.</td><td>Cuándo los usuarios crean instancias de VM o permisos de IAM.</td></tr>
+      <tr><td><b>Acceso a los datos</b></td><td>Llamadas a la API que <b>leen la configuración o metadatos</b>, y llamadas controladas por el usuario que crean, modifican o leen datos proporcionados por el usuario.</td><td>Lecturas de datos y metadatos.</td></tr>
+      <tr><td><b>Eventos del sistema</b></td><td>Acciones de GCP que <b>modifican la configuración</b> de los recursos.</td><td>Los generan los <b>sistemas de Google</b>; no los impulsa una acción directa del usuario.</td></tr>
+      <tr><td><b>Política denegada</b></td><td>Se registra cuando un servicio de GCP <b>rechaza el acceso</b> a un usuario o cuenta de servicio por incumplir una política de seguridad.</td><td>Las políticas las determinan los <b>Controles del servicio de VPC (VPC Service Controls)</b>, que envían estos registros a Cloud Logging. Se generan por defecto y se <b>cobra el almacenamiento</b>. <b>No se pueden inhabilitar</b>, pero se pueden usar <b>filtros de exclusión</b> para evitar que se transfieran y almacenen.</td></tr>
+    </tbody></table></div>
+
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">🔎</span><h4>Dónde verlos</h4><p>Consola de GCP → apartado «Operaciones» → <b>Logging</b>.</p></div>
+    <div class="card teal"><span class="icon">📊</span><h4>Panel simplificado</h4><p>Pestaña <b>«Actividad»</b> en la página de GCP.</p></div>
+  </div>
+  <div class="callout exam"><p>«Quién borró la VM / cambió un permiso IAM» → <b>Admin Activity</b>. «Quién leyó datos de un bucket/tabla» → <b>Data Access</b>. «Acceso denegado por VPC Service Controls» → <b>Policy Denied</b> (no se puede desactivar; excluir con filtros).</p></div>
+
+  <h3>Gestión de cuentas de servicio (Service Account)</h3>
+  <p>Proporcionan una <b>identidad para interacciones de servidor a servidor</b>. Se identifican mediante una dirección de correo electrónico.</p>
+
+  <h4>Tipos de cuentas de servicio</h4>
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">🛠️</span><h4>Creadas por el usuario</h4>
+      <p>Se crean tantas como se necesiten y se asignan a cualquier instancia de VM.</p>
+      <p><span class="badge green">Roles predefinidos</span></p></div>
+    <div class="card yellow"><span class="icon">⚙️</span><h4>Predeterminadas</h4>
+      <p>Creadas automáticamente por proyecto, con nombre y correo generados automáticamente y el <b>rol de editor</b>. Ej.: cuenta de servicio de Compute Engine o App Engine.</p>
+      <p><span class="badge yellow">Básicos y predefinidos (roles/editor)</span></p></div>
+    <div class="card purple"><span class="icon">🏭</span><h4>Administradas por Google</h4>
+      <p>Ejecutan procesos internos de Google en su nombre. Ej.: ejecutar un contenedor de Cloud Run con acceso a cualquier tema de Pub/Sub. <b>No se enumeran</b> en la página «Cuentas de servicio».</p>
+      <p><span class="badge purple">Básicos (roles/editor)</span></p></div>
+  </div>
+  <p>Los roles de las cuentas de servicio se pueden asignar a grupos o usuarios.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo de cuenta de servicio</th><th>Permisos</th><th>¿Visible en la página?</th></tr></thead>
+    <tbody>
+      <tr><td>Creada por el usuario</td><td>Roles predefinidos</td><td>Sí</td></tr>
+      <tr><td>Predeterminada</td><td>Roles básicos y predefinidos (roles/editor)</td><td>Sí</td></tr>
+      <tr><td>Administrada por Google</td><td>Roles básicos (roles/editor)</td><td>No</td></tr>
+    </tbody></table></div>
+  <div class="callout warn"><p>Las cuentas predeterminadas reciben <code>roles/editor</code>, un rol muy amplio. Para producción, crea cuentas de servicio propias con roles predefinidos mínimos.</p></div>
+
+  <h4>¿Cómo se autentican? Con claves</h4>
+  <div class="grid cols-2">
+    <div class="card green"><span class="icon">☁️</span><h4>Claves administradas por GCP</h4>
+      <ul><li><b>No se pueden descargar</b>.</li><li>Rotan automáticamente con un máximo de <b>2 semanas</b>.</li></ul></div>
+    <div class="card red"><span class="icon">📥</span><h4>Claves administradas por el usuario</h4>
+      <ul><li>El usuario crea y rota las claves.</li><li><b>Sí se pueden descargar</b>.</li><li>El usuario es el <b>único responsable</b> de su gestión y seguridad.</li></ul></div>
+  </div>
+  <div class="callout exam"><p>Si el enunciado destaca «seguridad de credenciales» → prefiere claves <b>administradas por GCP</b> (no descargables, rotación automática) o, mejor, <b>Workload Identity Federation</b> (ampliación) sin claves. Las claves descargables son el riesgo.</p></div>
+
+  <h4>Recuperar una cuenta de servicio borrada</h4>
+  <p>Se pueden borrar y recuperar en caso de borrado accidental, si cumplen <b>ambos</b> criterios:</p>
+  <div class="grid cols-2">
+    <div class="card"><span class="icon">⏳</span><h4>Menos de 30 días</h4><p>Se borró hace menos de 30 días. Pasado ese plazo, se elimina de forma permanente.</p></div>
+    <div class="card red"><span class="icon">🔤</span><h4>Sin homónima</h4><p>No existe otra cuenta de servicio con el mismo nombre. Si coincide con la nueva, no se puede recuperar la original.</p></div>
+  </div>
+  <p>Para recuperarla se debe indicar su <b>ID numérico</b> (21 dígitos, identifica de forma única la cuenta). Ejemplo: si se borra una cuenta y se crea otra con el mismo nombre, la segunda tendrá un ID numérico totalmente diferente.</p>
+
+  <div class="flow v">
+    <div class="step"><b>1. Explorador de registros</b>Cloud Logging → Logs Explorer</div>
+    <div class="step yellow"><b>2. Consulta</b><code>resource.type="service_account" resource.labels.email_id="SERVICE_ACCOUNT_EMAIL" "DeleteServiceAccount"</code></div>
+    <div class="step green"><b>3. Localizar el ID numérico</b>Buscar el ID de 21 dígitos en la entrada del registro</div>
+    <div class="step purple"><b>4. Ejecutar gcloud</b><code>gcloud beta iam service-accounts undelete &lt;ACCOUNT_ID&gt;</code></div>
+  </div>
+  <pre class="cmd"><span class="c"># Consulta del Explorador de registros</span>
+resource.type="service_account" resource.labels.email_id="SERVICE_ACCOUNT_EMAIL" "DeleteServiceAccount"
+
+<span class="c"># Recuperar la cuenta de servicio (ID numérico de 21 dígitos)</span>
+gcloud beta iam service-accounts undelete &lt;ACCOUNT_ID&gt;</pre>
+
+  <h3>Organization Policy y gobierno <span class="badge upd">Ampliación</span></h3>
+  <div class="callout update"><p><b>Ampliación (conocimiento general del examen, no está en el documento original):</b> <b>Organization Policy Service</b> aplica <i>restricciones</i> (constraints) heredables en la jerarquía, p. ej. restringir regiones permitidas, prohibir la creación de claves de cuenta de servicio o IP externas en VM. Complementa IAM: IAM = quién; Organization Policy = qué está permitido a todos, incluso a los propietarios.</p></div>
+
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Elige…</th></tr></thead>
+    <tbody>
+      <tr><td>Permisos mínimos para un servicio concreto</td><td>Rol <b>predefinido</b></td></tr>
+      <tr><td>Ningún rol predefinido encaja (p. ej. solo encender/apagar VM)</td><td>Rol <b>personalizado</b></td></tr>
+      <tr><td>Aplicar permisos a muchas personas</td><td><b>Grupo de Google</b></td></tr>
+      <tr><td>Identidad para una aplicación/VM</td><td><b>Cuenta de servicio</b></td></tr>
+      <tr><td>Sincronizar AD/LDAP con Google</td><td><b>GCDS</b></td></tr>
+      <tr><td>Login con credenciales corporativas</td><td><b>SSO SAML 2.0</b></td></tr>
+      <tr><td>Auditar quién modificó configuración</td><td>Audit Logs <b>Admin Activity</b></td></tr>
+      <tr><td>Seguridad de claves de cuenta de servicio</td><td>Claves <b>administradas por GCP</b> / Workload Identity Federation</td></tr>
+    </tbody></table></div>
+
+  <h3>Autoevaluación</h3>
+  <details class="qa"><summary>Un equipo de operaciones debe poder encender y apagar VM de Compute Engine pero no modificarlas. Ningún rol predefinido lo permite exactamente. ¿Qué haces?</summary>
+    <p>Crear un <b>rol personalizado</b> con solo los permisos de encender/apagar (<code>gcloud iam roles create …</code>) y asignarlo a un <b>grupo</b> de Google.</p></details>
+  <details class="qa"><summary>La empresa tiene Active Directory on-premises y quiere que los empleados usen sus credenciales actuales en GCP sin que los cambios en Google modifiquen AD. ¿Solución?</summary>
+    <p><b>GCDS</b> (sincronización unidireccional programada desde AD/LDAP) más <b>SSO con federación SAML 2.0</b> en Cloud Identity. Si el IdP no soporta SAML2: ADFS, Ping u Okta.</p></details>
+  <details class="qa"><summary>Necesitas saber quién creó una instancia de VM y quién cambió un permiso IAM la semana pasada. ¿Qué log consultas?</summary>
+    <p><b>Registros de auditoría de actividad del administrador</b> (Admin Activity), en Logging dentro de «Operaciones».</p></details>
+  <details class="qa"><summary>Se borró por error una cuenta de servicio hace 12 días y después se creó otra con el mismo nombre. ¿Puedes recuperar la original?</summary>
+    <p><b>No</b>: aunque está dentro de los 30 días, existe otra cuenta con el mismo nombre. Recuperar exige &lt; 30 días <b>y</b> que no exista una homónima; además se necesita el ID numérico (21 dígitos).</p></details>
+  <details class="qa"><summary>Una aplicación fuera de GCP necesita acceder a Cloud Storage. El equipo de seguridad prohíbe descargar claves de cuentas de servicio. ¿Qué recomiendas?</summary>
+    <p><b>Workload Identity Federation</b> (ampliación): credenciales de corta duración mediante federación con el proveedor de identidad externo, sin claves descargables gestionadas por el usuario.</p></details>
+</section>

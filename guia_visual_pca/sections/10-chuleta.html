@@ -1,0 +1,82 @@
+<section class="chapter" id="cap-14" data-title="Chuleta final y glosario" data-icon="🧠">
+  <div class="chapter-head"><div class="chapter-num">14</div>
+    <div><h2>Chuleta final: decisiones rápidas</h2><p class="lead">Repaso de última hora: palabras clave del enunciado → servicio recomendado.</p></div></div>
+
+  <h3>Palabras clave → servicio</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Si el enunciado dice…</th><th>Piensa en…</th><th>Capítulo</th></tr></thead>
+    <tbody>
+      <tr><td>Transacciones relacionales globales, consistencia fuerte multirregión</td><td>Cloud Spanner</td><td>04</td></tr>
+      <tr><td>Relacional gestionado MySQL/PostgreSQL/SQL Server, una región</td><td>Cloud SQL</td><td>04</td></tr>
+      <tr><td>Series temporales / IoT, miles de millones de filas, baja latencia</td><td>Bigtable</td><td>04</td></tr>
+      <tr><td>Analítica SQL sobre petabytes</td><td>BigQuery</td><td>04</td></tr>
+      <tr><td>Caché en memoria, sesiones, leaderboards</td><td>Memorystore</td><td>04</td></tr>
+      <tr><td>Documentos, móvil/web en tiempo real</td><td>Firestore</td><td>04</td></tr>
+      <tr><td>Archivos compartidos NFS</td><td>Filestore</td><td>03</td></tr>
+      <tr><td>Backups poco accedidos, 1 vez al año</td><td>Cloud Storage Archive</td><td>03</td></tr>
+      <tr><td>Patrón de acceso desconocido / cambiante</td><td>Cloud Storage con Autoclass</td><td>03</td></tr>
+      <tr><td>Disco temporal de máximo rendimiento, datos desechables</td><td>SSD local</td><td>03</td></tr>
+      <tr><td>Conexión privada, ancho de banda alto y latencia estable on-prem ↔ GCP</td><td>Cloud Interconnect (Dedicated/Partner)</td><td>05</td></tr>
+      <tr><td>Conexión cifrada rápida por Internet, 99,99 % de SLA</td><td>HA VPN</td><td>05</td></tr>
+      <tr><td>Reglas de WAF, mitigación DDoS</td><td>Cloud Armor</td><td>05</td></tr>
+      <tr><td>Evitar exfiltración de datos de servicios gestionados</td><td>VPC Service Controls</td><td>05</td></tr>
+      <tr><td>VM sin IP pública que sale a Internet</td><td>Cloud NAT</td><td>05</td></tr>
+      <tr><td>Contenedores sin gestionar infraestructura, HTTP, escala a cero</td><td>Cloud Run</td><td>08</td></tr>
+      <tr><td>Control total de Kubernetes sin gestionar nodos</td><td>GKE Autopilot</td><td>07</td></tr>
+      <tr><td>Carga tolerante a fallos y barata</td><td>VM Spot / preemptible</td><td>06</td></tr>
+      <tr><td>Eventos asíncronos desacoplados, ingestión de mensajes</td><td>Pub/Sub</td><td>09</td></tr>
+      <tr><td>Pipeline batch/streaming gestionado (Apache Beam)</td><td>Dataflow</td><td>09</td></tr>
+      <tr><td>Migrar Hadoop/Spark existentes</td><td>Dataproc</td><td>09</td></tr>
+      <tr><td>Orquestar flujos de trabajo (Airflow)</td><td>Cloud Composer</td><td>09</td></tr>
+      <tr><td>Imágenes de contenedor y paquetes</td><td>Artifact Registry</td><td>10</td></tr>
+      <tr><td>Quién hizo qué, dónde y cuándo</td><td>Cloud Audit Logs</td><td>02</td></tr>
+      <tr><td>Aplicación a aplicación sin claves de usuario</td><td>Cuenta de servicio</td><td>02</td></tr>
+    </tbody></table></div>
+
+  <h3>Reglas de oro</h3>
+  <div class="grid cols-3">
+    <div class="card red"><h4>🔐 Seguridad</h4><ul><li>Mínimo privilegio, roles predefinidos antes que básicos.</li><li>Permisos a grupos, no a usuarios.</li><li>Evita claves de cuenta de servicio descargables.</li></ul></div>
+    <div class="card green"><h4>🧱 Fiabilidad</h4><ul><li>Multizona por defecto; multirregión si el RTO/RPO lo pide.</li><li>Instancias efímeras y sin estado detrás de un MIG.</li><li>Define SLI/SLO antes de alertar.</li></ul></div>
+    <div class="card yellow"><h4>💰 Costes</h4><ul><li>Elige la clase de almacenamiento por patrón de acceso.</li><li>Spot para cargas tolerantes.</li><li>Presupuestos, alertas y exportación de facturación a BigQuery.</li></ul></div>
+  </div>
+
+  <h3>Cambios respecto a los apuntes originales</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Apuntes</th><th>Hoy</th></tr></thead>
+    <tbody>
+      <tr><td><code>gsutil</code></td><td><code>gcloud storage</code> (gsutil sale de la gcloud CLI tras mar-2027)</td></tr>
+      <tr><td>Deployment Manager</td><td>Infrastructure Manager (Terraform); DM sin soporte desde 1-abr-2026 y apagado el 30-jun-2027</td></tr>
+      <tr><td>Container Registry</td><td>Artifact Registry</td></tr>
+      <tr><td>Cloud Debugger</td><td>Apagado el 31-may-2023</td></tr>
+      <tr><td>Cloud Source Repositories</td><td>End of Sale; usar Secure Source Manager o Git externo</td></tr>
+      <tr><td>Cloud Functions</td><td>Cloud Run functions (ago-2024)</td></tr>
+      <tr><td>Anthos</td><td>GKE Enterprise / Cloud Service Mesh</td></tr>
+      <tr><td>Stackdriver / Cloud Operations</td><td>Google Cloud Observability</td></tr>
+      <tr><td>pd-extreme, pd-ssd…</td><td>Hyperdisk (Balanced, Extreme, Throughput, ML, Balanced HA)</td></tr>
+    </tbody></table></div>
+
+  <h3>Glosario exprés</h3>
+  <div class="grid cols-3">
+    <div class="card"><h4>RTO</h4><p>Tiempo máximo tolerable para recuperar el servicio.</p></div>
+    <div class="card"><h4>RPO</h4><p>Pérdida máxima de datos tolerable, medida en tiempo.</p></div>
+    <div class="card"><h4>SLI / SLO / SLA</h4><p>Indicador medido / objetivo interno / compromiso contractual.</p></div>
+    <div class="card"><h4>IOPS</h4><p>Operaciones de lectura/escritura por segundo.</p></div>
+    <div class="card"><h4>IaC</h4><p>Infraestructura como código (Terraform, Infra Manager).</p></div>
+    <div class="card"><h4>CMEK</h4><p>Clave de cifrado gestionada por el cliente (Cloud KMS).</p></div>
+  </div>
+
+  <h3>Autoevaluación final</h3>
+  <details class="qa"><summary>Una app necesita transacciones SQL consistentes entre Europa y EE. UU. con latencia baja de lectura. ¿Qué base de datos?</summary><p><b>Cloud Spanner</b> en configuración multirregión: es relacional, con consistencia fuerte global. Cloud SQL no escala en escritura entre regiones.</p></details>
+  <details class="qa"><summary>Quieres reducir costes de datos con acceso impredecible sin gestionar reglas de ciclo de vida.</summary><p><b>Autoclass</b> en el bucket: mueve objetos entre clases según el acceso y evita cargos de recuperación y eliminación temprana en esos objetos.</p></details>
+  <details class="qa"><summary>Un auditor pide saber quién eliminó una VM. ¿Qué consultas?</summary><p>Los <b>Cloud Audit Logs de actividad del administrador</b> (siempre activos) en Cloud Logging.</p></details>
+  <details class="qa"><summary>Tu aplicación on-prem necesita 10 Gbps estables hacia GCP.</summary><p><b>Dedicated Interconnect</b> (o Partner Interconnect si no estás en una colocation de Google). Una VPN no garantiza ese ancho de banda.</p></details>
+  <details class="qa"><summary>Migras una canalización de despliegue que usaba Container Registry y Deployment Manager. ¿Con qué la sustituyes?</summary><p><b>Artifact Registry</b> para imágenes e <b>Infrastructure Manager</b> (Terraform) para la infraestructura como código.</p></details>
+
+  <h3>Fuentes y siguientes pasos</h3>
+  <ul>
+    <li><a href="https://cloud.google.com/learn/certification/guides/professional-cloud-architect">Guía oficial del examen PCA</a></li>
+    <li><a href="https://cloud.google.com/architecture/framework">Google Cloud Well-Architected Framework</a></li>
+    <li><a href="https://docs.cloud.google.com/deployment-manager/docs/deprecations">Aviso de retirada de Deployment Manager</a></li>
+    <li><a href="https://docs.cloud.google.com/storage/docs/autoclass">Autoclass</a> · <a href="https://docs.cloud.google.com/compute/docs/disks/hyperdisks">Hyperdisk</a> · <a href="https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud">gsutil → gcloud storage</a></li>
+  </ul>
+</section>
