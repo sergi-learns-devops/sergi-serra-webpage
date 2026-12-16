@@ -27,3 +27,7 @@ Blog dentro del propio sitio (decisión del usuario: no subdominio), con traducc
 - L2: usuario eligió blog en `/blog` dentro del dominio; guías aplazadas.
 - L3: usuario: «las entradas las escribiré en catalán o castellano. Estaría bien programar un agente para que cuando deje el fichero .md sea capaz de traducirlo a los idiomas que falten. Lo ves bien?»
 - L4: usuario eligió «Traducción automática y publicar» como flujo de traducción.
+- L5 (implementación): las traducciones de una misma entrada se enlazan mediante `translationKey` en el frontmatter (los slugs difieren por idioma, no sirven para agrupar). Obligatorio cuando la entrada existe en más de un idioma.
+- L6 (verificación): `npm run build` limpio — 10 páginas: listados `/blog`, `/ca/blog`, `/en/blog`, entradas en los 3 idiomas, RSS en 3 idiomas, sitemap con blog, canonical/hreflang/x-default correctos por entrada, nav Blog en home, 404 y páginas de blog. `npm run spellcheck` NO ejecutado: hunspell no instalado en esta máquina (verificación no disponible; revisar copy manualmente o con diccionarios instalados).
+- L7 (commits, rama `feat/blog`): 6d07ced (colección + SEO props + nav), cb56ada (páginas blog), 50de4eb (RSS), 1692024 (entrada de estreno + docs), e3c71a0 (tracking ODD).
+- L8: el README documenta el flujo: crear `.md` en `src/content/blog/<lang>/`, pedir al agente «traduzca y publique la entrada» para generar el resto de idiomas.
