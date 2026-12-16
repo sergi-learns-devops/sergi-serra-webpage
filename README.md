@@ -57,13 +57,48 @@ desarrollo full-stack  →  diseño UI/UX  →  QA
 
 ```
 src/
-├── components/      # Hero, About, Skills, Certifications, Projects, VibeCoding, Contact
+├── components/      # Hero, About, Skills, Certifications, Projects, VibeCoding, Contact, BlogList
+├── content/
+│   └── blog/        # Entradas del blog: <lang>/<slug>.md (es, ca, en)
 ├── i18n/            # ca.json, en.json, es.json + ui.ts (utilidades)
-├── layouts/         # BaseLayout.astro (head, header, footer, lógica de tema)
+├── layouts/         # BaseLayout.astro, BlogPostLayout.astro
 ├── pages/           # index.astro (es), ca/index.astro, en/index.astro, 404.astro
+│   └── blog/        # /blog, /ca/blog, /en/blog + [slug] + rss.xml
 ├── styles/          # global.css (variables de tema claro/oscuro)
+├── utils/           # rss.ts (generación de feeds)
 └── config.ts        # Enlaces (LinkedIn, GitHub, Credly, repo), email y CVs
 ```
+
+---
+
+## Blog
+
+El blog vive en `/blog` (castellano), `/ca/blog` y `/en/blog`, con feed RSS en `/rss.xml`, `/ca/rss.xml` y `/en/rss.xml`.
+
+### Publicar una entrada
+
+1. Crea un fichero Markdown en `src/content/blog/<lang>/<slug>.md`, donde `<lang>` es `es`, `ca` o `en`. El slug del fichero es la URL final: `src/content/blog/es/mi-entrada.md` → `sserra.dev/blog/mi-entrada/`.
+2. El frontmatter obligatorio es:
+
+   ```yaml
+   ---
+   title: "Título de la entrada"
+   description: "Resumen de una línea (SEO y listado)."
+   pubDate: 2026-01-01
+   lang: "es"
+   tags: ["etiqueta1", "etiqueta2"]
+   draft: false            # opcional; true = no se publica ni se lista
+   translationKey: "mi-entrada"  # obligatorio si la entrada tiene traducciones
+   ---
+   ```
+
+3. `npm run build` y a producción. El listado, el RSS, el sitemap, el canonical y los hreflang se generan solos.
+
+Para escribir un borrador sin publicarlo, marca `draft: true`: no se genera página ni aparece en el listado hasta que lo cambies.
+
+### Traducción de entradas
+
+Las entradas se escriben en catalán o castellano. Al añadir (o modificar) un `.md`, pide al agente que «traduzca y publique la entrada»: genera las versiones que falten en los idiomas restantes, con el mismo `pubDate`, `tags` y `translationKey` (los slugs pueden diferir por idioma), y las publica. Revisa si quieres ajustar el resultado antes o después: cada versión es un fichero independiente y editable.
 
 ---
 
