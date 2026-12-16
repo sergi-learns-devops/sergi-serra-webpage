@@ -45,3 +45,12 @@ export function localizedPath(lang: Lang, path = ''): string {
   if (lang === defaultLang) return `/${clean}`;
   return `/${lang}/${clean}`;
 }
+
+/**
+ * Slug localizado de la sección de guías: /guias/ (es), /ca/guies/, /en/guides/.
+ * `tail` se añade sin barra inicial (p. ej. `pca/es/`).
+ */
+export function guidesPath(lang: Lang, tail = ''): string {
+  const slug = { es: 'guias', ca: 'guies', en: 'guides' }[lang];
+  return `${localizedPath(lang, slug)}${tail}`;
+}

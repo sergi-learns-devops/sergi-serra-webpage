@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GuidesIndex from "../../components/GuidesIndex.astro";
+import { getLangFromUrl, useTranslations, localizedPath } from "../../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const siteUrl = Astro.site ?? new URL("https://sserra.dev");
+
+/** La sección cambia de slug por idioma (/guias/, /ca/guies/, /en/guides/). */
+const alternates = [
+  { hreflang: "es-ES", href: new URL(localizedPath("es", "guias") + "/", siteUrl).href },
+  { hreflang: "ca-ES", href: new URL(localizedPath("ca", "guies") + "/", siteUrl).href },
+  { hreflang: "en-US", href: new URL(localizedPath("en", "guides") + "/", siteUrl).href },
+];
+---
+
+<BaseLayout title={`${t.guides.title} — ${t.meta.title.split("·")[0].trim()}`} path="/guias/" alternates={alternates}>
+  <GuidesIndex lang={lang} t={t} />
+</BaseLayout>
