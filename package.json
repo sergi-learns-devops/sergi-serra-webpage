@@ -12,10 +12,16 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "guides": "node scripts/build-guides.mjs",
     "spellcheck": "node scripts/spellcheck.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",
     "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.2.0",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2"
   }
 }
