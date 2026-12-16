@@ -382,6 +382,11 @@
         "name": "GitHubActionsCheatSheet",
         "description": "Guía rápida y visual sobre GitHub Actions. Extraída de los apuntes que tomé mientras hacía el curso sobre esta herramienta.",
         "url": "https://github.com/sergi-learns-devops/GitHubActionsCheatSheet"
+      },
+      {
+        "name": "mdreader",
+        "description": "Lector de archivos Markdown para Windows. Permite visualizar archivos .md con formato y estilo, sin necesidad de instalar un editor completo.",
+        "url": "https://github.com/sergi-learns-devops/mdreader"
       }
     ]
   },

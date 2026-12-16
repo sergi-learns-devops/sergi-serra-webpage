@@ -382,6 +382,11 @@
         "name": "GitHubActionsCheatSheet",
         "description": "Guia ràpida i visual sobre GitHub Actions. Extreta dels apunts que vaig prendre mentre feia el curs sobre aquesta eina.",
         "url": "https://github.com/sergi-learns-devops/GitHubActionsCheatSheet"
+      },
+      {
+        "name": "mdreader",
+        "description": "Lector de fitxers Markdown per a Windows. Permet visualitzar fitxers .md amb format i estil, sense necessitat d'instal·lar un editor complet.",
+        "url": "https://github.com/sergi-learns-devops/mdreader"
       }
     ]
   },
