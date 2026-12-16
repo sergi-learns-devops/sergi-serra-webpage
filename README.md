@@ -75,10 +75,11 @@ src/
 
 El blog vive en `/blog` (castellano), `/ca/blog` y `/en/blog`, con feed RSS en `/rss.xml`, `/ca/rss.xml` y `/en/rss.xml`.
 
-### Publicar una entrada
+### Pasos para crear una nueva entrada
 
-1. Crea un fichero Markdown en `src/content/blog/<lang>/<slug>.md`, donde `<lang>` es `es`, `ca` o `en`. El slug del fichero es la URL final: `src/content/blog/es/mi-entrada.md` → `sserra.dev/blog/mi-entrada/`.
-2. El frontmatter obligatorio es:
+1. **Crea el fichero Markdown** en `src/content/blog/<lang>/<slug>.md`, donde `<lang>` es `es`, `ca` o `en`. El slug del fichero es la URL final: `src/content/blog/es/mi-entrada.md` → `sserra.dev/blog/mi-entrada/`.
+
+2. **Escribe el frontmatter** obligatorio al principio del fichero:
 
    ```yaml
    ---
@@ -87,18 +88,29 @@ El blog vive en `/blog` (castellano), `/ca/blog` y `/en/blog`, con feed RSS en `
    pubDate: 2026-01-01
    lang: "es"
    tags: ["etiqueta1", "etiqueta2"]
-   draft: false            # opcional; true = no se publica ni se lista
-   translationKey: "mi-entrada"  # obligatorio si la entrada tiene traducciones
+   draft: false                   # opcional; true = no se publica ni se lista
+   translationKey: "mi-entrada"   # obligatorio si la entrada tendrá traducciones
    ---
    ```
 
-3. `npm run build` y a producción. El listado, el RSS, el sitemap, el canonical y los hreflang se generan solos.
+   - `title` y `description`: libres, en el idioma de la entrada.
+   - `pubDate`: fecha de publicación (la que ordena el listado).
+   - `lang`: debe coincidir con la carpeta (`es`, `ca`, `en`).
+   - `translationKey`: cualquier identificador estable, igual en todas las traducciones de la misma entrada; enlaza los hreflang y el pie de "también disponible en". Los slugs pueden diferir por idioma.
 
-Para escribir un borrador sin publicarlo, marca `draft: true`: no se genera página ni aparece en el listado hasta que lo cambies.
+3. **Escribe el cuerpo** en Markdown normal: encabezados `##`, listas, código con fences, citas, imágenes.
+
+4. **Previsualiza en local**: `npm run dev` y abre `http://localhost:4321/blog/` (o `/ca/blog/`, `/en/blog/`).
+
+5. **Publica**: `npm run build` y despliegue. El listado, el RSS, el sitemap, el canonical, los hreflang y el JSON-LD se generan solos; no hay que tocar nada más.
 
 ### Traducción de entradas
 
-Las entradas se escriben en catalán o castellano. Al añadir (o modificar) un `.md`, pide al agente que «traduzca y publique la entrada»: genera las versiones que falten en los idiomas restantes, con el mismo `pubDate`, `tags` y `translationKey` (los slugs pueden diferir por idioma), y las publica. Revisa si quieres ajustar el resultado antes o después: cada versión es un fichero independiente y editable.
+Las entradas se escriben en catalán o castellano. Cuando dejes el `.md` listo, **pide al agente que «traduzca y publique la entrada»**: genera las versiones que falten en los idiomas restantes — con el mismo `pubDate`, `tags` y `translationKey`, y slugs adaptados a cada idioma — y las publica automáticamente. Revisa si quieres ajustar el resultado antes o después: cada versión es un fichero independiente y editable.
+
+### Borradores
+
+Para escribir sin publicar, marca `draft: true` en el frontmatter: no se genera página ni aparece en el listado ni en el RSS hasta que lo cambies a `false` (o lo quites).
 
 ---
 
