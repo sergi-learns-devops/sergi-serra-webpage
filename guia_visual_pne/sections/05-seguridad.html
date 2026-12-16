@@ -1,0 +1,292 @@
+<section class="chapter" id="cap-05" data-title="Seguridad de red" data-icon="🛡️">
+  <div class="chapter-head"><div class="chapter-num">05</div>
+    <div><h2>Seguridad de red</h2><p class="lead">Firewall (reglas de VPC y Cloud NGFW), VPC Service Controls, Shared VPC, VPC Peering y Cloud Armor: el bloque de control de tráfico y de perímetro que más se pregunta en el objetivo 6 del examen PNE.</p></div></div>
+
+  <div class="callout info"><p><b>Correcciones al fuente</b> (el documento original no se modifica): «upd» → <code>udp</code> en <code>default-allow-internal</code>; «Clodu Armor» → Cloud Armor; «accesión» → «acción»; «Managed Protection Plus» → <b>Cloud Armor Enterprise</b> (ver actualización). Resto de datos, cifras y comandos tal cual el fuente.</p></div>
+
+  <div class="grid cols-4">
+    <div class="card red"><span class="icon">🧱</span><h4>Firewall</h4><p>Reglas de VPC y políticas Cloud NGFW: qué entra y sale de cada VM.</p></div>
+    <div class="card purple"><span class="icon">🏛️</span><h4>VPC Service Controls</h4><p>Perímetros de servicio a nivel de organización contra exfiltración de datos.</p></div>
+    <div class="card teal"><span class="icon">🤝</span><h4>Shared VPC / Peering</h4><p>Redes compartidas o emparejadas entre proyectos y organizaciones.</p></div>
+    <div class="card yellow"><span class="icon">🛡️</span><h4>Cloud Armor</h4><p>WAF y protección DDoS en el borde de Google.</p></div>
+  </div>
+
+  <!-- ===================== IAP DESKTOP ===================== -->
+  <h3>Acceso a VM sin IP pública: IAP Desktop</h3>
+  <p>Si la estación de trabajo usa <b>Windows</b>, se puede usar la aplicación <b>IAP Desktop</b> para conectarse (RDP/SSH) a las VM a través de IAP.</p>
+
+  <!-- ===================== FIREWALL ===================== -->
+  <h3>Cloud Firewall — reglas de firewall de VPC</h3>
+  <p>Se aplican a <b>un proyecto y a una red</b> determinada. Permiten o rechazan conexiones <b>hacia o desde</b> instancias de VM según tu configuración. Las reglas <b>habilitadas siempre se aplican</b>: protegen las instancias sin importar su configuración ni su sistema operativo, <b>incluso si no se han iniciado</b>.</p>
+
+  <div class="grid cols-2">
+    <div class="card red"><span class="icon">📋</span><h4>Características de las reglas de VPC</h4>
+      <ul>
+        <li>Cada regla se aplica a conexión <b>entrante o saliente, pero no a ambas</b>.</li>
+        <li>IPv4 siempre; <b>IPv6</b> en VPC con ese protocolo habilitado. CIDR (p. ej. <code>192.168.1.0/24</code>).</li>
+        <li>Una regla contiene rangos <b>IPv4 o IPv6, pero no ambos</b>.</li>
+        <li>La acción de cada regla es <b>allow</b> o <b>deny</b>; afecta mientras se aplique.</li>
+        <li>Al crearla hay que elegir una <b>red VPC</b> (la configuración está asociada a ella), aunque la regla se aplique a nivel de instancia.</li>
+        <li><b>No reensambla</b> paquetes TCP fragmentados: solo se aplica al <b>primer fragmento</b> (contiene el encabezado TCP).</li>
+      </ul></div>
+    <div class="card"><span class="icon">🏷️</span><h4>Segmentación</h4>
+      <ul>
+        <li>Se pueden usar <b>etiquetas de red (network tags)</b> y reglas de firewall para segmentar el tráfico.</li>
+        <li>Redes de <b>modo automático</b>: crean una subred en cada región automáticamente.</li>
+        <li>Redes de <b>modo personalizado</b>: empiezan sin subredes (control total); puede haber <b>más de una subred por región</b>.</li>
+      </ul></div>
+  </div>
+
+  <h4>Máximo de conexiones con estado por instancia</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo de máquina</th><th>Cantidad máxima de conexiones con estado</th></tr></thead>
+    <tbody>
+      <tr><td>Máquinas de núcleo compartido</td><td>130.000</td></tr>
+      <tr><td>Instancias con 1 a 8 vCPU</td><td>130.000 conexiones <b>por vCPU</b></td></tr>
+      <tr><td>Instancias con más de 8 vCPU</td><td>1.040.000 conexiones en total</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Reglas predeterminadas (red por defecto)</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Regla</th><th>Dir.</th><th>Prioridad</th><th>Origen</th><th>Acción</th><th>Protocolo : puertos</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td><code>default-allow-internal</code></td><td>ingress</td><td>65534</td><td>10.128.0.0/9</td><td>allow</td><td>tcp: 0-65535, udp: 0-65535</td><td>Conexiones entrantes a VM desde otras VM de la misma VPC.</td></tr>
+      <tr><td><code>default-allow-ssh</code></td><td>ingress</td><td>65534</td><td>0.0.0.0/0</td><td>allow</td><td>tcp: 22</td><td>SSH, SCP o SFTP.</td></tr>
+      <tr><td><code>default-allow-rdp</code></td><td>ingress</td><td>65534</td><td>0.0.0.0/0</td><td>allow</td><td>tcp: 3389</td><td>RDP de Microsoft.</td></tr>
+      <tr><td><code>default-allow-icmp</code></td><td>ingress</td><td>65535 (según fuente)</td><td>0.0.0.0/0</td><td>allow</td><td>icmp</td><td>Permite usar <code>ping</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info"><p>Ampliación (no verificada en el MCP): en la documentación oficial las cuatro reglas por defecto tienen prioridad <b>65534</b>; <b>65535</b> es la prioridad de las reglas <b>implícitas</b> (permitir todo el egress / denegar todo el ingress). Si una pregunta usa la cifra del fuente, léela con ese matiz. Menor número = mayor prioridad.</p></div>
+
+  <!-- ===================== CLOUD NGFW ===================== -->
+  <h3>Cloud NGFW y orden de evaluación <span class="badge upd">actualizado</span></h3>
+  <div class="callout update"><p>El fuente habla solo de «reglas de firewall de VPC». Hoy el producto es <b>Cloud Next Generation Firewall (Cloud NGFW)</b>. Las reglas de VPC tienen menos funciones: la <b>buena práctica es usar políticas de firewall</b>.</p></div>
+
+  <div class="grid cols-3">
+    <div class="card green"><span class="icon">🟢</span><h4>Essentials <span class="badge green">gratis</span></h4>
+      <ul><li>IP, puertos y protocolos</li><li>Tags seguros (secure tags)</li><li>Grupos de direcciones</li><li>Inspección con estado</li></ul></div>
+    <div class="card yellow"><span class="icon">🟡</span><h4>Standard</h4>
+      <ul><li>Objetos <b>FQDN</b></li><li><b>Geolocalización</b></li><li>Inteligencia de amenazas</li><li>Cobro por GiB norte-sur</li></ul></div>
+    <div class="card red"><span class="icon">🔴</span><h4>Enterprise</h4>
+      <ul><li><b>IDPS</b> (prevención de intrusiones)</li><li>Sandbox antimalware</li><li>Filtrado de URL e inspección TLS</li><li>Cobro por endpoint + GiB</li></ul></div>
+  </div>
+
+  <h4>Tipos de política</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tipo</th><th>Ámbito</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td><b>Jerárquica</b></td><td>Organización / carpeta</td><td>Se evalúa primero; delega con <code>goto_next</code> (ampliación).</td></tr>
+      <tr><td><b>De red global</b></td><td>Red VPC (global)</td><td>Sustituye/complementa las reglas de VPC.</td></tr>
+      <tr><td><b>De red regional</b></td><td>Red VPC, una región</td><td>Para reglas por región.</td></tr>
+      <tr><td><b>De sistema regional</b></td><td>Región</td><td>Gestionada por Google; <b>solo</b> se puede activar/desactivar el registro (logging).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Orden de evaluación</h4>
+  <div class="flow">
+    <div class="step purple"><b>1 · Jerárquicas</b>Organización → carpeta</div>
+    <div class="step yellow"><b>2 · Sistema regional</b>Gestionada por Google</div>
+    <div class="step green"><b>3 · Reglas de VPC / política de red</b>Por prioridad (nº menor gana)</div>
+    <div class="step red"><b>4 · Implícitas</b>Allow egress · Deny ingress</div>
+  </div>
+  <figure class="diagram">
+    <svg viewBox="0 0 760 170" role="img" aria-label="Paquete que atraviesa en orden políticas jerárquicas, sistema regional, reglas de VPC o políticas de red y reglas implícitas hasta la VM">
+      <defs><marker id="ah05a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box fill-b" x="5" y="55" width="80" height="50" rx="10"/><text x="45" y="85" text-anchor="middle">Paquete</text>
+      <rect class="box p fill-p" x="115" y="40" width="130" height="80" rx="10"/><text x="180" y="70" text-anchor="middle">Jerárquica</text><text class="sm" x="180" y="90" text-anchor="middle">org / carpeta</text><text class="sm" x="180" y="106" text-anchor="middle">allow · deny · next</text>
+      <rect class="box y fill-y" x="275" y="40" width="130" height="80" rx="10"/><text x="340" y="70" text-anchor="middle">Sistema regional</text><text class="sm" x="340" y="90" text-anchor="middle">gestionada</text><text class="sm" x="340" y="106" text-anchor="middle">por Google</text>
+      <rect class="box g fill-g" x="435" y="40" width="130" height="80" rx="10"/><text x="500" y="70" text-anchor="middle">Reglas VPC /</text><text x="500" y="88" text-anchor="middle">política de red</text><text class="sm" x="500" y="106" text-anchor="middle">por prioridad</text>
+      <rect class="box r fill-r" x="595" y="40" width="130" height="80" rx="10"/><text x="660" y="70" text-anchor="middle">Implícitas</text><text class="sm" x="660" y="90" text-anchor="middle">65535</text><text class="sm" x="660" y="106" text-anchor="middle">allow out · deny in</text>
+      <path class="line" d="M85 80 L115 80" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M245 80 L275 80" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M405 80 L435 80" style="marker-end:url(#ah05a)"/>
+      <path class="line" d="M565 80 L595 80" style="marker-end:url(#ah05a)"/>
+    </svg>
+    <figcaption>Una política superior que decide (allow/deny) corta la evaluación; las inferiores solo se consultan si la superior delega o no coincide.</figcaption>
+  </figure>
+
+  <div class="callout exam"><p>«Una regla en la VPC permite SSH pero sigue bloqueado» → mira primero las <b>políticas jerárquicas</b> (org/carpeta): se evalúan <b>antes</b>. «Bloquear tráfico por país o por nombre de dominio» → <b>Cloud NGFW Standard</b> (geolocalización / FQDN). «Inspeccionar TLS, IDPS o filtrar URL» → <b>Enterprise</b>. Cloud IDS solo <b>detecta</b>; para <b>bloquear</b> usa NGFW Enterprise.</p></div>
+  <p class="sm"><span class="badge upd">ampliación</span> <b>Secure Web Proxy</b> (proxy de salida gestionado para controlar tráfico web saliente) también forma parte del temario actual.</p>
+
+  <!-- ===================== VPC SC ===================== -->
+  <h3>VPC Service Controls</h3>
+  <p>Mejoran la capacidad de <b>mitigar el riesgo de robo (exfiltración) de datos</b> de servicios de Google Cloud, como <b>Cloud Storage y BigQuery</b>. Permiten crear <b>perímetros</b> que protegen los recursos y datos de los servicios que especifiques de forma explícita. Los clientes dentro de un perímetro con acceso privado a los recursos <b>no pueden acceder a recursos no autorizados fuera del perímetro</b>.</p>
+
+  <div class="callout warn"><p>Se crean a <b>nivel de organización</b> (política de acceso), <b>no a nivel de proyecto</b>.</p></div>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 330" role="img" aria-label="Dos perímetros de servicio de VPC Service Controls con proyectos y servicios, un puente perimetral entre ellos, red local por VPN o Interconnect autorizada y Internet bloqueado por reglas de entrada">
+      <defs><marker id="ah05b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box p fill-p" x="10" y="20" width="300" height="200" rx="16" stroke-dasharray="8 5"/><text x="160" y="44" text-anchor="middle">Perímetro A</text>
+      <rect class="box g fill-g" x="30" y="70" width="120" height="60" rx="8"/><text x="90" y="95" text-anchor="middle">Proyecto 1</text><text class="sm" x="90" y="113" text-anchor="middle">BigQuery</text>
+      <rect class="box g fill-g" x="170" y="70" width="120" height="60" rx="8"/><text x="230" y="95" text-anchor="middle">Proyecto 2</text><text class="sm" x="230" y="113" text-anchor="middle">Cloud Storage</text>
+      <text class="sm" x="160" y="165" text-anchor="middle">Clientes dentro: acceso privado</text>
+      <text class="sm" x="160" y="185" text-anchor="middle">a recursos autorizados</text>
+      <rect class="box p fill-p" x="450" y="20" width="300" height="200" rx="16" stroke-dasharray="8 5"/><text x="600" y="44" text-anchor="middle">Perímetro B</text>
+      <rect class="box g fill-g" x="470" y="70" width="120" height="60" rx="8"/><text x="530" y="95" text-anchor="middle">Proyecto 3</text><text class="sm" x="530" y="113" text-anchor="middle">Cloud Storage</text>
+      <rect class="box g fill-g" x="610" y="70" width="120" height="60" rx="8"/><text x="670" y="95" text-anchor="middle">Proyecto 4</text><text class="sm" x="670" y="113" text-anchor="middle">Memorystore</text>
+      <path class="line" d="M290 100 L330 100 M430 100 L470 100" style="stroke:#8e44ad"/>
+      <rect class="box y fill-y" x="330" y="75" width="100" height="50" rx="10"/><text x="380" y="98" text-anchor="middle">Puente</text><text class="sm" x="380" y="114" text-anchor="middle">perimetral</text>
+      <rect class="box fill-b" x="10" y="260" width="200" height="55" rx="10"/><text x="110" y="282" text-anchor="middle">Red local</text><text class="sm" x="110" y="300" text-anchor="middle">VPN / Interconnect autorizada</text>
+      <path class="line" d="M110 260 L110 220" style="marker-end:url(#ah05b)"/>
+      <rect class="box r fill-r" x="330" y="260" width="200" height="55" rx="10"/><text x="430" y="282" text-anchor="middle">Internet</text><text class="sm" x="430" y="300" text-anchor="middle">bloqueado salvo reglas de entrada</text>
+      <path class="line" d="M430 260 L430 225 L330 190" style="stroke:#ea4335;stroke-dasharray:6 4"/>
+      <rect class="box t fill-t" x="570" y="260" width="180" height="55" rx="10"/><text x="660" y="282" text-anchor="middle">Reglas ingress /</text><text class="sm" x="660" y="300" text-anchor="middle">egress entre perímetros</text>
+    </svg>
+    <figcaption>Perímetros que aíslan proyectos y servicios; el puente permite la comunicación entre perímetros distintos; la red local entra por VPN/Interconnect autorizada.</figcaption>
+  </figure>
+
+  <h4>Casos de uso</h4>
+  <ul>
+    <li>Aislar recursos de Google Cloud y redes de VPC en <b>perímetros de servicio</b>.</li>
+    <li><b>Extender los perímetros a redes locales</b> mediante VPN autorizadas o redes VPC de la zona de destino de Cloud Interconnect.</li>
+    <li>Controlar el acceso a recursos de Google Cloud <b>desde Internet</b>.</li>
+    <li>Proteger el intercambio de datos entre perímetros y organizaciones con <b>reglas de entrada y salida</b>.</li>
+    <li>Acceso <b>adaptado al contexto</b> según atributos del cliente mediante reglas de entrada.</li>
+  </ul>
+  <p>Existe una lista oficial de productos y servicios compatibles; entre ellos se destaca <b>Memorystore</b>.</p>
+  <div class="callout info"><p>El fuente afirma que «solo se puede acceder a los recursos si se está dentro de la red corporativa». Es una simplificación: el acceso desde fuera del perímetro se puede permitir de forma explícita con <b>reglas de entrada</b> (niveles de acceso / atributos del cliente), como indican sus propios casos de uso.</p></div>
+
+  <h4>Dry run — modo de ejecución de pruebas</h4>
+  <p>Es difícil prever el impacto de crear o cambiar un perímetro. Con <b>dry run</b> se crean perímetros nuevos o se modifican existentes <b>sin impacto</b> en el entorno: <b>nunca se bloquean</b> las solicitudes que infringen la nueva configuración.</p>
+  <div class="flow">
+    <div class="step"><b>1 · Crear en dry run</b>Perímetro nuevo o cambios</div>
+    <div class="step yellow"><b>2 · Analizar logs</b>Buscar rechazos (violaciones)</div>
+    <div class="step purple"><b>3 · Ajustar</b>Corregir la configuración</div>
+    <div class="step green"><b>4 · Aplicar</b>Pasar a modo enforced</div>
+  </div>
+
+  <h4>Perimeter bridge — puentes perimetrales</h4>
+  <p>Permiten que proyectos y servicios de <b>diferentes perímetros</b> se comuniquen. Según el fuente, los puentes perimetrales <b>solo se pueden crear entre dos proyectos</b>.</p>
+  <div class="callout info"><p>No verificado en el MCP: la documentación oficial describe el puente como un recurso que une <b>perímetros</b> (con proyectos miembros) y es bidireccional; no se ha confirmado la restricción «entre dos proyectos». Conserva el dato del fuente para el examen, pero ten presente que hoy se recomiendan las <b>reglas de entrada y salida</b> frente a los puentes.</p></div>
+
+  <div class="callout exam"><p>«Evitar que un usuario con credenciales válidas copie un bucket de BigQuery/Storage a un proyecto externo» → <b>VPC Service Controls</b> (IAM y firewall no lo impiden). «Probar un perímetro sin romper producción» → <b>dry run</b>. «Dos perímetros deben intercambiar datos» → <b>puente</b> (o reglas ingress/egress). «¿A qué nivel se crea?» → <b>organización</b>.</p></div>
+
+  <!-- ===================== SHARED VPC ===================== -->
+  <h3>Shared VPC</h3>
+  <p>Conecta recursos de <b>varios proyectos</b> a una red VPC común, comunicándose de forma segura y eficiente con <b>IP internas</b> de esa red. Conecta proyectos dentro de la <b>misma organización</b>, en la misma carpeta o en carpetas distintas. Es útil para <b>aislar permisos</b> y acceso a recursos.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 760 250" role="img" aria-label="Un proyecto host con la red VPC y subredes compartidas con dos proyectos de servicio, con las VM de los proyectos de servicio usando las subredes del host">
+      <defs><marker id="ah05c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6678"/></marker></defs>
+      <rect class="box y fill-y" x="230" y="10" width="300" height="100" rx="14"/><text x="380" y="36" text-anchor="middle">Proyecto HOST</text>
+      <text class="sm" x="380" y="56" text-anchor="middle">Red VPC + subredes + rangos secundarios</text>
+      <text class="sm" x="380" y="74" text-anchor="middle">reglas de firewall, rutas…</text>
+      <text class="sm" x="380" y="94" text-anchor="middle">retención (lien) anti-borrado</text>
+      <rect class="box g fill-g" x="40" y="160" width="250" height="75" rx="12"/><text x="165" y="188" text-anchor="middle">Proyecto de servicio A</text><text class="sm" x="165" y="210" text-anchor="middle">VM con IP de subred del host</text>
+      <rect class="box g fill-g" x="470" y="160" width="250" height="75" rx="12"/><text x="595" y="188" text-anchor="middle">Proyecto de servicio B</text><text class="sm" x="595" y="210" text-anchor="middle">VM con IP de subred del host</text>
+      <path class="line" d="M300 110 L200 160" style="marker-end:url(#ah05c)"/>
+      <path class="line" d="M460 110 L560 160" style="marker-end:url(#ah05c)"/>
+    </svg>
+    <figcaption>Un proyecto solo es host o de servicio, nunca ambos; el servicio solo se asocia a un host.</figcaption>
+  </figure>
+
+  <div class="grid cols-2">
+    <div class="card yellow"><span class="icon">🏠</span><h4>Proyecto host</h4>
+      <p>Aquí se crean las redes VPC y sus subredes. Hay que <b>habilitarlo</b> como host:</p>
+      <pre class="cmd">gcloud compute shared-vpc enable &lt;host-project-id&gt;</pre></div>
+    <div class="card green"><span class="icon">🔌</span><h4>Proyecto de servicio</h4>
+      <p>Cualquier proyecto conectado a un host. Para asociarlo:</p>
+      <pre class="cmd">gcloud compute shared-vpc associated-projects add \
+  --host-project=&lt;host-project-id&gt; &lt;service-project-id&gt;</pre></div>
+  </div>
+  <p>Para crear la Shared VPC hace falta el rol <code>roles/compute.xpnAdmin</code>.</p>
+
+  <h4>Características</h4>
+  <ul>
+    <li>Un proyecto <b>no puede ser host y de servicio a la vez</b>; por tanto, un proyecto de servicio no puede ser host de otros.</li>
+    <li>Se pueden crear <b>múltiples proyectos host</b>, pero un proyecto de servicio solo se vincula a <b>un único host</b>.</li>
+    <li>En el host se crean redes, subredes, rangos secundarios, reglas de firewall y otros recursos; el host comparte las <b>subredes seleccionadas</b> (incluidos rangos secundarios) con los proyectos de servicio.</li>
+    <li><b>Retención (lien)</b>: bloqueo especial que evita borrar accidentalmente el proyecto host; se quita automáticamente cuando deja de usarse como Shared VPC.</li>
+    <li>Para limitar quién puede quitar manualmente la retención, se aplica una <b>política a nivel de organización</b> (afecta a todos los proyectos, en vez de proyecto a proyecto).</li>
+    <li><b>Proyecto independiente</b>: no participa en Shared VPC. <b>Red VPC independiente</b>: red no compartida en un proyecto independiente o de servicio.</li>
+  </ul>
+
+  <!-- ===================== PEERING ===================== -->
+  <h3>VPC Peering — intercambio de tráfico entre redes de VPC</h3>
+  <p>Conectividad por <b>IP internas</b> entre dos redes VPC: mismo proyecto, proyectos distintos de la misma organización o proyectos de <b>otras organizaciones</b>. El tráfico permanece en la red de Google, <b>no pasa por Internet pública</b>. Ofrece conectividad IPv4 e IPv6 interna de <b>baja latencia</b>; funciona con Compute Engine, GKE y el entorno flexible de App Engine.</p>
+  <p>Crear y borrar peerings requiere el rol <code>roles/compute.networkAdmin</code>.</p>
+  <pre class="cmd"><span class="c"># Crear un VPC Peering</span>
+gcloud compute networks peering create &lt;peering-name&gt; \
+  --network=&lt;network-name&gt; \
+  --peer-project=&lt;peer-project-id&gt; \
+  --peer-network=&lt;peer-network-name&gt;
+<span class="c"># --peer-project: ID del proyecto que contiene la red a la que conectar</span>
+<span class="c"># --peer-network: nombre de la red con la que se intercambia tráfico</span></pre>
+  <div class="callout warn"><p><b>VPC Peering no soporta subredes que se superpongan (overlapping).</b> <span class="badge upd">ampliación</span> Tampoco es <b>transitivo</b>: si A↔B y B↔C, A no llega a C. Y el peering debe crearse desde <b>ambos lados</b> para quedar activo.</p></div>
+
+  <h4>Cuándo usar qué: Shared VPC vs VPC Peering</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Criterio</th><th>Shared VPC</th><th>VPC Peering</th></tr></thead>
+    <tbody>
+      <tr><td>Alcance</td><td>Misma <b>organización</b></td><td>Misma org u <b>otras organizaciones</b></td></tr>
+      <tr><td>Redes</td><td><b>Una</b> red compartida (control central)</td><td><b>Dos</b> redes independientes, cada una con su administración</td></tr>
+      <tr><td>Administración</td><td>Centralizada en el host (<code>compute.xpnAdmin</code>)</td><td>Descentralizada (<code>compute.networkAdmin</code>)</td></tr>
+      <tr><td>Rangos IP</td><td>Un único espacio de direcciones</td><td><b>No pueden solaparse</b></td></tr>
+      <tr><td>Caso típico</td><td>Equipo de red central + equipos de aplicaciones separados por proyecto</td><td>Conectar VPC de distintas organizaciones o de servicios gestionados</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ===================== CLOUD ARMOR ===================== -->
+  <h3>Cloud Armor</h3>
+  <p>Servicio que protege infraestructura y aplicaciones frente a ataques <b>DDoS</b> de capa 3 o 4, ataques <b>volumétricos de capa 7</b> y otros ataques dirigidos a aplicaciones. Aprovecha la <b>red global y la infraestructura distribuida de Google</b> para detectar y absorber ataques y filtrar tráfico mediante <b>políticas de seguridad</b> configurables por el usuario.</p>
+
+  <div class="callout update"><p><b>Managed Protection Plus ahora se llama Cloud Armor Enterprise.</b> El fuente (con «Managed Protection Plus») describe una suscripción que combina WAF y DDoS Protection con servicios adicionales. Hoy hay <b>dos niveles</b>: <b>Standard</b> y <b>Enterprise</b>. Enterprise tiene modalidad <b>Annual</b> (compromiso de 12 meses) o <b>Paygo</b>; ambas incluyen Adaptive Protection, Google Threat Intelligence, protección DDoS de red avanzada y WAF; <b>solo Enterprise Annual</b> incluye <b>DDoS bill protection</b> y <b>DDoS response support</b>.</p></div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Capacidad</th><th>Standard</th><th>Enterprise Paygo</th><th>Enterprise Annual</th></tr></thead>
+    <tbody>
+      <tr><td>Políticas de seguridad / WAF</td><td>✔</td><td>✔</td><td>✔</td></tr>
+      <tr><td>Adaptive Protection · Threat Intelligence · DDoS de red avanzada</td><td>—</td><td>✔</td><td>✔</td></tr>
+      <tr><td>DDoS bill protection · DDoS response support</td><td>—</td><td>—</td><td>✔</td></tr>
+    </tbody>
+  </table></div>
+  <p>Nota: el brief solo verifica lo que incluye <b>Enterprise</b>; que Standard no incluya esas capacidades avanzadas es una deducción (no verificada en detalle).</p>
+
+  <h4>Criterios con los que se pueden crear políticas de Cloud Armor</h4>
+  <div class="grid cols-3">
+    <div class="card red"><span class="icon">🌐</span><h4>IP</h4><p>La expresión coincide con solicitudes desde una <b>dirección IP</b>.</p></div>
+    <div class="card yellow"><span class="icon">🍪</span><h4>Cookie</h4><p>Solicitudes con una cookie con un <b>valor específico</b>.</p></div>
+    <div class="card green"><span class="icon">🗺️</span><h4>Región</h4><p>Solicitudes desde una <b>región concreta</b>.</p></div>
+    <div class="card purple"><span class="icon">🧭</span><h4>Ruta (path)</h4><p>Si el <b>URI</b> coincide con una <b>expresión regular</b>.</p></div>
+    <div class="card teal"><span class="icon">🔑</span><h4>Cabecera</h4><p>El valor <b>decodificado en Base64</b> del encabezado <code>user-id</code> contiene un valor específico.</p></div>
+    <div class="card"><span class="icon">💉</span><h4>SQLi</h4><p>Conjunto de expresiones <b>preconfiguradas</b> para ataques de <b>inyección SQL</b>.</p></div>
+  </div>
+
+  <div class="callout exam"><p>«Bloquear IP maliciosas, un país o patrones SQLi/XSS delante del balanceador HTTP(S)» → <b>Cloud Armor</b> (política adjunta al servicio de backend). «Absorber un DDoS volumétrico» → Cloud Armor aprovechando la red global de Google. «Protección contra facturas por picos DDoS» → <b>Enterprise Annual</b>. Cloud Armor <b>no</b> sustituye al firewall de VPC: uno filtra en el borde/L7, el otro por VM.</p></div>
+
+  <!-- ===================== CUÁNDO USAR QUÉ ===================== -->
+  <h3>Cuándo usar qué</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Necesidad del enunciado</th><th>Elige</th></tr></thead>
+    <tbody>
+      <tr><td>Permitir/denegar puertos e IP entre VM de una VPC</td><td>Reglas de firewall de VPC / <b>política Cloud NGFW Essentials</b></td></tr>
+      <tr><td>Bloqueo por <b>FQDN</b> o <b>geolocalización</b></td><td>Cloud NGFW <b>Standard</b></td></tr>
+      <tr><td>IDPS, antimalware, inspección TLS, filtrado de URL</td><td>Cloud NGFW <b>Enterprise</b></td></tr>
+      <tr><td>Reglas para toda la organización o carpeta</td><td>Política de firewall <b>jerárquica</b></td></tr>
+      <tr><td>Evitar exfiltración de datos de BigQuery/Storage</td><td><b>VPC Service Controls</b></td></tr>
+      <tr><td>Probar un perímetro sin bloquear</td><td><b>Dry run</b></td></tr>
+      <tr><td>Red común administrada centralmente para varios proyectos</td><td><b>Shared VPC</b></td></tr>
+      <tr><td>Unir dos VPC (incluso de otra org) sin solapamiento</td><td><b>VPC Peering</b></td></tr>
+      <tr><td>WAF y DDoS L3/L4/L7 en el borde</td><td><b>Cloud Armor</b></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ===================== AUTOEVALUACIÓN ===================== -->
+  <h3>Autoevaluación (escenarios PNE)</h3>
+  <details class="qa"><summary>Una regla de VPC de prioridad 100 permite tcp:22 desde 0.0.0.0/0, pero las conexiones SSH fallan. No hay ninguna otra regla de VPC que lo impida. ¿Dónde buscas?</summary>
+    <p>En las <b>políticas de firewall jerárquicas</b> (organización/carpeta) y en las de sistema regional: se evalúan <b>antes</b> que las reglas de VPC. Una regla <code>deny</code> allí prevalece. Usa <b>Firewall Insights</b> o <b>Connectivity Tests</b> para localizar la regla que bloquea.</p></details>
+  <details class="qa"><summary>Quieres bloquear el tráfico saliente hacia un dominio concreto (por nombre) sin mantener listas de IP, y registrar las coincidencias. ¿Qué eliges?</summary>
+    <p><b>Cloud NGFW Standard</b>: soporta objetos <b>FQDN</b> (y geolocalización / inteligencia de amenazas). Essentials solo usa IP, puertos y protocolos; Enterprise añade IDPS/TLS/URL, innecesarios aquí.</p></details>
+  <details class="qa"><summary>Un administrador con rol válido copia datos de un bucket a un proyecto personal. Las reglas de firewall y IAM no lo evitan. ¿Cómo lo mitigas y cómo pruebas el cambio sin afectar a producción?</summary>
+    <p>Crea un <b>perímetro de VPC Service Controls</b> (a nivel de organización) que incluya los proyectos y servicios (Storage/BigQuery). Despliega primero en <b>dry run</b>, revisa los logs de violaciones, ajusta reglas de entrada/salida y después aplica el perímetro.</p></details>
+  <details class="qa"><summary>Dos perímetros de servicio deben compartir datos entre un proyecto de cada uno. ¿Qué recurso usas?</summary>
+    <p>Un <b>perimeter bridge</b> (puente perimetral), que permite la comunicación entre proyectos/servicios de perímetros distintos. Alternativa moderna: <b>reglas de entrada y salida</b>.</p></details>
+  <details class="qa"><summary>Un equipo de red central debe gestionar subredes y firewall mientras tres equipos despliegan VM en proyectos propios usando IP internas de la misma red. ¿Qué diseño y qué rol?</summary>
+    <p><b>Shared VPC</b>: un proyecto host (habilitado con <code>gcloud compute shared-vpc enable</code>) y tres proyectos de servicio asociados. Requiere <code>roles/compute.xpnAdmin</code>. Un proyecto de servicio no puede asociarse a dos hosts.</p></details>
+  <details class="qa"><summary>Tienes que conectar tu VPC con la de otra organización, pero ambas usan 10.0.0.0/16. ¿Funciona VPC Peering?</summary>
+    <p><b>No</b>: VPC Peering no soporta subredes solapadas. Hay que rediseñar los rangos (o usar otra opción de conectividad como Private Service Connect o NAT).</p></details>
+
+  <div class="callout info"><p>No verificado: la prioridad exacta de <code>default-allow-icmp</code> (fuente: 65535 vs documentación: 65534), la restricción «puente entre dos proyectos» y los detalles finos de Cloud Armor Standard frente a Enterprise. El orden de evaluación del firewall se ha tomado del brief verificado.</p></div>
+</section>
