@@ -446,18 +446,24 @@ main {
   align-items: center;
   gap: var(--space-lg);
   /* Recoge el espacio restante de la fila; min-width: 0 permite que su
-     lista haga scroll interno cuando no cabe en vez de empujar la página. */
+     lista se desplace sin empujar la página cuando no cabe. */
   flex: 1 1 auto;
   min-width: 0;
 }
 
 .site-nav__list {
   display: flex;
+  align-items: center;
   gap: var(--space-xs);
   min-width: 0;
+  /* Con 8 enlaces la fila desborda siempre un poco el contenedor de
+     72rem: la lista se desplaza y el difuminado del borde derecho es la
+     pista visual del exceso (no hay scrollbar). */
   overflow-x: auto;
   scrollbar-width: none;
   padding-block: 2px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
 }
 
 .site-nav__list::-webkit-scrollbar {
@@ -466,6 +472,12 @@ main {
 
 .site-nav__link {
   position: relative;
+  /* inline-block: el padding vertical ocupa dentro del <li> (con inline
+     pinta el fondo fuera de la caja de línea y el hover cuelga de la
+     fila, desalineado del texto). Los enlaces nunca parten su texto:
+     cuando la fila no cabe, se desplaza (la lista hace scroll). */
+  display: inline-block;
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-weight: 500;
   padding: var(--space-xs) var(--space-sm);
@@ -1487,15 +1499,13 @@ main {
 
   .site-nav__list {
     gap: 0;
+    flex: 1 1 auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 2px;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
   }
 
   .site-nav__link {
     padding-inline: var(--space-xs);
-    white-space: nowrap;
   }
 }
 
