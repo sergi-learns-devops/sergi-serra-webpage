@@ -1465,12 +1465,27 @@ main {
     gap: var(--space-md);
   }
 
+  /* Fila única desplazable: los enlaces no pueden partir su texto en dos
+     líneas (con la entrada "Guías" la fila ya no cabe entre 821 y 980px),
+     así que el exceso se desplaza horizontalmente con difuminado al borde. */
   .site-nav__list {
     gap: 0;
+    overflow-x: auto;
+    flex: 1 1 auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+  }
+
+  .site-nav__list::-webkit-scrollbar {
+    display: none;
   }
 
   .site-nav__link {
     padding-inline: var(--space-xs);
+    white-space: nowrap;
   }
 }
 
