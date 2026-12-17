@@ -409,6 +409,10 @@ main {
   font-size: 1.15rem;
   letter-spacing: -0.02em;
   color: var(--color-text);
+  /* La marca es el único elemento de la fila que la flexbox puede exprimir;
+     si encoge, "Sergi Serra" parte en dos líneas. Fija e inencogible. */
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Símbolo de marca: cubo isométrico en tres tonos del azul de marca */
@@ -441,11 +445,23 @@ main {
   display: flex;
   align-items: center;
   gap: var(--space-lg);
+  /* Recoge el espacio restante de la fila; min-width: 0 permite que su
+     lista haga scroll interno cuando no cabe en vez de empujar la página. */
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .site-nav__list {
   display: flex;
   gap: var(--space-xs);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 2px;
+}
+
+.site-nav__list::-webkit-scrollbar {
+  display: none;
 }
 
 .site-nav__link {
@@ -524,6 +540,7 @@ main {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  flex-shrink: 0;
 }
 
 /* Toggle de tema */
@@ -1459,28 +1476,21 @@ main {
    Responsive — móvil, tablet, desktop
    ============================================================ */
 
-/* Tablet: compacta la navegación y reduce separaciones. */
-@media (max-width: 980px) {
+/* Rango estrecho: la fila ya no cabe (~1080px y menos), así que los
+   enlaces pasan a una fila compacta desplazable con difuminado al borde
+   que indica el exceso. La base ya garantiza marca/controles fijos y
+   scroll interno (sin scroll visible cuando todo cabe). */
+@media (max-width: 1080px) {
   .site-nav {
     gap: var(--space-md);
   }
 
-  /* Fila única desplazable: los enlaces no pueden partir su texto en dos
-     líneas (con la entrada "Guías" la fila ya no cabe entre 821 y 980px),
-     así que el exceso se desplaza horizontalmente con difuminado al borde. */
   .site-nav__list {
     gap: 0;
-    overflow-x: auto;
-    flex: 1 1 auto;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
     padding-bottom: 2px;
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
-  }
-
-  .site-nav__list::-webkit-scrollbar {
-    display: none;
   }
 
   .site-nav__link {
