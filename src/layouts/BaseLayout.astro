@@ -43,9 +43,11 @@ const {
 const lang: Lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-/** Ancla de navegación: `#id` en la propia página, `/<lang>#id` desde otra. */
+/** Ancla de navegación: `#id` en la home del idioma, `/<lang>#id` desde otra página. */
+const homePath = localizedPath(lang);
+const isHomePage = Astro.url.pathname === homePath;
 const sectionHref = (id: string) =>
-  linksToHome ? `${localizedPath(lang)}#${id}` : `#${id}`;
+  isHomePage ? `#${id}` : `${homePath}#${id}`;
 
 /** Idiomas disponibles para el selector, con la ruta equivalente. */
 const langOptions = (Object.keys(languages) as Lang[]).map((code) => ({
