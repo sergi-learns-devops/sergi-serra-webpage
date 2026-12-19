@@ -255,10 +255,38 @@ const personSchema = {
             <li>
               <a class="site-nav__link" href={`${localizedPath(lang, "blog")}/`}>{t.nav.blog}</a>
             </li>
-            <li>
-              <a class="site-nav__link" href={sectionHref("contact")}>{t.nav.contact}</a>
-            </li>
           </ul>
+
+          <!-- Panel del menú móvil (hamburguesa). En escritorio queda oculto
+               por CSS aunque JS quite el atributo hidden. -->
+          <div class="site-nav__panel" id="mobile-menu" hidden>
+            <ul class="site-nav__panel-list">
+              <li>
+                <a class="site-nav__link" href={sectionHref("about")}>{t.nav.about}</a>
+              </li>
+              <li>
+                <a class="site-nav__link" href={sectionHref("skills")}>{t.nav.skills}</a>
+              </li>
+              <li>
+                <a class="site-nav__link" href={sectionHref("certs")}>{t.nav.certs}</a>
+              </li>
+              <li>
+                <a class="site-nav__link" href={sectionHref("projects")}>{t.nav.projects}</a>
+              </li>
+              <li>
+                <a class="site-nav__link" href={sectionHref("vibe")}>{t.nav.vibe}</a>
+              </li>
+              <li>
+                <a class="site-nav__link" href={guidesPath(lang) + "/"}>{t.nav.guides}</a>
+              </li>
+              <li>
+                <a class="site-nav__link" href={`${localizedPath(lang, "blog")}/`}>{t.nav.blog}</a>
+              </li>
+            </ul>
+            <a class="btn btn--primary site-nav__panel-cta" href={sectionHref("contact")}>
+              {t.nav.contact}
+            </a>
+          </div>
 
           <div class="header__controls">
             <!-- Selector de idioma -->
@@ -338,6 +366,26 @@ const personSchema = {
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
             </button>
+            <!-- CTA de contacto (escritorio); en móvil vive en el panel -->
+            <a class="btn btn--primary site-header__cta" href={sectionHref("contact")}>
+              {t.nav.contact}
+            </a>
+
+            <!-- Menú hamburguesa (solo móvil) -->
+            <button
+              type="button"
+              id="nav-toggle"
+              class="nav-toggle"
+              aria-expanded="false"
+              aria-controls="mobile-menu"
+              aria-label={t.nav.menuOpen}
+              data-label-open={t.nav.menuOpen}
+              data-label-close={t.nav.menuClose}
+            >
+              <span class="nav-toggle__bar"></span>
+              <span class="nav-toggle__bar"></span>
+              <span class="nav-toggle__bar"></span>
+            </button>
           </div>
         </nav>
       </div>
@@ -401,7 +449,7 @@ const personSchema = {
       </div>
     </footer>
 
-    {/* Lógica de tema e idioma (cliente). */}
+    {/* Lógica de tema, idioma y menú (cliente). */}
     <script>
       // Toggle de tema con persistencia en localStorage.
       const toggle = document.getElementById("theme-toggle");
@@ -474,6 +522,64 @@ const personSchema = {
         langSelect.addEventListener("change", () => {
           if (!browsedWithKeys || enterPressed) go();
         });
+      }
+
+      // Menú móvil (hamburguesa): abre/cierra el panel, cierra con Escape,
+      // al elegir un enlace, al hacer clic fuera y al pasar a escritorio.
+      const navToggle = document.getElementById(
+        "nav-toggle"
+      ) as HTMLButtonElement | null;
+      const navPanel = document.getElementById("mobile-menu");
+      if (navToggle && navPanel) {
+        const setOpen = (open: boolean) => {
+          navPanel.hidden = !open;
+          navToggle.setAttribute("aria-expanded", String(open));
+          navToggle.setAttribute(
+            "aria-label",
+            open
+              ? navToggle.dataset.labelClose ?? ""
+              : navToggle.dataset.labelOpen ?? ""
+          );
+        };
+        const isOpen = () => !navPanel.hidden;
+        navToggle.addEventListener("click", () => setOpen(!isOpen()));
+        navPanel.addEventListener("click", (e) => {
+          if ((e.target as HTMLElement).closest("a")) setOpen(false);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && isOpen()) {
+            setOpen(false);
+            navToggle.focus();
+          }
+        });
+        document.addEventListener("click", (e) => {
+          const target = e.target as Node;
+          if (
+            isOpen() &&
+            !navPanel.contains(target) &&
+            !navToggle.contains(target)
+          ) {
+            setOpen(false);
+          }
+        });
+        const desktop = window.matchMedia("(min-width: 821px)");
+        desktop.addEventListener("change", (mq) => {
+          if (mq.matches) setOpen(false);
+        });
+      }
+
+      // La lista de navegación solo lleva el fundido de desborde cuando de
+      // verdad desborda (antes se atenuaba el borde siempre).
+      const navList = document.querySelector(".site-nav__list");
+      if (navList) {
+        const updateOverflow = () => {
+          navList.classList.toggle(
+            "is-overflowing",
+            navList.scrollWidth > navList.clientWidth + 1
+          );
+        };
+        window.addEventListener("resize", updateOverflow);
+        updateOverflow();
       }
 
       // Animaciones de entrada y scroll-spy (respetando reduced-motion).

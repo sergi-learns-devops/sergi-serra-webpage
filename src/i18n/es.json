@@ -19,7 +19,9 @@
     "blog": "Blog",
     "skipToContent": "Saltar al contenido principal",
     "menu": "Menú de navegación",
-    "guides": "Guías"
+    "guides": "Guías",
+    "menuOpen": "Abrir menú",
+    "menuClose": "Cerrar menú"
   },
   "theme": {
     "toggle": "Cambiar tema claro/oscuro",
