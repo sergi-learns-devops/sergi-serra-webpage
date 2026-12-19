@@ -19,7 +19,9 @@
     "blog": "Blog",
     "skipToContent": "Salta al contingut principal",
     "menu": "Menú de navegació",
-    "guides": "Guies"
+    "guides": "Guies",
+    "menuOpen": "Obrir menú",
+    "menuClose": "Tancar menú"
   },
   "theme": {
     "toggle": "Canvia el tema clar/fosc",

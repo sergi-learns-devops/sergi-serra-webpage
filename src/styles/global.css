@@ -456,12 +456,16 @@ main {
   align-items: center;
   gap: var(--space-xs);
   min-width: 0;
-  /* Con 8 enlaces la fila desborda siempre un poco el contenedor de
-     72rem: la lista se desplaza y el difuminado del borde derecho es la
-     pista visual del exceso (no hay scrollbar). */
+  /* Si los enlaces desbordan el contenedor (ver @media 1080px), la lista
+     se desplaza y el difuminado del borde derecho es la pista visual del
+     exceso (sin scrollbar). El fundido lo activa JS solo cuando hay
+     desborde real (clase .is-overflowing). */
   overflow-x: auto;
   scrollbar-width: none;
   padding-block: 2px;
+}
+
+.site-nav__list.is-overflowing {
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
   mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
 }
@@ -553,6 +557,63 @@ main {
   align-items: center;
   gap: var(--space-sm);
   flex-shrink: 0;
+}
+
+/* CTA de contacto en la cabecera: versión compacta del botón primario. */
+.site-header__cta {
+  padding: 0.5rem 1.1rem;
+  font-size: 0.92rem;
+}
+
+/* Menú hamburguesa: oculto en escritorio, visible en móvil (<820px). */
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-ui);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.nav-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.nav-toggle__bar {
+  width: 1.1rem;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  transition: transform var(--transition), opacity var(--transition);
+}
+
+/* Barras convertidas en X cuando el menú está abierto. */
+.nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* El panel móvil nunca se ve en escritorio, aunque JS haya quitado hidden. */
+@media (min-width: 821px) {
+  .site-nav__panel {
+    display: none;
+  }
 }
 
 /* Toggle de tema */
@@ -1514,35 +1575,88 @@ main {
     grid-template-columns: 1fr;
   }
 
-  /* En lugar de ocultar la navegación (y perder el acceso a las secciones),
-     la convertimos en una fila desplazable horizontalmente, legible y
-     accesible por teclado. Fila 1: marca completa + controles. Fila 2: nav. */
-  .site-header__inner {
-    position: relative;
-    flex-wrap: wrap;
-    row-gap: var(--space-2xs);
+  /* Menú hamburguesa: la lista sale de la fila y vive en un panel
+     desplegable bajo la cabecera; la fila superior queda marca + controles. */
+  .site-nav__list {
+    display: none;
   }
 
-  .site-header__brand {
-    line-height: 2.5rem;
+  .site-header__cta {
+    display: none;
   }
 
-  .site-nav {
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .site-nav__panel:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 49;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow);
+    padding: var(--space-sm) var(--space-lg) var(--space-md);
+  }
+
+  .site-nav__panel-list {
+    display: grid;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-nav__panel .site-nav__link {
+    display: inline-flex;
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  /* El hover activo ocupa la fila aunque el enlace abrace el texto */
+  .site-nav__panel-list li:hover {
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border-radius: var(--radius-sm);
+  }
+
+  .site-nav__panel-cta {
+    width: 100%;
+    margin-top: var(--space-sm);
+  }
+}
+
+@keyframes nav-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+  .site-nav__panel:not([hidden]) {
+    animation: nav-panel-in 0.18s ease-out;
+  }
+}
+
+/* Sin JavaScript no hay hamburguesa que funcione: la lista vuelve a la
+   fila desplazable (como antes del panel) y el botón no se muestra. */
+@media (max-width: 820px) and (scripting: none) {
+  .site-nav__list {
+    display: flex;
     order: 3;
     width: 100%;
-    gap: var(--space-sm);
-  }
-
-  .site-nav__list {
+    flex: 1 1 auto;
     gap: var(--space-2xs);
     overflow-x: auto;
-    flex: 1 1 auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     padding-bottom: 2px;
-    /* Difuminado en el borde derecho: indica que la fila se desplaza */
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
   }
 
   .site-nav__list::-webkit-scrollbar {
@@ -1557,11 +1671,22 @@ main {
     display: none;
   }
 
-  /* Los controles salen del flujo de la nav y se anclan arriba a la derecha */
+  .nav-toggle,
+  .site-header__cta {
+    display: none;
+  }
+
   .header__controls {
-    position: absolute;
-    top: var(--space-xs);
-    right: var(--space-lg);
+    margin-left: auto;
+  }
+
+  .site-header__inner {
+    flex-wrap: wrap;
+    row-gap: var(--space-2xs);
+  }
+
+  .site-header__brand {
+    line-height: 2.5rem;
   }
 }
 
@@ -1581,10 +1706,6 @@ main {
 @media (max-width: 560px) {
   .container {
     padding-inline: var(--space-md);
-  }
-
-  .header__controls {
-    right: var(--space-md);
   }
 
   .hero__actions {
